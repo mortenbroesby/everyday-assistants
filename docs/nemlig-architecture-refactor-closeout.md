@@ -23,12 +23,25 @@ an oat drink, and returned to the draft with its quantities preserved.
 [Paired display evidence](https://github.com/mortenbroesby/everyday-assistants/issues/347#issuecomment-7227131975)
 and [alternatives evidence](https://github.com/mortenbroesby/everyday-assistants/issues/241#issuecomment-7226721987).
 
+**Fresh ChatGPT trial, November 28.** One authorized creation request in a
+fresh conversation asked for one unit each of the two oat drinks. ChatGPT
+reported that the inline “Show my temporary draft” timed out. Opening that
+result with **Open app in tab** rendered Naturmælk Havredrik Barista øko. ×1
+and Arla JÖRD Barista havredrik ×1. Both rows showed the image fallback.
+From the Naturmælk details, the alternatives control opened the expected
+view. Its default query was `Drikkeprodukter` and it reported zero alternatives.
+The trial ended there. The inline timeout cause, active session skill text,
+served SHA and full installed tools/resources inventory remain unverified.
+
+For NEM-CHATGPT-001 the inline render failed and the same-result app-tab
+render passed. NEM-CHATGPT-002 through -005 were inapplicable to a fresh draft
+without expiry, submission or operation recovery. NEM-CHATGPT-006 through
+-008 were untested for edit discoverability, replacement and language matching.
+
 **Remaining acceptance.** Reconcile the source, distributed ZIP and cloud
-presentation before claiming package parity. Verify the fresh ChatGPT tool and
-resource catalogue and draft/alternatives rendering against the current release.
-NEM-CHATGPT-001 has historical display evidence. Current-release native
-NEM-CHATGPT-001 through -008 were untested in this metadata and historical-card
-inspection. The [repository backlog](../apps/nemlig-assistant/BACKLOG.md#open-follow-ups-from-github)
+presentation. Verify the full ChatGPT tool/resource inventory and investigate
+the inline timeout using the existing result and sanitized host diagnostics.
+The [repository backlog](../apps/nemlig-assistant/BACKLOG.md#open-follow-ups-from-github)
 tracks #326 and the dependent #319 owner decision.
 
 ## Historical integration evidence
