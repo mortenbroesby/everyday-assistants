@@ -16,3 +16,13 @@ three code excerpts of eight lines each. Verify the candidate against the
 current source. Use JCodeMunch for callers, references and impact once the
 symbol is identified. If setup is unavailable or the hits miss the behavior,
 continue with a targeted local search.
+
+## Check after a search tool upgrade
+
+Run the example from a checkout containing local worktrees. Look for
+`QuantityControl` in `apps/nemlig-assistant/src/picker/components/product.tsx`
+among the three results. The root `.sembleignore` excludes sibling checkouts
+under `.worktrees/`. Verify the handoff with JCodeMunch's `find_references`
+for `QuantityControl`: expect the component barrel and the viewer page.
+In a fresh trusted Codex session, a direct `rg QuantityControl apps` should
+return the upstream hook's deny decision when this checkout is indexed.

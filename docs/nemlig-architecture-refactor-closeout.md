@@ -1,5 +1,51 @@
 # Nemlig architecture integration evidence (#326)
 
+## Current acceptance, 2026-11-28
+
+At repository revision `9dbdfd7`, Plugin Creator marked the private
+`nemlig-shopping` release `0.1.8` current. It also listed the previous
+`0.1.5` release. A read-only comparison found the following differences.
+
+| Component | Result |
+| --- | --- |
+| App binding and MCP configuration | Cloud release, tracked source and tracked ZIP agree on `.app.json`, `.mcp.json` and `mcp.json`. |
+| Grocery-shopping skill | The cloud and installed Codex skill match current source byte for byte. The tracked `0.1.8` ZIP contains different skill text. |
+| Plugin presentation | Both cloud manifests differ from source and ZIP in description, short and long descriptions, and default prompt. The cloud README still describes retired native-list save, update and deletion workflows. |
+| Other packaged files | The embedded Wrangler configuration differs. The comparison covered text files. PNG byte parity and deployed Worker configuration were outside this check. |
+
+The connected Codex session advertised eight Nemlig actions, including
+`start_product_review` and `show_product_review`. The ChatGPT acceptance
+conversation still exposed two “Show my temporary draft” frames on November 28.
+These frames belong to the November 27 trial, before the current release.
+That trial showed the expected two quantities in English and Danish display
+requests. An earlier native alternatives view opened, offered dairy milk for
+an oat drink, and returned to the draft with its quantities preserved.
+[Paired display evidence](https://github.com/mortenbroesby/everyday-assistants/issues/347#issuecomment-7227131975)
+and [alternatives evidence](https://github.com/mortenbroesby/everyday-assistants/issues/241#issuecomment-7226721987).
+
+**Fresh ChatGPT trial, November 28.** One authorized creation request in a
+fresh conversation asked for one unit each of the two oat drinks. ChatGPT
+reported that the inline “Show my temporary draft” timed out. Opening that
+result with **Open app in tab** rendered Naturmælk Havredrik Barista øko. ×1
+and Arla JÖRD Barista havredrik ×1. Both rows showed the image fallback.
+From the Naturmælk details, the alternatives control opened the expected
+view. Its default query was `Drikkeprodukter` and it reported zero alternatives.
+The trial ended there. The inline timeout cause, active session skill text,
+served SHA and full installed tools/resources inventory remain unverified.
+
+For NEM-CHATGPT-001 the inline render failed and the same-result app-tab
+render passed. NEM-CHATGPT-002 through -005 were inapplicable to a fresh draft
+without expiry, submission or operation recovery. NEM-CHATGPT-006 through
+-008 were untested for edit discoverability, replacement and language matching.
+
+**Remaining acceptance.** Reconcile the source, distributed ZIP and cloud
+presentation. Verify the full ChatGPT tool/resource inventory and investigate
+the inline timeout using the existing result and sanitized host diagnostics.
+The [repository backlog](../apps/nemlig-assistant/BACKLOG.md#open-follow-ups-from-github)
+tracks #326 and the dependent #319 owner decision.
+
+## Historical integration evidence
+
 **Reviewed 2026-10-18.** This is the Step 6 repository integration record for [#319](https://github.com/mortenbroesby/everyday-assistants/issues/319). The original [Step 0 baseline](nemlig-architecture-refactor-baseline.md) remains a snapshot of `c514d3dbb4e4f0d4adc35b188e61a17562cd5646`; this report reviews integrated `origin/main` at `b351ca0ccde313f8c6d996d434dc1827cbdcb8ed`. It is source, package, synthetic-test and CI evidence. It does not establish the currently installed ChatGPT package or native UI behavior.
 
 **Post-merge status, 2026-10-21:** [PR #336](https://github.com/mortenbroesby/everyday-assistants/pull/336) is merged. [Main CI](https://github.com/mortenbroesby/everyday-assistants/actions/runs/39516568013) and the [normal production workflow](https://github.com/mortenbroesby/everyday-assistants/actions/runs/39516712264) passed at `df60781b33b22762acaa4e00c08ca38d0c8c25a8`. A read-only `production:probe --edge-only` on October 21 independently observed that exact Worker revision and passed its edge checks; it did not test the authenticated Container or native ChatGPT card. The connected `get_profile` tool reported app release `6.3.0`, not a served commit SHA. Main packages private plugin `0.1.8`, while Plugin Creator reports the owned `nemlig-shopping` release is still `0.1.5`. [#295](https://github.com/mortenbroesby/everyday-assistants/issues/295) was closed as a superseded direction, without deleting historical data. The separately authorized local one-product provider readback is recorded on [#326](https://github.com/mortenbroesby/everyday-assistants/issues/326); installed-plugin and native ChatGPT acceptance remain unverified. Keep #326 and #319 open pending that evidence or an explicit owner handoff decision. The sections below retain their October 18 review-time status.
