@@ -33,3 +33,10 @@ a 450-token ranked-context query.
 ## Resolution
 
 Future task samples are needed to establish adoption and token impact.
+
+On November 28 the same Semble behavior query used in a clean worktree missed
+the current component in the default checkout. Two of three hits came from
+sibling branches under `.worktrees/`. Git ignored that directory through a
+user-level ignore file. Semble reads project ignore files. The search guide
+now includes the expected semantic hit, reference handoff, and host denial
+for repeatable smoke checks.
