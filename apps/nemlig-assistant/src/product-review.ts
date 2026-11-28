@@ -681,6 +681,49 @@ export class ProductReviewService {
     return this.client.listShoppingLists(signal);
   }
 
+  private async findAlternatives(
+    target: ReviewItem,
+    items: ReviewItem[],
+    action: Extract<ProductReviewAction, { kind: "alternatives" }>,
+    signal?: AbortSignal,
+  ): Promise<NonNullable<ReviewSnapshot["alternatives"]>> {
+    if (action.limit !== undefined && !validPositive(action.limit)) {
+      throw new NemligError("Alternative limit must be a positive integer.");
+    }
+    const sourceProduct =
+      target.view.status === "complete" ? target.view.product : undefined;
+    const query =
+      (action.suggested && sourceProduct
+        ? suggestedQuery(sourceProduct)
+        : undefined) ?? action.query;
+    const results = await resolveDetailedProductSearch(
+      this.client,
+      query,
+      action.limit,
+      { signal },
+    );
+    const existingIds = new Set(items.map((item) => item.product_id));
+    return {
+      product_id: target.product_id,
+      origin: target.state,
+      query,
+      views: results.items
+        .filter(
+          (item) =>
+            item.productId === undefined || !existingIds.has(item.productId),
+        )
+        .filter(
+          (item) =>
+            !action.suggested ||
+            !sourceProduct ||
+            (item.status === "hydrated" &&
+              matchesSuggestedAlternative(sourceProduct, item.product)),
+        )
+        .slice(0, action.limit)
+        .map((item) => createProductView(item, { kind: "details" })),
+    };
+  }
+
   async update(
     owner: string,
     action: ProductReviewAction,
@@ -803,51 +846,15 @@ export class ProductReviewService {
           }
           draft.destination = action.destination;
           break;
-        case "alternatives": {
-          const target = itemFor(action.product_id);
-          if (action.limit !== undefined && !validPositive(action.limit)) {
-            throw new NemligError(
-              "Alternative limit must be a positive integer.",
-            );
-          }
-          const sourceProduct =
-            target.view.status === "complete" ? target.view.product : undefined;
-          const query =
-            (action.suggested && sourceProduct
-              ? suggestedQuery(sourceProduct)
-              : undefined) ?? action.query;
-          const results = await resolveDetailedProductSearch(
-            this.client,
-            query,
-            action.limit,
-            { signal },
+        case "alternatives":
+          draft.alternatives = await this.findAlternatives(
+            itemFor(action.product_id),
+            draft.items,
+            action,
+            signal,
           );
-          const existingIds = new Set(
-            draft.items.map((item) => item.product_id),
-          );
-          draft.alternatives = {
-            product_id: target.product_id,
-            origin: target.state,
-            query,
-            views: results.items
-              .filter(
-                (item) =>
-                  item.productId === undefined ||
-                  !existingIds.has(item.productId),
-              )
-              .filter(
-                (item) =>
-                  !action.suggested ||
-                  !sourceProduct ||
-                  (item.status === "hydrated" &&
-                    matchesSuggestedAlternative(sourceProduct, item.product)),
-              )
-              .slice(0, action.limit)
-              .map((item) => createProductView(item, { kind: "details" })),
-          };
           draft.destination = "alternatives";
           break;
-        }
         case "replace": {
           const target = itemFor(action.product_id);
           if (draft.alternatives?.product_id !== target.product_id) {
