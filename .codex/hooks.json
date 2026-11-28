@@ -2,13 +2,13 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "^exec_command$",
+        "matcher": "^(Bash|exec_command)$",
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$(git rev-parse --show-toplevel)/.agents/hooks/jcodemunch-advisory.mjs\"",
-            "timeout": 5,
-            "statusMessage": "Checking whether repository intelligence would help"
+            "command": "node \"$(git rev-parse --show-toplevel)/.agents/hooks/jcodemunch-search.mjs\"",
+            "timeout": 20,
+            "statusMessage": "Checking indexed search routing"
           }
         ]
       },
