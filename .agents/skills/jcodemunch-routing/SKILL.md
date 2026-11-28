@@ -5,7 +5,11 @@ description: Use JCodeMunch first for nontrivial code exploration, callers, owne
 
 # Search the index first
 
-Start unfamiliar feature work, multi-file debugging, refactoring, and PR impact
+For a behavior description with no known symbol or file, start with
+[local Semble search](../../instructions/semble-search.md). Use a verified
+hit as the starting symbol for JCodeMunch references and impact.
+
+Start other unfamiliar feature work, multi-file debugging, refactoring, and PR impact
 analysis with a focused JCodeMunch query before broad shell searches or file
 reads. Reuse evidence already in context. Use a direct read or native search
 for known lines, literal configuration, small local edits, and unindexed files.
@@ -29,7 +33,7 @@ index is incomplete, use targeted native search and record the limitation.
 
 | Question | First query |
 | --- | --- |
-| Where does an unfamiliar feature live? | `get_ranked_context` with a small token budget |
+| Which indexed symbols provide context around a known feature or identifier? | `get_ranked_context` with a small token budget |
 | Where is a known symbol defined? | `search_symbols` with a small result limit |
 | Which implementation do I need to read? | `get_file_outline`, then `get_symbol_source` for the selected IDs |
 | Who depends on this symbol? | `find_references` or the focused importer/caller tool |

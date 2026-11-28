@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import test from "node:test";
 
-const hook = join(
-  import.meta.dirname,
-  "../.agents/hooks/jcodemunch-search.mjs",
+const config = JSON.parse(
+  readFileSync(new URL("../.codex/hooks.json", import.meta.url), "utf8"),
+);
+const route = config.hooks.PreToolUse.find(({ hooks }) =>
+  hooks.some(({ command }) => command.includes("jcodemunch-search")),
 );
 const repo = process.cwd();
 
@@ -25,8 +27,9 @@ permissionDecision:"deny", permissionDecisionReason:input.tool_input.command}}))
 `,
     { mode: 0o755 },
   );
-  const run = (payload) =>
-    spawnSync(process.execPath, [hook], {
+  const run = (payload) => {
+    assert.match(payload.tool_name, new RegExp(route.matcher));
+    return spawnSync("sh", ["-c", route.hooks[0].command], {
       input: JSON.stringify(payload),
       encoding: "utf8",
       env: {
@@ -35,6 +38,7 @@ permissionDecision:"deny", permissionDecisionReason:input.tool_input.command}}))
         JCODEMUNCH_ENFORCE: undefined,
       },
     });
+  };
   for (const payload of [
     {
       tool_name: "exec_command",
