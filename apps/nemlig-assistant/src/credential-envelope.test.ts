@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { base64url } from "./base64url.js";
 import test from "node:test";
 import {
   decryptCredentials,
@@ -82,4 +83,10 @@ test("credential envelopes reject tampering, malformed sizes, and unsafe input g
     ),
     /^Error: Credential envelope is invalid\.$/u,
   );
+});
+
+test("base64url uses the URL-safe alphabet and omits padding", () => {
+  assert.equal(base64url(Uint8Array.of(251)), "-w");
+  assert.equal(base64url(Uint8Array.of(251, 255)), "-_8");
+  assert.equal(base64url(Uint8Array.of(251, 255, 255)), "-___");
 });

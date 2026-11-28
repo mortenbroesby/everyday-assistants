@@ -1,3 +1,4 @@
+import { base64url } from "./base64url.js";
 import type { CloudflareEnv } from "./cloudflare-config.js";
 import {
   parsePrincipalPolicy,
@@ -105,16 +106,6 @@ export function loadOnboardingConfig(env: CloudflareEnv): OnboardingConfig {
   };
 }
 
-const base64url = (bytes: Uint8Array): string => {
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-  return btoa(binary)
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replace(/=+$/u, "");
-};
 const decode = (value: string): Uint8Array<ArrayBuffer> => {
   if (!/^[A-Za-z0-9_-]+$/u.test(value) || value.length > 4_096) {
     throw new Error("invalid cookie");

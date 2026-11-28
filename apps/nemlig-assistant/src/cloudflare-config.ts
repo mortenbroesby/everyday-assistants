@@ -1,3 +1,4 @@
+import { parseCredentialKeyConfig } from "./credential-key-config.js";
 import {
   parsePrincipalPolicy,
   type PrincipalPolicy,
@@ -98,18 +99,13 @@ export function loadGatewayConfig(env: CloudflareEnv): GatewayConfig {
   const issuer = new URL(required(env, "NEMLIG_MCP_AUTH0_ISSUER"));
   const publicUrl = new URL(required(env, "NEMLIG_MCP_PUBLIC_URL"));
   const principalPolicy = parsePrincipalPolicy(env.NEMLIG_MCP_PRINCIPALS);
-  const credentialKey = env.NEMLIG_MCP_CREDENTIAL_KEY?.trim();
-  const credentialKeyVersion = env.NEMLIG_MCP_CREDENTIAL_KEY_VERSION?.trim();
+  const credentialKeys = parseCredentialKeyConfig(
+    env.NEMLIG_MCP_CREDENTIAL_KEY,
+    env.NEMLIG_MCP_CREDENTIAL_KEY_VERSION,
+  );
   const serviceAcceptanceEnabled =
     env.NEMLIG_MCP_SERVICE_ACCEPTANCE_ENABLED === "true";
-  if (
-    !credentialKey ||
-    !/^[A-Za-z0-9_-]{43}$/u.test(credentialKey) ||
-    !credentialKeyVersion ||
-    !/^[A-Za-z0-9._-]{1,32}$/u.test(credentialKeyVersion)
-  ) {
-    throw new Error("Credential encryption configuration is invalid.");
-  }
+
   if (issuer.protocol !== "https:" || issuer.search || issuer.hash) {
     throw new Error(
       "NEMLIG_MCP_AUTH0_ISSUER must be an HTTPS URL without query or fragment.",
@@ -147,8 +143,7 @@ export function loadGatewayConfig(env: CloudflareEnv): GatewayConfig {
       .map((value) => value.trim())
       .filter(Boolean),
     revision: env.NEMLIG_MCP_REVISION?.trim() || "development",
-    credentialKey,
-    credentialKeyVersion,
+    ...credentialKeys,
     ...(serviceAcceptanceEnabled
       ? {
           serviceAcceptance: {
