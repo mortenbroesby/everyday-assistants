@@ -1,54 +1,61 @@
 import assert from "node:assert/strict";
-import { join } from "node:path";
-import { spawn } from "node:child_process";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
 import test from "node:test";
 
 const hook = join(
   import.meta.dirname,
-  "..",
-  ".agents",
-  "hooks",
-  "jcodemunch-advisory.mjs",
+  "../.agents/hooks/jcodemunch-search.mjs",
 );
+const repo = process.cwd();
 
-const invoke = (input) =>
-  new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [hook], {
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-    let stdout = "";
-    let stderr = "";
-    child.stdout.on("data", (chunk) => {
-      stdout += chunk;
-    });
-    child.stderr.on("data", (chunk) => {
-      stderr += chunk;
-    });
-    child.on("error", reject);
-    child.on("close", (code) => resolve({ code, stdout, stderr }));
-    child.stdin.end(JSON.stringify(input));
-  });
-
-test("advises only for search-shaped Codex shell commands", async () => {
-  const result = await invoke({
-    tool_name: "exec_command",
-    tool_input: { cmd: "rg rankProducts apps", workdir: "/repo" },
-  });
-  assert.equal(result.code, 0);
-  const { additionalContext } = JSON.parse(result.stdout).hookSpecificOutput;
-  assert.match(
-    additionalContext,
-    /Start nontrivial code exploration with JCodeMunch/,
+test("forwards upstream strict decisions for both Codex shell payloads", (t) => {
+  const bin = mkdtempSync(join(tmpdir(), "jcm-hook-"));
+  t.after(() => rmSync(bin, { recursive: true, force: true }));
+  writeFileSync(
+    join(bin, "jcodemunch-mcp"),
+    `#!/usr/bin/env node
+const input = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+if (process.argv[2] !== "hook-pretooluse" || input.tool_name !== "Bash" ||
+    input.cwd !== process.cwd() || process.env.JCODEMUNCH_ENFORCE !== "strict") process.exit(1);
+console.log(JSON.stringify({hookSpecificOutput:{hookEventName:"PreToolUse",
+permissionDecision:"deny", permissionDecisionReason:input.tool_input.command}}));
+`,
+    { mode: 0o755 },
   );
-  assert.match(additionalContext, /resolve_repo/);
-  assert.doesNotMatch(result.stdout, /permissionDecision/);
-});
-
-test("stays silent for ordinary commands", async () => {
-  const result = await invoke({
-    tool_name: "exec_command",
-    tool_input: { cmd: "git status --short", workdir: "/repo" },
+  const run = (payload) =>
+    spawnSync(process.execPath, [hook], {
+      input: JSON.stringify(payload),
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: bin + delimiter + process.env.PATH,
+        JCODEMUNCH_ENFORCE: undefined,
+      },
+    });
+  for (const payload of [
+    {
+      tool_name: "exec_command",
+      cwd: "/",
+      tool_input: { cmd: "rg Widget apps", workdir: repo },
+    },
+    { tool_name: "Bash", cwd: repo, tool_input: { command: "rg Widget apps" } },
+  ]) {
+    const result = run(payload);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).hookSpecificOutput, {
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+      permissionDecisionReason: "rg Widget apps",
+    });
+  }
+  const ordinary = run({
+    tool_name: "Bash",
+    cwd: repo,
+    tool_input: { command: "git status" },
   });
-  assert.equal(result.code, 0);
-  assert.equal(result.stdout, "");
+  assert.equal(ordinary.status, 0);
+  assert.equal(ordinary.stdout, "");
 });
