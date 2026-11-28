@@ -9,14 +9,14 @@ import { installViewerAssetFixture } from "./viewer-asset-fixture.ts";
 import { readLocalViewerGeneration } from "./viewer-generation.ts";
 import { PRODUCT_VIEWER_RESOURCE_URI } from "../src/product-viewer-identity.ts";
 
-function assertReview(result, expected, quantity) {
+function assertReview(result, expected, lines) {
   assert.notEqual(result.isError, true);
   const review = result.structuredContent?.review;
   assert.equal(review?.draftId, expected.draftId);
   assert.equal(review.reviewContextId, expected.reviewContextId);
   assert.deepEqual(
     review.items.map(({ product_id, quantity }) => [product_id, quantity]),
-    [[900001, quantity]],
+    lines,
   );
 }
 
@@ -78,12 +78,21 @@ function mountViewer(initial) {
   document.body.append(frame);
 }
 
-export async function verifyConversationWidget({ url, result }) {
+export async function verifyConversationWidget({
+  url,
+  result,
+  rowName = "Synthetic oat drink",
+  expectedLines = [[900001, 1]],
+}) {
   const endpoint = new URL(url);
   assert.equal(endpoint.hostname, "127.0.0.1");
   const review = result.structuredContent?.review;
   assert.ok(review?.draftId && review.reviewContextId);
-  assertReview(result, review, 1);
+  assertReview(result, review, expectedLines);
+  const editedLines = expectedLines.map(([id, quantity], index) => [
+    id,
+    quantity + (index === 0 ? 1 : 0),
+  ]);
   const generation = await readLocalViewerGeneration(
     fileURLToPath(new URL("../dist/ui-static/", import.meta.url)),
   );
@@ -131,7 +140,7 @@ export async function verifyConversationWidget({ url, result }) {
           params.name === "update_product_review" &&
           params.arguments.action.kind !== "show"
         ) {
-          assertReview(reply, review, 2);
+          assertReview(reply, review, editedLines);
         }
         return reply;
       });
@@ -143,7 +152,7 @@ export async function verifyConversationWidget({ url, result }) {
       const row = page
         .frameLocator("iframe")
         .locator(".product-action-row")
-        .filter({ hasText: "Synthetic oat drink" });
+        .filter({ hasText: rowName });
       const summary = row.locator(
         '[data-viewer-component="product-summary"]:enabled',
       );
@@ -165,7 +174,16 @@ export async function verifyConversationWidget({ url, result }) {
         .locator(".product-action-quantity-value")
         .filter({ hasText: /^2$/ })
         .waitFor();
-      await page.locator('iframe[data-edited="true"]').waitFor();
+      // The app debounces the quantity edit before dispatching its MCP call.
+      // Observe either terminal result, then verify the actual draft below.
+      await page
+        .locator('iframe[data-edited="true"], iframe[data-tool-failure="true"]')
+        .waitFor({ timeout: 30000 });
+      assert.equal(
+        await page.locator("iframe").getAttribute("data-tool-failure"),
+        null,
+        "The fixture rejected the widget edit",
+      );
       const reopened = await client.callTool({
         name: "show_product_review",
         arguments: {
@@ -173,7 +191,7 @@ export async function verifyConversationWidget({ url, result }) {
           review_context_id: review.reviewContextId,
         },
       });
-      assertReview(reopened, review, 2);
+      assertReview(reopened, review, editedLines);
     } finally {
       await browser.close();
     }

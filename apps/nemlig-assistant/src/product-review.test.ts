@@ -1810,7 +1810,7 @@ test("suggested alternatives keep the source subcategory while explicit searches
       2,
       {
         ...product(2),
-        name: "Another oat drink",
+        name: "Organic oat drink",
         category: "Kolonial",
         subcategory: "Plantedrikke",
       },
@@ -1858,7 +1858,7 @@ test("suggested alternatives keep the source subcategory while explicit searches
   );
 });
 
-test("suggested alternatives for another oat drink across mixed subcategories", async (t) => {
+test("suggested alternatives for another oat drink across mixed subcategories", async () => {
   // Constructed comparison pool from #241. It is not a provider response replay.
   const oatDrink = {
     ...product(1),
@@ -1916,13 +1916,7 @@ test("suggested alternatives for another oat drink across mixed subcategories", 
     [[oatDrink.id, 2]],
   );
 
-  await t.test(
-    "the only like-for-like candidate is the other oat drink",
-    { todo: "#241: subcategory equality currently selects dairy milk" },
-    () => {
-      assert.deepEqual(shown, [otherOatDrink.id]);
-    },
-  );
+  assert.deepEqual(shown, [otherOatDrink.id]);
 });
 
 test("alternatives preserve every unique provider result in order unless the user requests a count", async () => {
@@ -2329,4 +2323,51 @@ test("submission inspection compares exact quantities after restart without rele
     switched.inspectDirectBasketSubmission(draftId, undefined, durable.journal),
     /account changed/u,
   );
+});
+
+test("suggested alternatives preserve biscuit brand, butter type, and known lactose evidence", async () => {
+  for (const [name, subcategory, changes] of [
+    ["Kakaokiks", "Chokoladekiks", { brand: "Other" }],
+    [
+      "Saltet smør",
+      "Smør",
+      { subcategory: "Smørbart", name: "Smørbar blanding" },
+    ],
+    ["Letmælk", "Letmælk", { labels: [], isLactoseFree: false }],
+  ] as const) {
+    const source = {
+      ...product(1),
+      name,
+      subcategory,
+      brand: "Fixture",
+      labels: name === "Letmælk" ? ["Laktosefri"] : [],
+      isLactoseFree: name === "Letmælk",
+    };
+    const wrong = {
+      ...source,
+      ...changes,
+      labels: [...("labels" in changes ? changes.labels : source.labels)],
+      id: 2,
+    };
+    const match = { ...source, id: 3 };
+    const service = new ProductReviewService({
+      ...client,
+      getProduct: async (id) => [source, wrong, match][id - 1]!,
+      searchProducts: async () => [wrong, match],
+    });
+    await service.startDirectBasket("owner", [{ product_id: 1, quantity: 1 }]);
+    const review = await service.update("owner", {
+      kind: "alternatives",
+      product_id: 1,
+      query: subcategory,
+      suggested: true,
+    });
+    assert.deepEqual(
+      review.alternatives?.views.map(
+        (view) => view.status === "complete" && view.product.id,
+      ),
+      [3],
+      name,
+    );
+  }
 });

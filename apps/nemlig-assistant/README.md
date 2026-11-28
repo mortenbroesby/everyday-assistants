@@ -77,9 +77,10 @@ this includes existing basket rows and does not clear the basket.
 - Compare product name, ID, package, price, unit price, discount, organic
   status, availability, product description, item details, and other known
   classifications when Nemlig supplies them.
-- Default alternatives stay within the product's Nemlig subcategory (or category
-  when no subcategory is available); an explicit alternatives search can range
-  across categories.
+- Suggested alternatives for recognized oat drinks search for havredrik across
+  store categories. Other suggestions use the source subcategory or category.
+  Suggestions retain an explicit lactose-free label and the brand for branded
+  biscuit subcategories. An explicit alternatives search remains open.
 - Use one shared product presentation when the host supports it, with a
   structured and plain-text fallback for headless clients.
 

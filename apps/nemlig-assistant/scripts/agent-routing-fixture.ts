@@ -41,9 +41,10 @@ const product: Product = {
   isOnDiscount: false,
 };
 const args = process.argv.slice(2);
+const mixedList = args.length === 1 && args[0] === "--mixed-list";
 const expiredMode = args.length === 1 && args[0] === "--expired-draft";
 const selectionMode = args.length === 2 && args[0] === "--selection-case";
-if (args.length && !expiredMode && !selectionMode) {
+if (args.length && !expiredMode && !selectionMode && !mixedList) {
   throw new Error("Use --expired-draft or --selection-case <known-id>.");
 }
 const selectionCases = JSON.parse(
@@ -58,8 +59,13 @@ const selection = selectionMode
 if (selectionMode && !selection) {
   throw new Error("Unknown selection case.");
 }
-const products = selection
-  ? selection.products.map((entry) => ({
+const entries = mixedList
+  ? selectionCases
+      .filter((entry) => !entry.id.endsWith("-heldout"))
+      .flatMap((entry) => entry.products)
+  : selection?.products;
+const products = entries
+  ? entries.map((entry) => ({
       ...product,
       isVegan: false,
       ...entry,
