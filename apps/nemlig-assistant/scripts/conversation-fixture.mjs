@@ -6,10 +6,14 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 
-export async function withConversationFixture(run, timeoutMs = 120000) {
+export async function withConversationFixture(
+  run,
+  timeoutMs = 120000,
+  fixtureArgs = [],
+) {
   const fixture = spawn(
     process.execPath,
-    ["--import", "tsx", "scripts/agent-routing-fixture.ts"],
+    ["--import", "tsx", "scripts/agent-routing-fixture.ts", ...fixtureArgs],
     { stdio: ["ignore", "pipe", "inherit"] },
   );
   const stopped = once(fixture, "close");

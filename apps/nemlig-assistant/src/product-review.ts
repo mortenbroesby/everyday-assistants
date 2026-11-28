@@ -1,3 +1,7 @@
+import {
+  matchesSuggestedAlternative,
+  suggestedQuery,
+} from "./suggested-alternatives.js";
 import { compareBasketSubmission } from "./basket-recovery.js";
 import {
   basketPayload,
@@ -806,27 +810,25 @@ export class ProductReviewService {
               "Alternative limit must be a positive integer.",
             );
           }
+          const sourceProduct =
+            target.view.status === "complete" ? target.view.product : undefined;
+          const query =
+            (action.suggested && sourceProduct
+              ? suggestedQuery(sourceProduct)
+              : undefined) ?? action.query;
           const results = await resolveDetailedProductSearch(
             this.client,
-            action.query,
+            query,
             action.limit,
             { signal },
           );
           const existingIds = new Set(
             draft.items.map((item) => item.product_id),
           );
-          const sourceProduct =
-            target.view.status === "complete" ? target.view.product : undefined;
-          const sourceSubcategory =
-            sourceProduct?.subcategory?.trim().toLocaleLowerCase("da-DK") ?? "";
-          const sourceGroup =
-            sourceSubcategory ||
-            sourceProduct?.category?.trim().toLocaleLowerCase("da-DK") ||
-            "";
           draft.alternatives = {
             product_id: target.product_id,
             origin: target.state,
-            query: action.query,
+            query,
             views: results.items
               .filter(
                 (item) =>
@@ -836,14 +838,9 @@ export class ProductReviewService {
               .filter(
                 (item) =>
                   !action.suggested ||
-                  !sourceGroup ||
+                  !sourceProduct ||
                   (item.status === "hydrated" &&
-                    (sourceSubcategory
-                      ? item.product.subcategory
-                      : item.product.category
-                    )
-                      ?.trim()
-                      .toLocaleLowerCase("da-DK") === sourceGroup),
+                    matchesSuggestedAlternative(sourceProduct, item.product)),
               )
               .slice(0, action.limit)
               .map((item) => createProductView(item, { kind: "details" })),

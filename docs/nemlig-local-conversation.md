@@ -52,7 +52,7 @@ From a bootstrapped checkout with Google Chrome installed, run the deterministic
 pnpm --filter nemlig-assistant eval:conversation:widget
 ```
 
-This builds the current widget, starts an ephemeral synthetic MCP server, creates a one-item oat drink draft and displays the actual show-tool response in Chrome. The check opens the product actions, increases the quantity and reads back the same draft through MCP. The fixture must exit cleanly with zero forbidden provider calls.
+This builds the current widget, starts an ephemeral synthetic MCP server, creates a mixed draft of barista oat drink and lactose-free milk, checks the suggested oat alternatives, leaves an ambiguous spread out, and displays the actual show-tool response in Chrome. The check opens the product actions, increases the quantity and reads back the same draft through MCP. The fixture must exit cleanly with zero forbidden provider calls.
 
 ## Exercise model routing
 
@@ -74,3 +74,5 @@ The driver sends “Lav en kladde med havredrik” and “Vis mig listen” in a
 | Live provider read fails | Local Worker admission, owner connection and provider response, using the separate [local provider check](local-provider-check.md) |
 
 Use the [routing evaluation](nemlig-routing-evaluation.md) for broader model trials and the [ChatGPT smoke runbook](nemlig-chatgpt-smoke-test.md) for installed connector, OAuth callback and host rendering changes. Native model choices and the simulated host approximate those user journeys. Production ingress and ChatGPT-specific behavior require evidence from their respective environments.
+
+Run the optional Danish mixed-list model trial from the app directory after building the widget with `node --import tsx scripts/local-conversation.mjs --mixed-list`. It uses the same synthetic catalogue as the deterministic check.

@@ -13,6 +13,7 @@ import { createInterface } from "node:readline";
 import { withConversationFixture } from "./conversation-fixture.mjs";
 import { verifyConversationWidget } from "./conversation-widget.mjs";
 
+const mixedList = process.argv.includes("--mixed-list");
 const policy = { type: "readOnly", networkAccess: false };
 const fixtureName = "grocery_conversation";
 function nativeClient(url) {
@@ -149,7 +150,7 @@ async function proveSandbox(host, url, cwd) {
   assert.equal(await readFile(marker, "utf8"), "original");
 }
 
-async function turn(host, threadId, text) {
+async function turn(host, threadId, text, expectSpreadQuestion = false) {
   const signal = globalThis.AbortSignal.timeout(150000);
   const items = [];
   const observe = (event) => {
@@ -202,6 +203,17 @@ async function turn(host, threadId, text) {
         );
         console.log("Tool", item.tool);
       }
+    }
+    if (expectSpreadQuestion) {
+      assert.ok(
+        items.some(
+          (item) =>
+            item.type === "agentMessage" &&
+            /smør|pålæg|spread/iu.test(item.text) &&
+            item.text.includes("?"),
+        ),
+        "Ask the shopper about the ambiguous spread",
+      );
     }
     return items.filter((item) => item.type === "mcpToolCall");
   } finally {
@@ -271,7 +283,14 @@ async function journey({ url }) {
       "Additional MCP tools are exposed",
     );
     await proveSandbox(host, url, cwd);
-    const first = await turn(host, threadId, "Lav en kladde med havredrik.");
+    const first = await turn(
+      host,
+      threadId,
+      mixedList
+        ? "Lav en kladde med én havredrik barista og én laktosefri letmælk. Jeg mangler også noget smørbart. Vent med den vare og spørg mig hvilken slags."
+        : "Lav en kladde med havredrik.",
+      mixedList,
+    );
     const starts = first.filter((item) => item.tool === "start_product_review");
     assert.equal(starts.length, 1, "Expected exactly one draft creation");
     const review = starts[0].result?.structuredContent?.review;
@@ -301,6 +320,15 @@ async function journey({ url }) {
     await verifyConversationWidget({
       url,
       result: CallToolResultSchema.parse(widgetResult),
+      ...(mixedList
+        ? {
+            rowName: "Havredrik barista",
+            expectedLines: [
+              [904001, 1],
+              [901005, 1],
+            ],
+          }
+        : {}),
     });
   } finally {
     try {
@@ -310,5 +338,9 @@ async function journey({ url }) {
     }
   }
 }
-await withConversationFixture(journey, 400000);
+await withConversationFixture(
+  journey,
+  400000,
+  mixedList ? ["--mixed-list"] : [],
+);
 console.log("PASS: native conversation, widget readback and fixture counters.");
