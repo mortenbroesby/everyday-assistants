@@ -33,7 +33,9 @@ const desktopPlugin = readJson(
 );
 const app = readJson(appPath);
 const mcp = readJson(mcpPath);
+const desktopMcp = readJson(resolve(packageRoot, ".mcp.json"));
 const cloudflareConfig = readJson(cloudflareConfigPath);
+const snapshot = readJson(join(packageRoot, "cloudflare/wrangler.jsonc"));
 const archiveDirectory = resolve(appRoot, "chatgpt-plugin-archives");
 const filename = `nemlig-shopping-${plugin.version}.zip`;
 const candidatePath = join(archiveDirectory, filename);
@@ -88,7 +90,7 @@ try {
 }
 
 function buildArchive(directory) {
-  const files = new Map();
+  const names = [];
   for (const entry of readdirSync(packageRoot, {
     recursive: true,
     withFileTypes: true,
@@ -100,25 +102,17 @@ function buildArchive(directory) {
       throw new Error("The plugin source must contain regular files.");
     }
     const source = join(entry.parentPath, entry.name);
-    files.set(relative(packageRoot, source), source);
-  }
-  if (files.has("cloudflare/wrangler.jsonc")) {
-    throw new Error("The Worker snapshot is supplied by the packager.");
-  }
-  files.set("cloudflare/wrangler.jsonc", cloudflareConfigPath);
-  const names = [];
-  for (const name of [...files.keys()].sort()) {
-    const member = join(plugin.name, name);
+    const member = relative(sourceRoot, source);
     const target = join(directory, member);
     mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(files.get(name), target);
+    copyFileSync(source, target);
     // ZIP stores wall-clock time and Unix permissions. Normalize checkout metadata.
     chmodSync(target, 0o644);
     utimesSync(target, 946684800, 946684800);
     names.push(member);
   }
   const archive = join(directory, "package.zip");
-  execFileSync("zip", ["-q", "-0", "-D", "-X", archive, ...names], {
+  execFileSync("zip", ["-q", "-0", "-D", "-X", archive, ...names.sort()], {
     cwd: directory,
     env: { ...process.env, TZ: "UTC", ZIPOPT: "" },
   });
@@ -157,6 +151,38 @@ function matchesHostedServer(config, hostedUrl) {
     endpoint.url === hostedUrl &&
     Object.keys(endpoint.headers ?? {}).length === 0
   );
+}
+
+function validateHostedBinding(config) {
+  const production = config.env?.production;
+  const productionVars = production?.vars;
+  const hostedUrl = productionVars?.NEMLIG_MCP_PUBLIC_URL;
+  const hostedOrigin =
+    typeof hostedUrl === "string" ? new URL(hostedUrl) : null;
+  const hasCustomDomain = production?.routes?.some(
+    (route) =>
+      route.custom_domain === true && route.pattern === hostedOrigin?.hostname,
+  );
+  if (
+    !matchesHostedServer(mcp, hostedUrl) ||
+    hostedOrigin?.protocol !== "https:" ||
+    productionVars?.NEMLIG_MCP_AUTH0_AUDIENCE !== hostedUrl ||
+    !productionVars?.NEMLIG_MCP_AUTH0_ISSUER?.startsWith("https://") ||
+    !hasCustomDomain
+  ) {
+    throw new Error(
+      "mcp.json must match the production HTTPS MCP URL and OAuth resource settings.",
+    );
+  }
+
+  if (
+    desktopPlugin.mcpServers !== "./.mcp.json" ||
+    !matchesHostedServer(desktopMcp, hostedUrl)
+  ) {
+    throw new Error(
+      "The desktop plugin must bind only the configured Nemlig MCP endpoint.",
+    );
+  }
 }
 
 function validate() {
@@ -212,34 +238,14 @@ function validate() {
     throw new Error("The package must bind to the registered Nemlig MCP app.");
   }
 
-  const production = cloudflareConfig.env?.production;
-  const productionVars = production?.vars;
-  const hostedUrl = productionVars?.NEMLIG_MCP_PUBLIC_URL;
-  const hostedOrigin =
-    typeof hostedUrl === "string" ? new URL(hostedUrl) : null;
-  const hasCustomDomain = production?.routes?.some(
-    (route) =>
-      route.custom_domain === true && route.pattern === hostedOrigin?.hostname,
-  );
+  validateHostedBinding(cloudflareConfig);
+  validateHostedBinding(snapshot);
   if (
-    !matchesHostedServer(mcp, hostedUrl) ||
-    hostedOrigin?.protocol !== "https:" ||
-    productionVars?.NEMLIG_MCP_AUTH0_AUDIENCE !== hostedUrl ||
-    !productionVars?.NEMLIG_MCP_AUTH0_ISSUER?.startsWith("https://") ||
-    !hasCustomDomain
+    cloudflareConfig.env.production.vars.NEMLIG_MCP_AUTH0_ISSUER !==
+    snapshot.env.production.vars.NEMLIG_MCP_AUTH0_ISSUER
   ) {
     throw new Error(
-      "mcp.json must match the production HTTPS MCP URL and OAuth resource settings.",
-    );
-  }
-
-  const desktopMcp = readJson(resolve(packageRoot, ".mcp.json"));
-  if (
-    desktopPlugin.mcpServers !== "./.mcp.json" ||
-    !matchesHostedServer(desktopMcp, hostedUrl)
-  ) {
-    throw new Error(
-      "The desktop plugin must bind only the configured Nemlig MCP endpoint.",
+      "The packaged OAuth issuer must match the service configuration.",
     );
   }
 

@@ -262,12 +262,7 @@ test("current tracked candidate matches the source and build inputs", () => {
   const members = execFileSync("unzip", ["-Z1", archived], { encoding: "utf8" })
     .trimEnd()
     .split("\n");
-  const expected = new Map([
-    [
-      "nemlig-shopping/cloudflare/wrangler.jsonc",
-      join(appRoot, "wrangler.jsonc"),
-    ],
-  ]);
+  const expected = new Map();
   for (const entry of readdirSync(source, {
     recursive: true,
     withFileTypes: true,
@@ -322,4 +317,36 @@ test("refuses a desktop endpoint different from the portable MCP binding", (t) =
     runPackager(fixture, join(fixture.tempRoot, "plugin.zip")).status,
     0,
   );
+});
+
+test("an unrelated Worker configuration change preserves plugin parity, while an endpoint change fails validation", (t) => {
+  const fixture = createFixture();
+  t.after(fixture.cleanup);
+  const created = runPackager(fixture, null, ["--archive"]);
+  assert.equal(created.status, 0, created.stderr);
+  const configPath = join(fixture.fixtureAppRoot, "wrangler.jsonc");
+  const liveConfig = JSON.parse(readFileSync(configPath, "utf8"));
+  liveConfig.name += "-changed";
+  writeFileSync(configPath, JSON.stringify(liveConfig));
+  const checked = runPackager(fixture, null, ["--check"]);
+  assert.equal(checked.status, 0, checked.stderr);
+  liveConfig.env.production.vars.NEMLIG_MCP_PUBLIC_URL =
+    "https://example.invalid/mcp";
+  writeFileSync(configPath, JSON.stringify(liveConfig));
+  assert.notEqual(runPackager(fixture, null, ["--check"]).status, 0);
+});
+
+test("the packaged Worker snapshot must also name the plugin endpoint", (t) => {
+  const fixture = createFixture();
+  t.after(fixture.cleanup);
+  const path = join(
+    fixture.fixtureAppRoot,
+    "chatgpt-plugin-source/nemlig-shopping/cloudflare/wrangler.jsonc",
+  );
+  const config = JSON.parse(readFileSync(path, "utf8"));
+  config.env.production.vars.NEMLIG_MCP_PUBLIC_URL =
+    "https://example.invalid/mcp";
+  writeFileSync(path, JSON.stringify(config));
+  const result = runPackager(fixture, join(fixture.tempRoot, "plugin.zip"));
+  assert.notEqual(result.status, 0);
 });

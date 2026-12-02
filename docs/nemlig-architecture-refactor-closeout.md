@@ -2,7 +2,7 @@
 
 ## Repository package acceptance, 2026-12-02
 
-Local candidate `0.1.9` packages the current temporary-draft skill, both plugin manifests and README, both endpoint files, the app binding, both PNGs and the canonical Wrangler snapshot. All ten files are covered by the [source-to-archive check](../apps/nemlig-assistant/chatgpt-plugin-source/README.md). The candidate ZIP SHA-256 is `111579b07b818ac09846344bf88745c1594aa6f92847361497d0c2b68ca05629`.
+Local candidate `0.1.9` packages the current temporary-draft skill, both plugin manifests and README, both endpoint files, the app binding, both PNGs and the packaging-time Wrangler snapshot. Both the snapshot and current service configuration must agree with the MCP endpoint and OAuth settings. All ten files are covered by the [source-to-archive check](../apps/nemlig-assistant/chatgpt-plugin-source/README.md). The candidate ZIP SHA-256 is `111579b07b818ac09846344bf88745c1594aa6f92847361497d0c2b68ca05629`.
 
 The historical `0.1.8` archive retains SHA-256 `89d47affa524c0a8060f9d449f9cb498cedb8dfec0e33d588752c27a272a4f83`. At integrated revision `0780dc2`, four of its ten files differed from repository source: both manifests, the README and the skill. Both icons, the app binding, both endpoint files and the embedded Wrangler snapshot matched. This comparison used repository artifacts only.
 
