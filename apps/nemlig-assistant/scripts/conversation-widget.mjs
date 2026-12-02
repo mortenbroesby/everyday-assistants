@@ -78,11 +78,33 @@ function mountViewer(initial) {
   document.body.append(frame);
 }
 
+async function chooseSuggestedOatDrink(iframe, row, summary, names) {
+  const find = row.getByRole("button", { name: "Find alternatives" });
+  if (!(await find.isVisible())) {
+    await summary.press("Shift+F10");
+  }
+  await find.click();
+  const choices = iframe.getByRole("button", {
+    name: /^Replace with /,
+  });
+  await choices.first().waitFor();
+  assert.equal(await iframe.getByRole("searchbox").inputValue(), "havredrik");
+  assert.deepEqual(
+    await choices.evaluateAll((buttons) =>
+      buttons.map((button) => button.getAttribute("aria-label")),
+    ),
+    names.map((name) => `Replace with ${name}`),
+  );
+  await choices.first().click();
+  await iframe.getByRole("group", { name: names[0], exact: true }).waitFor();
+}
+
 export async function verifyConversationWidget({
   url,
   result,
   rowName = "Synthetic oat drink",
   expectedLines = [[900001, 1]],
+  alternative,
 }) {
   const endpoint = new URL(url);
   assert.equal(endpoint.hostname, "127.0.0.1");
@@ -93,6 +115,9 @@ export async function verifyConversationWidget({
     id,
     quantity + (index === 0 ? 1 : 0),
   ]);
+  const replacedLines = alternative
+    ? [[alternative.replacementId, editedLines[0][1]], ...editedLines.slice(1)]
+    : editedLines;
   const generation = await readLocalViewerGeneration(
     fileURLToPath(new URL("../dist/ui-static/", import.meta.url)),
   );
@@ -140,7 +165,11 @@ export async function verifyConversationWidget({
           params.name === "update_product_review" &&
           params.arguments.action.kind !== "show"
         ) {
-          assertReview(reply, review, editedLines);
+          const lines =
+            params.arguments.action.kind === "replace"
+              ? replacedLines
+              : editedLines;
+          assertReview(reply, review, lines);
         }
         return reply;
       });
@@ -184,14 +213,21 @@ export async function verifyConversationWidget({
         null,
         "The fixture rejected the widget edit",
       );
-      const reopened = await client.callTool({
-        name: "show_product_review",
-        arguments: {
-          draft_id: review.draftId,
-          review_context_id: review.reviewContextId,
-        },
-      });
-      assertReview(reopened, review, editedLines);
+      const reopen = async (lines) => {
+        const reopened = await client.callTool({
+          name: "show_product_review",
+          arguments: {
+            draft_id: review.draftId,
+            review_context_id: review.reviewContextId,
+          },
+        });
+        assertReview(reopened, review, lines);
+      };
+      await reopen(editedLines);
+      if (alternative) {
+        await chooseSuggestedOatDrink(iframe, row, summary, alternative.names);
+        await reopen(replacedLines);
+      }
     } finally {
       await browser.close();
     }

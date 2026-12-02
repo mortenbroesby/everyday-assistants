@@ -1,10 +1,11 @@
 import type { Product } from "./client.js";
+import { dietaryLabelEvidence } from "./provider-response.js";
 import type { ProductCandidate } from "./product-presentation.js";
 
 // Recognize stand-alone drink names and common variants. An ingredient mention
 // (e.g. "kaffe med havredrik") is insufficient evidence for a substitution.
 const oatDrinkName =
-  /^(?:(?:økologisk|organic|barista) )*(?:havredrik|oat drink)(?: (?:barista|original|økologisk|organic|usødet|unsweetened))*$/iu;
+  /^(?:(?:økologisk|organic|barista) )*(?:havredrik|oat drink)(?: (?:barista|original|økologisk|øko\.?|organic|usødet|unsweetened))*$/iu;
 
 function isOatDrink(product: Pick<ProductCandidate, "name" | "brand">) {
   let name = product.name?.trim().toLocaleLowerCase("da-DK") ?? "";
@@ -23,11 +24,11 @@ export function matchesSuggestedAlternative(
   source: ProductCandidate,
   candidate: Product,
 ) {
+  const required = dietaryLabelEvidence(source.labels);
   if (
-    source.labels.some(
-      (label) => label.trim().toLowerCase() === "laktosefri",
-    ) &&
-    !candidate.isLactoseFree
+    (required.isLactoseFree && !candidate.isLactoseFree) ||
+    (required.isGlutenFree && !candidate.isGlutenFree) ||
+    (required.isVegan && !candidate.isVegan)
   ) {
     return false;
   }

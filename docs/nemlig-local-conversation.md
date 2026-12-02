@@ -52,7 +52,7 @@ From a bootstrapped checkout with Google Chrome installed, run the deterministic
 pnpm --filter nemlig-assistant eval:conversation:widget
 ```
 
-This builds the current widget, starts an ephemeral synthetic MCP server, creates a mixed draft of barista oat drink and lactose-free milk, checks the suggested oat alternatives, leaves an ambiguous spread out, and displays the actual show-tool response in Chrome. The check opens the product actions, increases the quantity and reads back the same draft through MCP. The fixture must exit cleanly with zero forbidden provider calls.
+This builds the current widget, starts an ephemeral synthetic MCP server, creates a mixed draft of barista oat drink and lactose-free milk, checks the suggested oat alternatives, leaves an ambiguous spread out, and displays the actual show-tool response in Chrome. The check opens the product actions, increases the quantity and reads back the same draft through MCP. It then opens the oat-drink suggestions in Chrome, checks the options and query, chooses a substitute, and verifies both lines and quantities through another MCP read. The fixture must exit cleanly with zero forbidden provider calls.
 
 ## Exercise model routing
 

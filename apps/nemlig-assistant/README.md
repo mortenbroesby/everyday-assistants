@@ -79,8 +79,10 @@ this includes existing basket rows and does not clear the basket.
   classifications when Nemlig supplies them.
 - Suggested alternatives for recognized oat drinks search for havredrik across
   store categories. Other suggestions use the source subcategory or category.
-  Suggestions retain an explicit lactose-free label and the brand for branded
-  biscuit subcategories. An explicit alternatives search remains open.
+  Default suggestions preserve supported lactose-free, gluten-free and vegan
+  labels on the selected product, including combinations. They also retain the
+  brand for branded biscuit subcategories. You can search for more products
+  even when no suggested substitute has all the required label evidence.
 - Use one shared product presentation when the host supports it, with a
   structured and plain-text fallback for headless clients.
 
@@ -158,7 +160,9 @@ destinations are omitted.
 
 The shared product viewer edits temporary, process-local drafts with product
 details, alternatives, quantities, removal, and accessible touch/keyboard
-controls. Choosing products does not write to Nemlig. A user may load an exact
+controls. Each editable row has an Edit button. In alternative results, Replace
+applies the selected product to the row. The Add to Nemlig basket button shows
+progress while its submission is pending. Choosing products does not write to Nemlig. A user may load an exact
 saved list as a read-only source; its contents are copied into a new draft, and
 later edits or basket submission never update or delete that source.
 
@@ -531,7 +535,7 @@ This README is the user-facing inventory of shipped feature sets:
 - hosted conversation show/edit actions that advertise the shared review resource
 - owner-scoped durable no-replay fences for uncertain direct writes, with
   bounded retention for completed receipts
-- shared product presentation with tap-to-open details, press-and-hold actions, and alternatives
+- shared product presentation with tap-to-open details, visible Edit actions, and alternatives
 - read-only actual Nemlig basket inspection
 - one-request additive basket Submit with readback and durable no-replay
 - CLI, MCP, Auth0, and bounded Cloudflare hosting
