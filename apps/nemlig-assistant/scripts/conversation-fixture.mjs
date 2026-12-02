@@ -19,6 +19,7 @@ export async function withConversationFixture(
   const stopped = once(fixture, "close");
   const deadline = setTimeout(() => fixture.kill("SIGKILL"), timeoutMs);
   const lines = createInterface({ input: fixture.stdout });
+  const failures = [];
   let finalCounts;
   lines.on("line", (line) => {
     const record = JSON.parse(line);
@@ -36,9 +37,11 @@ export async function withConversationFixture(
     const { url } = JSON.parse(line);
     assert.equal(new URL(url).hostname, "127.0.0.1");
     await run({ url });
+  } catch (error) {
+    failures.push(error);
   } finally {
-    fixture.kill("SIGTERM");
     try {
+      fixture.kill("SIGTERM");
       const [code] = await stopped;
       assert.equal(code, 0, "Fixture stopped without a clean exit");
       assert.equal(
@@ -46,9 +49,23 @@ export async function withConversationFixture(
         0,
         "Fixture recorded forbidden provider access or lost its counters",
       );
+    } catch (error) {
+      failures.push(error);
     } finally {
       clearTimeout(deadline);
       lines.close();
     }
+  }
+  if (failures.length === 2) {
+    throw new AggregateError(
+      failures,
+      "Journey and fixture cleanup both failed",
+      {
+        cause: failures[0],
+      },
+    );
+  }
+  if (failures.length === 1) {
+    throw failures[0];
   }
 }

@@ -1,7 +1,32 @@
 ## MODIFIED Requirements
 
 ### Requirement: MCP authentication behavior
-Every provider-backed MCP tool SHALL use an authenticated client for the current caller. Hosted client contexts SHALL remain isolated by authorized principal, policy revision, and credential generation. Provider tools SHALL reuse an authenticated session in the current authorized client context and SHALL load configured credentials and log in only when authentication is required or an operation establishes that the session is expired. Cold login SHALL use Nemlig's ordinary website login flags (`CheckForExistingProducts=true`, `DoMerge=true`, `SaveExistingBasket=false`) and SHALL NOT use a flag tuple the current website associates with the explicit “remove from basket” choice. If Nemlig does not confirm login or requires a merge decision, the client SHALL fail closed without retrying with another flag tuple. Before a same-origin state-changing API request, the client SHALL obtain Nemlig's anti-forgery cookies when absent and send the corresponding `X-XSRF-TOKEN` header and same-origin `Origin`. An unauthenticated login request SHALL NOT carry a previous authenticated session cookie. Missing credentials when authentication is required SHALL produce a clean remediation error without a provider task or mutation. Read-only tools MAY retry their complete task once after HTTP 401, sharing in-flight reauthentication or reusing a session already refreshed by another read. Basket writes SHALL NOT retry an indeterminate mutation.
+Every provider-backed MCP tool SHALL use an authenticated client for the current caller.
+
+#### Scenario: Principal and credential isolation
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Hosted client contexts SHALL remain isolated by authorized principal, policy
+  revision, and credential generation.
+- **AND** Provider tools SHALL reuse an authenticated session in the current authorized
+  client context and SHALL load configured credentials and log in only when
+  authentication is required or an operation establishes that the session is expired.
+- **AND** Cold login SHALL use Nemlig's ordinary website login flags
+  (`CheckForExistingProducts=true`, `DoMerge=true`, `SaveExistingBasket=false`) and
+  SHALL NOT use a flag tuple the current website associates with the explicit “remove
+  from basket” choice.
+- **AND** If Nemlig does not confirm login or requires a merge decision, the client
+  SHALL fail closed without retrying with another flag tuple.
+- **AND** Before a same-origin state-changing API request, the client SHALL obtain
+  Nemlig's anti-forgery cookies when absent and send the corresponding `X-XSRF-TOKEN`
+  header and same-origin `Origin`.
+- **AND** An unauthenticated login request SHALL NOT carry a previous authenticated
+  session cookie.
+- **AND** Missing credentials when authentication is required SHALL produce a clean
+  remediation error without a provider task or mutation.
+- **AND** Read-only tools MAY retry their complete task once after HTTP 401, sharing
+  in-flight reauthentication or reusing a session already refreshed by another read.
+- **AND** Basket writes SHALL NOT retry an indeterminate mutation.
 
 #### Scenario: Read reuses an authenticated session
 - **WHEN** a provider-backed tool is called with an existing session in its current authorized client context
@@ -56,7 +81,23 @@ Every provider-backed MCP tool SHALL use an authenticated client for the current
 ## ADDED Requirements
 
 ### Requirement: Add-only MCP basket tools
-The view tool SHALL return normalized basket data. Every model-visible provider-basket mutation SHALL be an additive operation using the matching read-only prepare tool followed by its protected apply tool only after explicit approval of the unchanged exact proposal. Additions MAY alternatively use the prepared local-review submission path with the same exact approval and server-side safety checks. Both paths SHALL use the same protected per-product `AddToBasket` sequence and SHALL NOT fall back to another write path after failed authentication or an uncertain result. Each line SHALL be verified before the next line is sent. Local product acceptance SHALL NOT constitute approval to write to Nemlig. The assistant SHALL expose no operation that lowers a line quantity, removes a line, replaces a line, or clears the provider basket.
+The view tool SHALL return normalized basket data.
+
+#### Scenario: Review and apply boundaries
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Every model-visible provider-basket mutation SHALL be an additive operation
+  using the matching read-only prepare tool followed by its protected apply tool only
+  after explicit approval of the unchanged exact proposal.
+- **AND** Additions MAY alternatively use the prepared local-review submission path with
+  the same exact approval and server-side safety checks.
+- **AND** Both paths SHALL use the same protected per-product `AddToBasket` sequence and
+  SHALL NOT fall back to another write path after failed authentication or an uncertain
+  result.
+- **AND** Each line SHALL be verified before the next line is sent.
+- **AND** Local product acceptance SHALL NOT constitute approval to write to Nemlig.
+- **AND** The assistant SHALL expose no operation that lowers a line quantity, removes a
+  line, replaces a line, or clears the provider basket.
 
 #### Scenario: Prepare additions
 - **WHEN** `review_items_to_add` receives exact positive product quantities plus its explicit exact-review authorization

@@ -2,7 +2,31 @@
 
 ### Requirement: Add-only bulk provider operation
 
-Draft submission SHALL remain strictly additive. Whole-line removal and clearing SHALL use the separate reviewed deletion workflow. Partial decreases, replacements and swaps SHALL remain prohibited. After Submit begins and while the draft is locked, it SHALL freshly resolve every reviewed product without using remembered product details. A changed identity or package, failed or ambiguous lookup, or unknown current availability SHALL stop before provider dispatch. A product confirmed missing or unavailable MAY be skipped and reported while other unchanged reviewed products continue. Missing or changed prices alone SHALL NOT block an exact authorized addition; unknown prices SHALL remain unknown. If no products remain, no basket write or optional basket-to-list save is offered. Otherwise the provider client SHALL verify the current basket and anti-forgery state before dispatch, then send the available approved positive additions in one `AddManyToBasket` request with additive semantics. It SHALL independently read back the basket, verify the requested increases, and preserve previously observed unrelated rows. Nemlig has no proven atomicity guarantee against a concurrent external basket change, so the assistant SHALL report only what it can observe and verify.
+Draft submission SHALL remain strictly additive.
+
+#### Scenario: Single additive dispatch
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Whole-line removal and clearing SHALL use the separate reviewed deletion
+  workflow.
+- **AND** Partial decreases, replacements and swaps SHALL remain prohibited.
+- **AND** After Submit begins and while the draft is locked, it SHALL freshly resolve
+  every reviewed product without using remembered product details.
+- **AND** A changed identity or package, failed or ambiguous lookup, or unknown current
+  availability SHALL stop before provider dispatch.
+- **AND** A product confirmed missing or unavailable MAY be skipped and reported while
+  other unchanged reviewed products continue.
+- **AND** Missing or changed prices alone SHALL NOT block an exact authorized addition;
+  unknown prices SHALL remain unknown.
+- **AND** If no products remain, no basket write or optional basket-to-list save is
+  offered.
+- **AND** Otherwise the provider client SHALL verify the current basket and anti-forgery
+  state before dispatch, then send the available approved positive additions in one
+  `AddManyToBasket` request with additive semantics.
+- **AND** It SHALL independently read back the basket, verify the requested increases,
+  and preserve previously observed unrelated rows.
+- **AND** Nemlig has no proven atomicity guarantee against a concurrent external basket
+  change, so the assistant SHALL report only what it can observe and verify.
 
 #### Scenario: Fresh product details changed
 
