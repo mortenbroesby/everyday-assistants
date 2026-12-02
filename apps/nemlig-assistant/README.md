@@ -536,6 +536,7 @@ This README is the user-facing inventory of shipped feature sets:
 - owner-scoped durable no-replay fences for uncertain direct writes, with
   bounded retention for completed receipts
 - shared product presentation with tap-to-open details, visible Edit actions, and alternatives
+- product photos from the Nemlig storefront in the shared viewer, with a “No image” fallback when a photo is missing or fails to load
 - read-only actual Nemlig basket inspection
 - one-request additive basket Submit with readback and durable no-replay
 - CLI, MCP, Auth0, and bounded Cloudflare hosting

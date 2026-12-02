@@ -43,6 +43,7 @@ import {
   type LocalBasketStorageAccess,
 } from "./local-basket-storage.js";
 import {
+  PRODUCT_VIEWER_RESOURCE_DOMAINS,
   PRODUCT_VIEWER_RESOURCE_URI,
   readProductViewerArtifact,
 } from "./product-viewer.js";
@@ -2527,7 +2528,14 @@ test("model-visible product images allow only observed Nemlig HTTPS origins", ()
     safeNemligImageUrl("https://www.nemlig.com/scommerce/images/milk.jpg?i=1"),
     "https://www.nemlig.com/scommerce/images/milk.jpg?i=1",
   );
+  const storefrontImage = "https://product-images.nemlig.io/103368.webp";
+  assert.equal(safeNemligImageUrl(storefrontImage), storefrontImage);
+  assert.ok(
+    PRODUCT_VIEWER_RESOURCE_DOMAINS.includes(new URL(storefrontImage).origin),
+  );
   for (const value of [
+    "https://product-images.nemlig.io.example.org/103368.webp",
+    "http://product-images.nemlig.io/103368.webp",
     "http://www.nemlig.com/image.jpg",
     "https://nemlig.com.evil.test/image.jpg",
     "https://images.test/image.jpg",

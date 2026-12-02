@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ProductView } from "./product-presentation.js";
+import { IMAGE_ORIGINS, type ProductView } from "./product-presentation.js";
 import { PRODUCT_VIEWER_RESOURCE_URI } from "./product-viewer-identity.js";
 import { VIEWER_ASSET_ORIGIN } from "./viewer-asset-contract.js";
 
@@ -8,8 +8,7 @@ export const PRODUCT_VIEWER_MIME_TYPE = "text/html;profile=mcp-app";
 export const PRODUCT_VIEWER_BUILD_MARKER = "nemlig-shell-1";
 export const PRODUCT_VIEWER_RESOURCE_DOMAINS = Object.freeze([
   VIEWER_ASSET_ORIGIN,
-  "https://nemlig.com",
-  "https://www.nemlig.com",
+  ...IMAGE_ORIGINS,
 ]);
 export const PRODUCT_VIEWER_CONNECT_DOMAINS = Object.freeze([
   VIEWER_ASSET_ORIGIN,
