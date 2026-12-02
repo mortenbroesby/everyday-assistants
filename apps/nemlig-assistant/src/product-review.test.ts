@@ -13,6 +13,7 @@ import {
   ProductReviewService,
   type ReviewOperationJournal,
 } from "./product-review.js";
+import { normalizeProducts } from "./provider-response.js";
 import type { LocalBasketCommand, ReviewOperation } from "./local-basket.js";
 import { handleLocalBasketStateRequest } from "./local-basket-callback.js";
 import { attachLocalBasketCapability } from "./local-basket-capability.js";
@@ -1862,13 +1863,15 @@ test("suggested alternatives for another oat drink across mixed subcategories", 
   // Constructed comparison pool from #241. It is not a provider response replay.
   const oatDrink = {
     ...product(1),
-    name: "Havredrik",
+    name: "Naturmælk Havredrik Barista øko.",
+    brand: "Naturmælk",
     category: "Køl",
-    subcategory: "Øvrig mælk",
+    subcategory: "Drikkeprodukter",
   };
   const otherOatDrink = {
     ...product(2),
-    name: "Havredrik barista",
+    name: "Arla JÖRD Barista havredrik",
+    brand: "Arla JÖRD",
     category: "Drikke",
     subcategory: "Soyadrik mm",
   };
@@ -1876,7 +1879,7 @@ test("suggested alternatives for another oat drink across mixed subcategories", 
     ...product(3),
     name: "Sødmælk",
     category: "Køl",
-    subcategory: "Øvrig mælk",
+    subcategory: "Drikkeprodukter",
     isDairy: true,
   };
   const chocolate = {
@@ -1885,7 +1888,8 @@ test("suggested alternatives for another oat drink across mixed subcategories", 
     category: "Slik",
     subcategory: "Chokolade",
   };
-  const pool = [oatDrink, dairyMilk, chocolate, otherOatDrink];
+  const coffee = { ...oatDrink, id: 5, name: "Kaffe med havredrik" };
+  const pool = [oatDrink, dairyMilk, chocolate, coffee, otherOatDrink];
   const service = new ProductReviewService({
     ...client,
     getProduct: async (id: number) => {
@@ -1893,7 +1897,7 @@ test("suggested alternatives for another oat drink across mixed subcategories", 
       assert.ok(match);
       return match;
     },
-    searchProducts: async () => pool,
+    searchProducts: async (query) => (query === "havredrik" ? pool : []),
   });
   await service.startDirectBasket("owner", [
     { product_id: oatDrink.id, quantity: 2 },
@@ -1905,6 +1909,7 @@ test("suggested alternatives for another oat drink across mixed subcategories", 
     suggested: true,
   });
   assert.ok(review.alternatives);
+  assert.equal(review.alternatives.query, "havredrik");
   const shown = review.alternatives.views.map((view) => {
     assert.equal(view.status, "complete");
     return view.product.id;
@@ -2368,6 +2373,62 @@ test("suggested alternatives preserve biscuit brand, butter type, and known lact
       ),
       [3],
       name,
+    );
+  }
+});
+
+test("suggestions preserve every evidenced dietary label; explicit search preserves provider order", async () => {
+  const labels = [
+    ["Laktosefri mælk", "Glutenfri", "Vegansk"],
+    ["Glutenfri", "Vegansk"],
+    ["Laktosefri mælk", "Vegansk"],
+    ["Glutenfri", "Laktosefri"],
+    ["Glutenfri", "Laktosefri", "Ikke vegansk"],
+    ["Glutenfri", "Laktosefri", "Vegan"],
+    ["Glutenfri", "Laktosefri", "Vegansk"],
+  ];
+  const products = normalizeProducts(
+    labels.map((Labels, index) => ({
+      Id: index + 1,
+      Name: "Fixture",
+      Category: "Køl",
+      SubCategory: "Dessert",
+      Price: 10,
+      Labels,
+    })),
+  );
+  const pool = products.slice(1).reverse();
+  const review = new ProductReviewService({
+    ...client,
+    getProduct: async (id) => products[id - 1]!,
+    searchProducts: async () => pool,
+  });
+  const draft = await review.startDirectBasket("owner", [
+    { product_id: 1, quantity: 2 },
+  ]);
+  for (const [suggested, expected] of [
+    [true, [7, 6]],
+    [false, [7, 6, 5, 4, 3, 2]],
+  ] as const) {
+    const result = await review.update("owner", {
+      kind: "alternatives",
+      product_id: 1,
+      suggested,
+      query: "dessert",
+    });
+    assert.deepEqual(
+      result.alternatives?.views.map(
+        (view) => view.status === "complete" && view.product.id,
+      ),
+      expected,
+    );
+    assert.equal(result.draftId, draft.draftId);
+    assert.deepEqual(
+      result.items.map(({ product_id, quantity }) => ({
+        product_id,
+        quantity,
+      })),
+      [{ product_id: 1, quantity: 2 }],
     );
   }
 });
