@@ -8,13 +8,7 @@ import {
 import * as Dialog from "@radix-ui/react-dialog";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useDrag } from "@use-gesture/react";
-import {
-  ArrowLeft,
-  ChevronRight,
-  Layers3,
-  LoaderCircle,
-  ShoppingBasket,
-} from "lucide-react";
+import { ArrowLeft, Layers3, LoaderCircle, ShoppingBasket } from "lucide-react";
 import type { ProductView } from "../product-presentation.js";
 import type { ReviewItem, ViewerReview } from "../review-schema.js";
 import {
@@ -87,6 +81,7 @@ export type ViewerPageModel = {
   message: string;
   connectionMessage?: string;
   busy: boolean;
+  submitting?: boolean;
   continueSubmitted: boolean;
   submitBlocked: boolean;
   knownNoWrite: boolean;
@@ -182,10 +177,15 @@ function ProductCard({
   const actionsRef = useRef<HTMLDivElement | null>(null);
   const rowRef = useRef<HTMLDivElement | null>(null);
   const summaryRef = useRef<HTMLButtonElement | null>(null);
+  const actionsOpener = useRef<HTMLButtonElement | null>(null);
+  const openActions = (trigger: HTMLButtonElement | null) => {
+    actionsOpener.current = trigger;
+    setActionsOpen(true);
+  };
   const closeActions = () => {
     setActionsOpen(false);
     requestAnimationFrame(() =>
-      summaryRef.current?.focus({ preventScroll: true }),
+      actionsOpener.current?.focus({ preventScroll: true }),
     );
   };
   useLayoutEffect(() => {
@@ -222,7 +222,7 @@ function ProductCard({
         dx <= -48 &&
         -dx > dy * 1.5
       ) {
-        setActionsOpen(true);
+        openActions(summaryRef.current);
       }
     },
     {
@@ -384,11 +384,11 @@ function ProductCard({
                   <button
                     type="button"
                     className="alternative-select-action"
-                    aria-label={`Use ${productName(view)} as the alternative`}
+                    aria-label={`Replace with ${productName(view)}`}
                     disabled={disabled || !isUsable(view)}
                     onClick={onChoice}
                   >
-                    <ChevronRight aria-hidden="true" size={24} />
+                    Replace
                   </button>
                 </div>
               ) : (
@@ -428,7 +428,7 @@ function ProductCard({
                       (event.shiftKey && event.key === "F10"))
                   ) {
                     event.preventDefault();
-                    setActionsOpen(true);
+                    openActions(event.currentTarget);
                   }
                 }}
                 onClick={() => setOverlayOpen(true)}
@@ -437,6 +437,18 @@ function ProductCard({
               </ProductSummaryButton>
             )}
           </div>
+          {item && !comparison && (
+            <button
+              type="button"
+              className="product-edit-action"
+              aria-label={`Edit ${productName(view, item.product_id)}`}
+              aria-expanded={actionsOpen}
+              disabled={disabled}
+              onClick={(event) => openActions(event.currentTarget)}
+            >
+              Edit
+            </button>
+          )}
         </article>
         {actionsOpen && (
           <div
@@ -504,9 +516,19 @@ function ProductCard({
   );
 }
 
-function ProgressStatus({ message }: { message: string }) {
+function ProgressStatus({
+  message,
+  visuallyHidden = false,
+}: {
+  message: string;
+  visuallyHidden?: boolean;
+}) {
   return (
-    <p className="status progress-status" role="status" aria-live="polite">
+    <p
+      className={visuallyHidden ? "visually-hidden" : "status progress-status"}
+      role="status"
+      aria-live="polite"
+    >
       <LoaderCircle className="progress-spinner" size={18} aria-hidden="true" />
       <span>{message}</span>
     </p>
@@ -614,6 +636,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
     message,
     connectionMessage,
     busy,
+    submitting,
     continueSubmitted,
     submitBlocked,
     knownNoWrite,
@@ -832,7 +855,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
           ? "Compare available options for this product."
           : review.basketMode === "direct-basket"
             ? "Edits stay in this temporary draft until you explicitly submit. It may expire after two hours of inactivity and cannot be recovered after restart."
-            : "Changes save to this Nemlig shopping list automatically. Tap a product for details, or press and hold for actions."
+            : "Changes save to this Nemlig shopping list automatically. Tap a product for details or choose Edit for actions."
       : basket
         ? "Your current Nemlig basket. This view cannot change it."
         : screen.kind === "picker"
@@ -881,7 +904,9 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
       headerActions={basketMenu}
       busy={busy || screen.kind === "loading"}
     >
-      {busy && message && <ProgressStatus message={message} />}
+      {busy && message && (
+        <ProgressStatus message={message} visuallyHidden={submitting} />
+      )}
       {screen.kind === "picker" &&
         (pickerIsEmpty ? (
           <ShoppingListStarters
@@ -1390,8 +1415,21 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   }
                   onClick={actions.onSubmit}
                 >
-                  <ShoppingBasket aria-hidden="true" size={18} />
-                  Add to Nemlig basket
+                  {submitting ? (
+                    <>
+                      <LoaderCircle
+                        className="progress-spinner"
+                        size={18}
+                        aria-hidden="true"
+                      />
+                      Adding to Nemlig basket…
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingBasket aria-hidden="true" size={18} />
+                      Add to Nemlig basket
+                    </>
+                  )}
                 </Button>
               )}
               {review.shoppingListId === undefined && (
@@ -1439,7 +1477,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   </p>
                   {submitBlocked ? (
                     <p>
-                      {busy
+                      {submitting
                         ? "Adding the reviewed products to your Nemlig basket…"
                         : "Inspect the actual Nemlig basket in conversation before preparing another change."}
                     </p>
