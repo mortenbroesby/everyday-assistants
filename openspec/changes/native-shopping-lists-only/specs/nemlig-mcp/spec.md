@@ -7,7 +7,7 @@ The model-visible set SHALL remain `check_nemlig_connection`, `find_groceries`,
 
 #### Scenario: Review operations and mutation authority
 
-- **GIVEN** the assistant exposes shopping operations to a client
+- **GIVEN** any context covered by this requirement
 - **THEN** Existing review tool names SHALL support native shopping-list semantics
   without adding a parallel local-basket tool family.
 - **AND** Start SHALL create an unsaved draft; update actions SHALL expose explicit Save

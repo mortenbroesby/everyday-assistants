@@ -6,7 +6,7 @@ The Worker SHALL enforce one explicit total deadline for every hosted MCP reques
 
 #### Scenario: External work limits
 
-- **GIVEN** the hosted service handles a request or dependency failure
+- **GIVEN** any context covered by this requirement
 - **THEN** Every external request SHALL support cancellation and a bounded retry count,
   with no unbounded loop, recursive retry, replacement job, or process that can
   indefinitely regenerate work.
@@ -49,7 +49,7 @@ The service SHALL emit bounded structured operational evidence that identifies d
 
 #### Scenario: Safe diagnostic categories
 
-- **GIVEN** the service records diagnostic evidence
+- **GIVEN** any context covered by this requirement
 - **THEN** It SHALL distinguish disabled, configuration-rejected, origin-rejected,
   authentication-rejected, admitted, rate-limited, breaker-rejected, backend-dispatched,
   timed-out, failed, and completed outcomes plus Container lifecycle and breaker

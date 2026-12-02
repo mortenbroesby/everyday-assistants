@@ -6,7 +6,7 @@ Routine delivery SHALL accept only a full commit that remains an ancestor of the
 
 #### Scenario: Candidate source and recovery
 
-- **GIVEN** a production promotion is considered
+- **GIVEN** any context covered by this requirement
 - **THEN** Both the preflight and protected deploy job SHALL revalidate the candidate
   before provider mutation.
 - **AND** Untrusted PR workflows and stale source MUST NOT acquire production

@@ -92,7 +92,7 @@ Agents SHALL record meaningful observed developer friction with task, revision, 
 
 #### Scenario: Friction record lifecycle
 
-- **GIVEN** an agent records or resolves developer friction
+- **GIVEN** any context covered by this requirement
 - **THEN** Active records live in `.friction/active/`.
 - **AND** Once a fix is verified or a limitation is accepted, agents SHALL append the
   evidence and move the record to `.friction/archived/`.

@@ -5,7 +5,7 @@ The model-visible user tool set SHALL retain `check_nemlig_connection`, `find_gr
 
 #### Scenario: Review operations and mutation authority
 
-- **GIVEN** the shopping tool surface handles review or basket operations
+- **GIVEN** any context covered by this requirement
 - **THEN** Start with exact selected items SHALL create a native shopping list
   immediately; an explicit provider ID SHALL open that list; no items or target SHALL
   discover lists without creating one.

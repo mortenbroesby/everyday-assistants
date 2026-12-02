@@ -48,7 +48,7 @@ The system SHALL provide one reusable product presentation for product-bearing s
 
 #### Scenario: Displayed facts and controls
 
-- **GIVEN** the shared product presentation is rendered or used
+- **GIVEN** any context covered by this requirement
 - **THEN** The visual presentation SHALL expose the supplied product image, name, brand,
   package size, package price, unit price, availability, and relevant labels.
 - **AND** It SHALL provide an accessible, keyboard-operable disclosure for supplied

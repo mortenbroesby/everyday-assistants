@@ -5,7 +5,7 @@ Save as shopping list SHALL NOT grant basket authority.
 
 #### Scenario: Native list submission lifecycle
 
-- **GIVEN** a selection is evaluated for submission or cleanup
+- **GIVEN** any context covered by this requirement
 - **THEN** Unsaved drafts SHALL require explicit saving before submission preparation.
 - **AND** Submission SHALL bind the connected account, source list ID, exact approved
   contents, current basket baseline and conversation authority.

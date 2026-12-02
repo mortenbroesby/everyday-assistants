@@ -7,7 +7,7 @@ current viewer identity.
 
 #### Scenario: Viewer resource resolution
 
-- **GIVEN** the host resolves a viewer or selects its resource
+- **GIVEN** any context covered by this requirement
 - **THEN** `_meta.ui.resourceUri` and `openai/outputTemplate`, when both present, SHALL
   identify that same resource.
 - **AND** Routine releases SHALL retain this identity and serve a small stable shell
@@ -76,7 +76,7 @@ successfully served, and a request-scoped diagnostic correlation.
 
 #### Scenario: Permitted diagnostic fields
 
-- **GIVEN** the service captures evidence for viewer binding
+- **GIVEN** any context covered by this requirement
 - **THEN** Evidence SHALL NOT contain raw requested URIs, arbitrary URI components,
   resource or tool payloads, shopping data, principal identifiers, conversation
   identifiers, reusable session identifiers, cookies, credentials, or tokens.
@@ -104,7 +104,7 @@ reconnection initiated by the operator, followed by new conversations.
 
 #### Scenario: Connection cutover and recovery
 
-- **GIVEN** a connection or viewer is evaluated during migration
+- **GIVEN** any context covered by this requirement
 - **THEN** Previously published viewer identities SHALL remain permanently retired and
   unsupported.
 - **AND** The migration SHALL NOT copy historical cards, temporary draft choices,
@@ -139,7 +139,7 @@ the expected interactive artifact.
 
 #### Scenario: Deployment and native acceptance
 
-- **GIVEN** a viewer release is assessed for delivery
+- **GIVEN** any context covered by this requirement
 - **THEN** Server deployment acceptance SHALL verify the stable shell, manifest,
   content-addressed assets, artifact identities, and resource metadata.
 - **AND** Server acceptance, operator connection cutover, and native UI acceptance SHALL

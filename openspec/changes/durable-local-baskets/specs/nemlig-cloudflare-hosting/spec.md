@@ -6,7 +6,7 @@ through one stateless handler and tool implementation.
 
 #### Scenario: Stateless request handling
 
-- **GIVEN** the hosted MCP endpoint receives a request
+- **GIVEN** any context covered by this requirement
 - **THEN** Modern discovery and tool calls SHALL NOT require an initialize request or
   `Mcp-Session-Id`.
 - **AND** Every request SHALL retain gateway authentication, principal-policy

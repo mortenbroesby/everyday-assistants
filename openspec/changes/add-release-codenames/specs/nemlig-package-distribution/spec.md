@@ -7,7 +7,7 @@ exactly one non-empty codename.
 
 #### Scenario: Release identity lifecycle
 
-- **GIVEN** a candidate is evaluated for a release or retried
+- **GIVEN** any context covered by this requirement
 - **THEN** Release planning SHALL report the next version and codename without mutation,
   release apply SHALL record both atomically, and candidate validation SHALL reject
   missing, malformed, stale, reused, unchanged, or mismatched pairs before deployment.

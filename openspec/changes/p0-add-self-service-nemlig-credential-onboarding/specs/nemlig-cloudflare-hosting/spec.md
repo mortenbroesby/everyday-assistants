@@ -11,7 +11,7 @@ request, touching the MCP Container, or contacting Nemlig.
 
 #### Scenario: Gateway admission and denial
 
-- **GIVEN** a request reaches the production gateway
+- **GIVEN** any context covered by this requirement
 - **THEN** The default production policy SHALL contain only the existing Tier 0 owner;
   the system SHALL NOT add public registration.
 - **AND** An owner-recorded exact-email invitation SHALL be the conditional Tier 1
@@ -67,7 +67,7 @@ fixed POST callback.
 
 #### Scenario: Browser transaction boundaries
 
-- **GIVEN** the owner authentication adapter handles a browser transaction
+- **GIVEN** any context covered by this requirement
 - **THEN** Its authenticated expiring transaction cookie SHALL bind state, PKCE
   verifier, issuer and client.
 - **AND** OAuth fetches SHALL be bounded to the issuer origin, reject redirects and
@@ -98,7 +98,7 @@ email address.
 
 #### Scenario: Invitation storage and redemption
 
-- **GIVEN** enrollment uses a private-beta invitation
+- **GIVEN** any context covered by this requirement
 - **THEN** Storage SHALL contain only a domain-separated keyed digest of the normalized
   email plus bounded non-secret invitation metadata, and redemption SHALL require a
   matching verified Auth0 email before atomically consuming the invitation and binding
@@ -208,7 +208,7 @@ app-owned request-rate gate, as superseded by `remove-nemlig-local-rate-limits`.
 
 #### Scenario: Credential validation limits
 
-- **GIVEN** the service validates or retrieves a principal's credentials
+- **GIVEN** any context covered by this requirement
 - **THEN** Credential lookup for ordinary MCP traffic SHALL reuse the existing
   controller admission operation and SHALL NOT add polling, a recurring job, another
   Container, another Durable Object namespace, or another per-request storage round

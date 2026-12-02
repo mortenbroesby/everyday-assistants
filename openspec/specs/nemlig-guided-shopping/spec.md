@@ -53,7 +53,7 @@ exact details, provider basket, review, and result contexts.
 
 #### Scenario: Product fact interactions
 
-- **GIVEN** a shopper views product details or activates review controls
+- **GIVEN** any context covered by this requirement
 - **THEN** Rendering facts or expanding disclosures SHALL make no tool/provider call or
   shopping change.
 - **AND** The authenticated conversation's temporary Draft list MAY expose the existing

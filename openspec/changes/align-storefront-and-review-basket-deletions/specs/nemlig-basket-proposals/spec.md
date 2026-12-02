@@ -6,7 +6,7 @@ Draft submission SHALL remain strictly additive.
 
 #### Scenario: Single additive dispatch
 
-- **GIVEN** a change to the provider basket is considered
+- **GIVEN** any context covered by this requirement
 - **THEN** Whole-line removal and clearing SHALL use the separate reviewed deletion
   workflow.
 - **AND** Partial decreases, replacements and swaps SHALL remain prohibited.

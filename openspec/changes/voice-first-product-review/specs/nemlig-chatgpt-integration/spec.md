@@ -5,7 +5,7 @@ The integration SHALL use one shared product presentation for conversational and
 
 #### Scenario: Interaction with the review draft
 
-- **GIVEN** a shopper interacts with the product review
+- **GIVEN** any context covered by this requirement
 - **THEN** Ready SHALL be a local selection of accepted products, not the actual Nemlig
   basket.
 - **AND** Both input modes SHALL address exact products in the same Draft list and
@@ -86,7 +86,7 @@ shopping controls.
 
 #### Scenario: Activation and retired cards
 
-- **GIVEN** a client displays or interacts with a historical card
+- **GIVEN** any context covered by this requirement
 - **THEN** Explicit activation SHALL read the active conversation before rendering
   controls.
 - **AND** Retired known viewer resources SHALL resolve to inert notices without backend
@@ -145,7 +145,7 @@ through conversation without using touch controls.
 
 #### Scenario: Conversation-driven discovery
 
-- **GIVEN** the assistant evaluates product results for a shopper
+- **GIVEN** any context covered by this requirement
 - **THEN** For alternatives it SHALL show all distinct eligible options returned by each
   search, help assess their relevance, offer another deliberate search when none fits,
   and distinguish adjacent product categories.

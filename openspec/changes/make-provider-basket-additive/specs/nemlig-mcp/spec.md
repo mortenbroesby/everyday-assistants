@@ -5,7 +5,7 @@ Every provider-backed MCP tool SHALL use an authenticated client for the current
 
 #### Scenario: Principal and credential isolation
 
-- **GIVEN** an MCP client attempts hosted access
+- **GIVEN** any context covered by this requirement
 - **THEN** Hosted client contexts SHALL remain isolated by authorized principal, policy
   revision, and credential generation.
 - **AND** Provider tools SHALL reuse an authenticated session in the current authorized
@@ -85,7 +85,7 @@ The view tool SHALL return normalized basket data.
 
 #### Scenario: Review and apply boundaries
 
-- **GIVEN** a shopping request could mutate the provider basket
+- **GIVEN** any context covered by this requirement
 - **THEN** Every model-visible provider-basket mutation SHALL be an additive operation
   using the matching read-only prepare tool followed by its protected apply tool only
   after explicit approval of the unchanged exact proposal.

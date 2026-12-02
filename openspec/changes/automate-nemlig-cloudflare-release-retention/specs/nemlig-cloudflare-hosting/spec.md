@@ -20,7 +20,7 @@ After exact deployment acceptance and durable evidence recording, cleanup SHALL 
 
 #### Scenario: Image retention eligibility
 
-- **GIVEN** the retention policy classifies a Container image
+- **GIVEN** any context covered by this requirement
 - **THEN** Ten is the default configurable target, not a hard cap.
 - **AND** An image without proven accepted-release order SHALL remain protected and be
   reported; the system SHALL NOT infer that an untracked image is old based on digest,
@@ -64,7 +64,7 @@ Cleanup SHALL start in the post-acceptance job only after two same-run inventory
 
 #### Scenario: Deletion eligibility and recovery
 
-- **GIVEN** retained Container images are evaluated for deletion
+- **GIVEN** any context covered by this requirement
 - **THEN** It SHALL have no count-based per-run deletion cap.
 - **AND** Before each sequential delete it SHALL durably record the exact tag/digest
   intent and revalidate lease ownership, production references, and registry tag/digest
@@ -116,7 +116,7 @@ and Container images as separate resources.
 
 #### Scenario: Worker history inventory
 
-- **GIVEN** a Worker version retention run is considered
+- **GIVEN** any context covered by this requirement
 - **THEN** It SHALL acquire the shared `codex-lock/nemlig-production` lease before
   Worker inventory or deletion, list all Worker versions with complete pagination and
   cardinality validation, use a fixed UTC 48-hour cutoff, protect the currently serving

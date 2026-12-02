@@ -15,7 +15,7 @@ Cloudflare application migration begins.
 
 #### Scenario: Runtime and migration evidence
 
-- **GIVEN** the team assesses migrating the hosted MCP service
+- **GIVEN** any context covered by this requirement
 - **THEN** The assessment SHALL identify the current runtime and Node.js requirements;
   long-running process state; local filesystem persistence; child processes; browser
   automation; unsupported Node.js APIs; WebSockets or SSE; persistent TCP connections;
@@ -83,7 +83,7 @@ Container, or contacting Nemlig.
 
 #### Scenario: Gateway admission and denial
 
-- **GIVEN** a request reaches the production gateway
+- **GIVEN** any context covered by this requirement
 - **THEN** The default production policy SHALL contain only explicitly configured family
   identities; the system SHALL NOT add public registration or enable an invitee without
   separate owner action and isolation acceptance.
@@ -228,7 +228,7 @@ CI for that exact revision before any Cloudflare mutation.
 
 #### Scenario: Candidate and rollback policy
 
-- **GIVEN** a candidate is considered for automated release
+- **GIVEN** any context covered by this requirement
 - **THEN** Routine candidates SHALL queue after successful CI, with serialized execution
   and no cancellation of an active release.
 - **AND** A queued candidate MAY remain eligible after `main` advances, provided it
@@ -311,7 +311,7 @@ build and upload the candidate Container image once.
 
 #### Scenario: Rollout and fallback behavior
 
-- **GIVEN** a production release is evaluated or executed
+- **GIVEN** any context covered by this requirement
 - **THEN** Routine releases SHALL keep `MCP_ENABLED=true` while Cloudflare rolls the
   candidate Container.
 - **AND** The initial supervised cutover and explicit local owner mode SHALL retain the
@@ -367,7 +367,7 @@ read-only acceptance path without printing or persisting credential values.
 
 #### Scenario: Acceptance and recovery behavior
 
-- **GIVEN** a production release is enabled or needs recovery
+- **GIVEN** any context covered by this requirement
 - **THEN** After enablement it SHALL run bounded revision, health, OAuth metadata, cheap
   rejection, and authenticated read-only acceptance checks that do not prepare or apply
   a proposal or mutate a basket, favorite, or saved list.
@@ -423,7 +423,7 @@ through one stateless handler and tool implementation.
 
 #### Scenario: Stateless request handling
 
-- **GIVEN** the hosted MCP endpoint receives a request
+- **GIVEN** any context covered by this requirement
 - **THEN** Modern discovery and tool calls SHALL NOT require an initialize request or
   `Mcp-Session-Id`.
 - **AND** Every request SHALL retain gateway authentication, principal-policy

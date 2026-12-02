@@ -48,7 +48,7 @@ review and valid user authorization.
 
 #### Scenario: Scope of authorization
 
-- **GIVEN** a shopper asks about or authorizes submission
+- **GIVEN** any context covered by this requirement
 - **THEN** A clear conversational instruction to add the current Ready selection SHALL
   itself authorize only that unchanged exact prepared payload; the viewer's Send action
   SHALL retain its on-screen exact confirmation.
@@ -90,7 +90,7 @@ without a fixed time expiry.
 
 #### Scenario: Conversation and revision boundaries
 
-- **GIVEN** a client accesses or changes a selection
+- **GIVEN** any context covered by this requirement
 - **THEN** New conversations SHALL NOT access another conversation's draft.
 - **AND** Hosted requests without conversation context SHALL fail closed.
 - **AND** Repeated starts SHALL preserve the active draft; explicit additions SHALL
@@ -123,7 +123,7 @@ same-review edits while it stays mounted.
 
 #### Scenario: Viewer navigation and revision recovery
 
-- **GIVEN** a shopper opens or interacts with the local review
+- **GIVEN** any context covered by this requirement
 - **THEN** Its To decide, Ready, and currently available alternatives destinations SHALL
   be browser-presentational state and switch synchronously without an MCP call or a
   quantity flush.
@@ -217,7 +217,7 @@ destination-appropriate primary action and compact, accessible product rows.
 
 #### Scenario: Staged draft editing
 
-- **GIVEN** a shopper reviews products or edits the selection
+- **GIVEN** any context covered by this requirement
 - **THEN** To decide acceptance SHALL remain batch-only; its quantity, local removal and
   alternative controls SHALL appear only after the product row is expanded.
 - **AND** Ready rows SHALL keep quantity controls directly visible and expose their
@@ -260,7 +260,7 @@ intent callbacks.
 
 #### Scenario: Presentation and host responsibilities
 
-- **GIVEN** a shared review page is rendered or connected to its host
+- **GIVEN** any context covered by this requirement
 - **THEN** The production MCP adapter SHALL remain responsible for host connection,
   validation, revision authority and tool calls.
 - **AND** Local visual review SHALL render that same composition with deterministic
@@ -297,7 +297,7 @@ that is not already in the local selection.
 
 #### Scenario: Alternative results and refinement
 
-- **GIVEN** the shopper requests or refines possible substitutes
+- **GIVEN** any context covered by this requirement
 - **THEN** It SHALL preserve provider order, identify unavailable or incomplete product
   facts, and SHALL NOT silently cap the result at a small application default.
 - **AND** The review SHALL retain the exact target while offering a further search when

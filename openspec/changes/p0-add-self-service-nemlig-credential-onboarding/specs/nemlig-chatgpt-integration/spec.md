@@ -7,7 +7,7 @@ enabled subject in the invitation-gated private principal registry.
 
 #### Scenario: Production identity and credential handling
 
-- **GIVEN** the hosted service handles identity or credential data
+- **GIVEN** any context covered by this requirement
 - **THEN** The production integration SHALL obtain that principal's Nemlig credentials
   only from the principal's authenticated hosted credential record, and SHALL keep
   credentials, cookies, access tokens, authorization headers, internal session
@@ -121,7 +121,7 @@ address SHALL permit a new principal to enroll.
 
 #### Scenario: Invitation and activation lifecycle
 
-- **GIVEN** enrollment or activation of a private-beta principal is considered
+- **GIVEN** any context covered by this requirement
 - **THEN** The service SHALL store only a keyed digest of the normalized email, SHALL
   require an Auth0-verified matching email at redemption, and SHALL consume the
   invitation atomically.

@@ -55,7 +55,7 @@ Every provider-backed MCP tool SHALL use an authenticated client for the current
 
 #### Scenario: Principal and credential isolation
 
-- **GIVEN** an MCP client attempts hosted access
+- **GIVEN** any context covered by this requirement
 - **THEN** Hosted client contexts SHALL remain isolated by authorized principal, policy
   revision, and credential generation.
 - **AND** Provider tools SHALL reuse an authenticated session in the current authorized
@@ -155,7 +155,7 @@ The model-visible user tool set SHALL contain exactly `check_nemlig_connection`,
 
 #### Scenario: Review operations and mutation authority
 
-- **GIVEN** the shopping tool surface handles review or basket operations
+- **GIVEN** any context covered by this requirement
 - **THEN** The app-only `update_product_review` and `submit_product_review` actions
   SHALL target the exact active `draft_id` and `review_context_id`; submission SHALL
   also include a unique `submission_id` and the exact `reviewed_list`.

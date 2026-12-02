@@ -11,7 +11,7 @@ Routine delivery SHALL accept only a full commit that remains an ancestor of the
 
 #### Scenario: Candidate source and recovery
 
-- **GIVEN** a production promotion is considered
+- **GIVEN** any context covered by this requirement
 - **THEN** A separately selected protected recovery mode MAY accept a previously green
   full commit that is an ancestor of current default-branch head, with the same exact
   checked-out source and CI provenance checks.
@@ -49,7 +49,7 @@ An enabled synthetic acceptance identity SHALL use genuine signed authentication
 
 #### Scenario: Acceptance identity isolation
 
-- **GIVEN** the production acceptance path is configured or invoked
+- **GIVEN** any context covered by this requirement
 - **THEN** It SHALL remain disabled by default, use isolated immutable synthetic data,
   and preserve normal admission, quotas, breaker and timeouts.
 - **AND** It MUST NOT inherit a human identity, owner privileges, real credentials, real
@@ -100,7 +100,7 @@ Every release SHALL have unique operation ownership independent of source SHA an
 
 #### Scenario: Lease and journal recovery
 
-- **GIVEN** a production release runs or its owner is interrupted
+- **GIVEN** any context covered by this requirement
 - **THEN** Before and after each provider transition it SHALL persist a bounded redacted
   remote journal of intent and observed state.
 - **AND** Concurrent, stale or changed ownership MUST NOT be stolen.
@@ -151,7 +151,7 @@ The release SHALL build/upload one candidate Container image, verify disabled re
 
 #### Scenario: Promotion limits
 
-- **GIVEN** a deployment candidate is promoted
+- **GIVEN** any context covered by this requirement
 - **THEN** It SHALL preserve the one EU lite Container limit, fixed storage topology,
   secrets, owner-managed configuration, quotas, breaker, bounded retries, sleep and kill
   switch.
@@ -224,7 +224,7 @@ records, and Container images as separate resources.
 
 #### Scenario: Worker version inventory and deletion
 
-- **GIVEN** Worker history is evaluated for retention
+- **GIVEN** any context covered by this requirement
 - **THEN** It SHALL acquire the shared production lease, use complete pagination with
   cardinality validation, a fixed UTC 48-hour cutoff, active and journal-derived
   recovery protections, fresh revalidation before each deletion, durable progress

@@ -10,7 +10,7 @@ Ideation SHALL create only a temporary conversation draft.
 
 #### Scenario: Explicit save lifecycle
 
-- **GIVEN** a shopper builds a selection or considers saving it
+- **GIVEN** any context covered by this requirement
 - **THEN** Accepting, editing or viewing its products SHALL NOT automatically create or
   populate a native list.
 - **AND** Save as shopping list SHALL explicitly save the current displayed draft
@@ -85,7 +85,7 @@ for a saved list SHALL change only a bounded transient edit buffer.
 
 #### Scenario: Staging and committing list edits
 
-- **GIVEN** the shopper edits or updates a saved list
+- **GIVEN** any context covered by this requirement
 - **THEN** They SHALL NOT write to Nemlig until the user explicitly chooses **Update
   shopping list**.
 - **AND** Update SHALL bind the original account and native list ID, compare the

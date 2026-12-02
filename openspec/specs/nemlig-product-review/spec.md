@@ -41,7 +41,7 @@ Only separately authorized Submit SHALL add the exact reviewed draft quantities 
 
 #### Scenario: Submission preconditions and outcome
 
-- **GIVEN** a caller requests a protected basket submission
+- **GIVEN** any context covered by this requirement
 - **THEN** The request SHALL carry the exact draft and review context, a unique
   submission identity, and the reviewed name, product IDs, and positive quantities.
 - **AND** The server SHALL compare that payload with the active draft, apply the

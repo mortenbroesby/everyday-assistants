@@ -11,7 +11,7 @@ of ChatGPT conversation identity.
 
 #### Scenario: Owner inventory lifecycle
 
-- **GIVEN** a Local basket is created, accessed, or expired
+- **GIVEN** any context covered by this requirement
 - **THEN** Each Local basket SHALL have an opaque stable identifier, creation time,
   last-activity time, expiry time, and current normalized product snapshot, including
   all known presentation fields or an explicit unavailable state tied to the exact

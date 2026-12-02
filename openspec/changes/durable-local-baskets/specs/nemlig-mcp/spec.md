@@ -6,7 +6,7 @@ unavailability, and whole-search failure.
 
 #### Scenario: Partial discovery results
 
-- **GIVEN** the assistant performs recipe-scale product discovery
+- **GIVEN** any context covered by this requirement
 - **THEN** For a multi-search request sequence, it SHALL preserve successfully verified
   product results and report unresolved searches truthfully without fabricating
   availability or creating a Local basket from unverified products.
@@ -39,7 +39,7 @@ attempts only within the same principal client.
 
 #### Scenario: Provider read limits
 
-- **GIVEN** product discovery needs multiple authenticated reads
+- **GIVEN** any context covered by this requirement
 - **THEN** If diagnosis demonstrates that aggregate discovery fan-out is the failure
   mode, it SHALL bound provider-backed discovery through a queue scoped to a stable host
   chat identifier, in addition to any per-search detail limit.

@@ -9,7 +9,7 @@ The system SHALL produce a private ESM npm-format package named `nemlig-assistan
 
 #### Scenario: Installable package contents
 
-- **GIVEN** the private assistant package is built, installed, or run
+- **GIVEN** any context covered by this requirement
 - **THEN** The package SHALL retain its version/codename runtime identity, SHALL be
   installable from its generated tarball, and SHALL NOT be publishable until a separate
   explicitly approved change removes the private guard.
@@ -46,7 +46,7 @@ summary.
 
 #### Scenario: Package identity checks
 
-- **GIVEN** a change is assessed against package release policy
+- **GIVEN** any context covered by this requirement
 - **THEN** Retained explicit version and release-note checks SHALL evaluate exact
   committed base/head revisions and fail closed on invalid references or metadata.
 - **AND** Historical alpha versions MAY be read as comparison baselines; new candidates
@@ -97,7 +97,7 @@ The system SHALL retain a read-only release plan and an explicit apply operation
 
 #### Scenario: Planning and application boundaries
 
-- **GIVEN** a maintainer plans or applies a release
+- **GIVEN** any context covered by this requirement
 - **THEN** Planning SHALL report the target version/codename, ledger, and tag; apply
   SHALL update the manifest and codename ledger without creating a tag or publishing a
   release.
@@ -125,7 +125,7 @@ to npm.
 
 #### Scenario: Release publication boundaries
 
-- **GIVEN** a release or publication workflow is considered
+- **GIVEN** any context covered by this requirement
 - **THEN** Routine deployment SHALL NOT create a GitHub application-release tag or
   prerelease.
 - **AND** Retained manual GitHub publication tooling MAY create one tag and prerelease
@@ -151,7 +151,7 @@ The repository SHALL provide one CI-enforced production-readiness gate that vali
 
 #### Scenario: Reproducible readiness verification
 
-- **GIVEN** the production-readiness gate is invoked
+- **GIVEN** any context covered by this requirement
 - **THEN** The gate MUST run without Nemlig credentials, provider secrets, live Nemlig
   access, provider mutation, or basket mutation and MUST fail when any constituent check
   fails.
@@ -176,7 +176,7 @@ The private package SHALL contain the deterministic self-contained shared produc
 
 #### Scenario: Viewer artifact contents
 
-- **GIVEN** the product viewer is built or served
+- **GIVEN** any context covered by this requirement
 - **THEN** Its HTML SHALL contain embedded executable code and styling with no
   unresolved browser import or external executable dependency, and the package SHALL
   exclude synthetic fixtures and test files.

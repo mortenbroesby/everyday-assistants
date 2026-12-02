@@ -48,7 +48,7 @@ The integration SHALL use one shared product presentation for conversational and
 
 #### Scenario: Interaction with the review draft
 
-- **GIVEN** a shopper interacts with the product review
+- **GIVEN** any context covered by this requirement
 - **THEN** Ready SHALL be a local selection of accepted products, not the actual Nemlig
   basket.
 - **AND** Both input modes SHALL address exact products in the same Draft list and

@@ -6,7 +6,7 @@ Product descriptions and attribute evidence returned to MCP clients SHALL decode
 
 #### Scenario: Bounded returned fields
 
-- **GIVEN** the provider supplies rich product descriptions or attributes
+- **GIVEN** any context covered by this requirement
 - **THEN** Descriptions SHALL remain at most 2,000 characters; each of at most 20
   attributes SHALL retain key/value ceilings of 100/300 characters.
 - **AND** Conversion SHALL be bounded before processing, SHALL omit missing or empty

@@ -6,7 +6,7 @@ A failed bulk addition SHALL preserve a closed dispatch/readback stage, finite f
 
 #### Scenario: Evidence permitted after submission
 
-- **GIVEN** the system classifies evidence from a submission attempt
+- **GIVEN** any context covered by this requirement
 - **THEN** A nonempty provider ValidationFailures array MAY be represented only as a
   boolean presence indicator.
 - **AND** The assistant SHALL NOT log or persist raw provider errors, responses,
@@ -32,7 +32,7 @@ Read-only inspection SHALL compare the operation's retained baseline and actual 
 
 #### Scenario: Readback and attribution
 
-- **GIVEN** the assistant inspects a submission receipt or compares quantities
+- **GIVEN** any context covered by this requirement
 - **THEN** Legacy receipts without dispatched-line evidence SHALL explicitly label their
   comparison as reviewed intent.
 - **AND** Each compared line SHALL identify before, requested, expected and current

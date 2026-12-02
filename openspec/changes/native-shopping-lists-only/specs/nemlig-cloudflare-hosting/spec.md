@@ -6,7 +6,7 @@ inventory, identity mapping, expiry, eviction or heartbeat machinery.
 
 #### Scenario: Shopping content storage boundaries
 
-- **GIVEN** the assistant handles draft or persistent shopping content
+- **GIVEN** any context covered by this requirement
 - **THEN** Bounded process-local unsaved drafts and their inactivity expiry SHALL be
   allowed.
 - **AND** Durable draft data SHALL be absent except for the exact payload needed by an

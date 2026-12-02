@@ -12,7 +12,7 @@ A basket addition SHALL require a clear instruction to add the exact reviewed pr
 
 #### Scenario: Limits of submission authority
 
-- **GIVEN** the service determines whether a draft may be submitted
+- **GIVEN** any context covered by this requirement
 - **THEN** Search, list-source loading, product display, draft editing, and a remembered
   ChatGPT tool approval SHALL NOT authorize an addition.
 - **AND** The submitted draft ID, review context, account identity, product IDs, and
@@ -37,7 +37,7 @@ The assistant SHALL expose no real-basket remove, decrease, replace, swap, or cl
 
 #### Scenario: Single additive dispatch
 
-- **GIVEN** a submission is prepared, dispatched, or reconciled
+- **GIVEN** any context covered by this requirement
 - **THEN** After Submit begins and while the draft is locked, it SHALL freshly resolve
   every reviewed product without using remembered product details.
 - **AND** A changed identity or package, failed or ambiguous lookup, or unknown current
@@ -92,7 +92,7 @@ The hosted Submit SHALL write and atomically claim a principal/account/payload-b
 
 #### Scenario: Claim and replay behavior
 
-- **GIVEN** a caller tries to claim or replay a submission
+- **GIVEN** any context covered by this requirement
 - **THEN** A failed or conflicting claim SHALL prevent dispatch.
 - **AND** A completed receipt MAY return a read-only replay result; an attempted or
   uncertain receipt SHALL prevent another provider write, including after a process

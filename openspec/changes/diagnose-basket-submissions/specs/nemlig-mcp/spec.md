@@ -6,7 +6,7 @@ The existing show_my_basket tool SHALL accept an optional draft_id for submissio
 
 #### Scenario: Optional receipt inspection
 
-- **GIVEN** a caller requests basket inspection
+- **GIVEN** any context covered by this requirement
 - **THEN** Without it, the tool SHALL retain its ordinary read-only basket behavior.
 - **AND** With it, the tool SHALL use owner-scoped durable evidence, verify the provider
   account before and after reading and return the basket with quantity comparison and

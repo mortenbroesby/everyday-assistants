@@ -170,7 +170,7 @@ The integration SHALL use one shared product presentation for conversational and
 
 #### Scenario: Interaction with the review draft
 
-- **GIVEN** a shopper interacts with the product review
+- **GIVEN** any context covered by this requirement
 - **THEN** Both input modes SHALL address exact products in that draft and support
   changes, removal, quantities, and safe navigation.
 - **AND** Business state SHALL remain server-authoritative.
