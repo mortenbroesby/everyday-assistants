@@ -296,6 +296,11 @@ test("an in-progress direct draft blocks conflicting controls but keeps exact re
         ? /being updated in another card/u
         : /being added in another card/u,
     );
+    const edit = buttons.find((button) =>
+      button.includes('aria-label="Edit Fixture yoghurt"'),
+    );
+    assert.ok(edit);
+    assert.match(edit, /\sdisabled(?:="")?/u);
     assert.ok(refresh);
     assert.doesNotMatch(refresh, /\sdisabled(?:="")?/u);
     assert.ok(submit);
@@ -388,6 +393,41 @@ test("loading and provider operations show accessible progress without hiding th
   assert.match(loadingMarkup, /Loading your Nemlig shopping list/u);
   assert.match(loadingMarkup, /progress-spinner/u);
   assert.match(loadingMarkup, /<main[^>]*aria-busy="true"/u);
+});
+
+test("the pending direct basket action shows progress at its button and keeps one live progress announcement", () => {
+  const pageProps = props();
+  if (pageProps.model.screen.kind !== "review") {
+    throw new Error("review fixture missing");
+  }
+  Object.assign(pageProps.model.screen.review, {
+    basketMode: "direct-basket",
+    draftId: "draft-1",
+    reviewContextId: "context-1",
+  });
+  pageProps.model.busy = true;
+  pageProps.model.submitting = true;
+  pageProps.model.submitBlocked = true;
+  pageProps.model.message =
+    "Adding the reviewed products to your Nemlig basket…";
+  const markup = renderToStaticMarkup(createElement(ViewerPage, pageProps));
+  const pendingButton = markup
+    .match(/<button\b[^>]*>[\s\S]*?<\/button>/gu)
+    ?.find((button) => button.includes("Adding to Nemlig basket…"));
+  assert.ok(pendingButton);
+  assert.match(pendingButton, /disabled/u);
+  assert.match(pendingButton, /progress-spinner/u);
+  assert.equal(markup.match(/aria-live="polite"/gu)?.length, 1);
+  assert.doesNotMatch(
+    markup,
+    /added successfully|Previous submission completed/iu,
+  );
+
+  pageProps.model.submitting = false;
+  pageProps.model.message = "Refreshing your temporary basket draft…";
+  const refresh = renderToStaticMarkup(createElement(ViewerPage, pageProps));
+  assert.doesNotMatch(refresh, /Adding to Nemlig basket…/u);
+  assert.match(refresh, />Add to Nemlig basket<\/button>/u);
 });
 
 test("partial native creation offers an exact-list review and blocks basket addition", () => {
@@ -540,7 +580,14 @@ test("shared viewer page uses its supplied fixture thumbnail and keeps unsafe in
   assert.match(withFixture, /aria-labelledby="title"/u);
   assert.match(withFixture, /<h1[^>]*id="title"[^>]*>Shopping list<\/h1>/u);
   assert.match(withFixture, /Show details for Fixture yoghurt/u);
-  assert.match(withFixture, /Tap a product for details, or press and hold/u);
+  assert.match(
+    withFixture,
+    /<button[^>]*aria-label="Edit Fixture yoghurt"[^>]*>Edit<\/button>/u,
+  );
+  assert.match(
+    withFixture,
+    /Tap a product for details or choose Edit for actions/u,
+  );
   assert.doesNotMatch(withFixture, /Actions for Fixture yoghurt/u);
   assert.match(withFixture, /aria-expanded="false"/u);
   assert.doesNotMatch(
@@ -593,9 +640,12 @@ test("shared viewer page keeps thumbnails attached to their individual views", (
   assert.match(markup, /data-viewer-component="product-price"/u);
   assert.match(
     markup,
-    /aria-label="Use Alternative yoghurt as the alternative"/u,
+    /<button[^>]*aria-label="Replace with Alternative yoghurt"[^>]*>Replace<\/button>/u,
   );
-  assert.match(markup, /alternative-select-action/u);
+  assert.doesNotMatch(
+    markup,
+    /aria-label="Edit (?:Alternative|Fixture) yoghurt"/u,
+  );
   assert.match(markup, /aria-label="Show details for Alternative yoghurt"/u);
   assert.doesNotMatch(markup, /product-comparison-details/u);
   assert.doesNotMatch(markup, /Use selected alternative/u);
@@ -826,6 +876,7 @@ test("pending prepared submission shows progress while keeping replay fenced", (
   };
   pageProps.model.presentationDestination = "ready";
   pageProps.model.busy = true;
+  pageProps.model.submitting = true;
   pageProps.model.submitBlocked = true;
 
   const html = renderToStaticMarkup(createElement(ViewerPage, pageProps));

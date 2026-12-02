@@ -611,7 +611,8 @@ export function ProductViewer() {
     ReadonlyMap<number, ReadonlySet<string>>
   >(() => new Map());
   const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pendingTool, setPendingTool] = useState<string>();
+  const busy = pendingTool !== undefined;
   const [continueSubmitted, setContinueSubmitted] = useState(false);
   const [submitBlocked, setSubmitBlocked] = useState(
     screen.kind === "review" &&
@@ -1162,7 +1163,7 @@ export function ProductViewer() {
       name === "update_product_review" &&
       activeReview.current?.review.basketMode === "direct-basket";
     if (!background) {
-      setBusy(true);
+      setPendingTool(name);
       setMessage(progressMessage(name, requestArgs));
     }
     try {
@@ -1319,7 +1320,7 @@ export function ProductViewer() {
       }
       callLock.current = false;
       if (!background) {
-        setBusy(false);
+        setPendingTool(undefined);
       }
       for (const resolve of callIdleWaiters.current.splice(0)) {
         resolve();
@@ -1823,6 +1824,7 @@ export function ProductViewer() {
             : "Connecting to Nemlig…"
           : undefined,
         busy,
+        submitting: pendingTool === "submit_product_review",
         continueSubmitted,
         submitBlocked,
         knownNoWrite: submissionNoWrite.current,

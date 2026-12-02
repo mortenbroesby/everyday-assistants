@@ -353,6 +353,7 @@ const page = `<!doctype html><html><head><meta charset="utf-8"></head><body><h1>
 const frame = document.getElementById('viewer'), status = document.getElementById('status');
 let transcript, offline = false, initialized = false, conversationMessages = 0;
 window.setSmokeTranscript = value => { transcript = value; };
+let pendingSubmission;
 const widgetCalls = [], widgetResults = [];
 const publish = () => frame.contentWindow.postMessage({jsonrpc:'2.0',method:'ui/notifications/tool-result',params:transcript},location.origin);
 const call = args => fetch('/call', {method:'POST',body:JSON.stringify(args)}).then(r=>r.json());
@@ -379,6 +380,7 @@ window.addEventListener('message',async event=>{
   frame.dataset.toolCallInFlight='true';
   try {
    widgetCalls.push(m.params);
+   if(m.params.name==="submit_product_review" && pendingSubmission) await pendingSubmission;
    const result=offline ? {isError:true,content:[{type:'text',text:'Service Unavailable: private trace'}]} : await call(m.params);
    widgetResults.push({name:m.params.name,isError:result.isError===true,structuredContent:result.structuredContent,text:(result.content||[]).filter(content=>content.type==='text').map(content=>content.text).join(' ')});
    // Reproduce ChatGPT wrapping a tool error as a JSON-RPC exception.
@@ -553,7 +555,20 @@ document.getElementById('uncertain').onclick = async () => {
   await fetch('/uncertain-next',{method:'POST'});
   await wait(()=>[...doc().querySelectorAll('button')].some(button=>button.textContent.trim()==='Add to Nemlig basket'&&!button.disabled));
   const submit=[...doc().querySelectorAll('button')].find(button=>button.textContent.trim()==='Add to Nemlig basket');
-  check(submit&&!submit.disabled,'Direct draft did not offer Submit'); submit.click();
+  check(submit&&!submit.disabled,'Direct draft did not offer Submit');
+  const frameHeight=frame.style.height;
+  let release;
+  pendingSubmission=new Promise(resolve=>{release=resolve;});
+  try {
+   frame.style.height='220px';
+   submit.scrollIntoView({block:'end'});
+   submit.click();
+   await wait(()=>widgetCalls.some(call=>call.name==='submit_product_review'));
+   check(submit.disabled&&submit.textContent.trim()==='Adding to Nemlig basket…'&&submit.querySelector('.progress-spinner'),'Pending Submit lost progress at the action');
+   const bounds=submit.getBoundingClientRect();
+   check(bounds.top>=0&&bounds.bottom<=frame.contentWindow.innerHeight+1,'Pending Submit scrolled out of view');
+   check(doc().querySelectorAll('[role="status"][aria-live="polite"]').length===1,'Pending Submit needs one live announcement');
+  } finally {release(); pendingSubmission=undefined; frame.style.height=frameHeight;}
   await wait(()=>widgetResults.some(result=>result.name==='submit_product_review'));
   const stats=await fetch('/stats').then(r=>r.json());
   check(stats.basketWrites===1&&stats.simulatedSubmissions===1,'Uncertain Submit did not make exactly one provider attempt');
