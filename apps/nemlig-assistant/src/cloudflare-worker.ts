@@ -7,7 +7,7 @@ import { DurableObject } from "cloudflare:workers";
 import {
   createAuth0Verifier,
   fetchAuth0Metadata,
-  SERVICE_ACCEPTANCE_SCOPE,
+  isServiceAcceptanceIdentity,
   type Auth0Config,
 } from "./auth0.js";
 import {
@@ -463,13 +463,11 @@ export default {
           if (!identity) {
             return undefined;
           }
-          const service =
-            config.serviceAcceptance &&
-            identity.clientId === config.serviceAcceptance.clientId &&
-            identity.subject ===
-              `${config.serviceAcceptance.clientId}@clients` &&
-            identity.scopes.length === 1 &&
-            identity.scopes[0] === SERVICE_ACCEPTANCE_SCOPE;
+          const service = isServiceAcceptanceIdentity(
+            config.serviceAcceptance,
+            identity,
+            identity.subject,
+          );
           if (service) {
             return undefined;
           }
@@ -529,12 +527,11 @@ export default {
         if (!identity) {
           return undefined;
         }
-        const service =
-          config.serviceAcceptance &&
-          identity.clientId === config.serviceAcceptance.clientId &&
-          identity.subject === `${config.serviceAcceptance.clientId}@clients` &&
-          identity.scopes.length === 1 &&
-          identity.scopes[0] === SERVICE_ACCEPTANCE_SCOPE;
+        const service = isServiceAcceptanceIdentity(
+          config.serviceAcceptance,
+          identity,
+          identity.subject,
+        );
         if (service) {
           return {
             subject: identity.subject,

@@ -27,7 +27,7 @@ import {
   createAuth0Verifier,
   fetchAuth0Metadata,
   loadAuth0Config,
-  SERVICE_ACCEPTANCE_SCOPE,
+  isServiceAcceptanceIdentity,
   type Auth0Config,
 } from "./auth0.js";
 import { NemligClient, type ShoppingClient } from "./client.js";
@@ -304,12 +304,11 @@ export function createHttpApp(
   app.all("/mcp", async (req: Request, res: Response) => {
     try {
       const subject = req.auth?.extra?.subject;
-      const service =
-        config.serviceAcceptance &&
-        req.auth?.clientId === config.serviceAcceptance.clientId &&
-        subject === `${config.serviceAcceptance.clientId}@clients` &&
-        req.auth.scopes.length === 1 &&
-        req.auth.scopes[0] === SERVICE_ACCEPTANCE_SCOPE;
+      const service = isServiceAcceptanceIdentity(
+        config.serviceAcceptance,
+        req.auth,
+        subject,
+      );
       if (
         service &&
         req.method === "POST" &&

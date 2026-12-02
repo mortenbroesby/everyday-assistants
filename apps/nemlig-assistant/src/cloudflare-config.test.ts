@@ -7,6 +7,8 @@ import {
   type CloudflareEnv,
 } from "./cloudflare-config.js";
 
+import { loadAuth0Config } from "./auth0.js";
+
 const validEnv: CloudflareEnv = {
   MCP_ENABLED: "true",
   MCP_AUTH_TIMEOUT_MS: "5000",
@@ -234,4 +236,27 @@ test("portal CSRF uses the local controller in Wrangler and the EU controller in
     worker,
     /getContainer\(\s*containerNamespace\(env\),\s*FIXED_CONTAINER_NAME,?\s*\)\.consumePortalCsrf\(/u,
   );
+});
+
+test("gateway and HTTP enforce the same credential encryption configuration", () => {
+  for (const load of [loadGatewayConfig, loadAuth0Config]) {
+    const env = { ...validEnv };
+    for (const invalid of [
+      { NEMLIG_MCP_CREDENTIAL_KEY: undefined },
+      { NEMLIG_MCP_CREDENTIAL_KEY: "too-short" },
+      { NEMLIG_MCP_CREDENTIAL_KEY_VERSION: undefined },
+      { NEMLIG_MCP_CREDENTIAL_KEY_VERSION: "invalid version" },
+    ]) {
+      assert.throws(
+        () => load({ ...env, ...invalid }),
+        /Credential encryption configuration is invalid/u,
+      );
+    }
+    const config = load({
+      ...env,
+      NEMLIG_MCP_CREDENTIAL_KEY_VERSION: "  one ",
+    });
+    assert.equal(config.credentialKeyVersion, "one");
+    assert.equal(config.credentialKey, env.NEMLIG_MCP_CREDENTIAL_KEY);
+  }
 });

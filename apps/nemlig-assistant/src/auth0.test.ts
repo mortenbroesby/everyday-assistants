@@ -5,6 +5,7 @@ import {
   Auth0InfrastructureError,
   createAuth0Verifier,
   fetchAuth0Metadata,
+  isServiceAcceptanceIdentity,
   loadAuth0Config,
   SERVICE_ACCEPTANCE_SCOPE,
   type Auth0Config,
@@ -390,5 +391,37 @@ test("Auth0 discovery requires HTTPS endpoints and PKCE S256", async () => {
         }),
       ),
     /PKCE S256/u,
+  );
+});
+
+test("service routes require the configured client, exact subject and sole acceptance scope", () => {
+  const service = { clientId: "fixture" };
+  const subject = "fixture@clients";
+  const identity = { clientId: "fixture", scopes: [SERVICE_ACCEPTANCE_SCOPE] };
+  assert.equal(isServiceAcceptanceIdentity(service, identity, subject), true);
+  assert.equal(
+    isServiceAcceptanceIdentity(undefined, identity, subject),
+    false,
+  );
+  assert.equal(isServiceAcceptanceIdentity(service, undefined, subject), false);
+  assert.equal(
+    isServiceAcceptanceIdentity(service, identity, ownerSubject),
+    false,
+  );
+  assert.equal(
+    isServiceAcceptanceIdentity(
+      service,
+      { ...identity, clientId: "other" },
+      subject,
+    ),
+    false,
+  );
+  assert.equal(
+    isServiceAcceptanceIdentity(
+      service,
+      { ...identity, scopes: [...identity.scopes, "extra"] },
+      subject,
+    ),
+    false,
   );
 });
