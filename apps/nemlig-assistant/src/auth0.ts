@@ -1,3 +1,4 @@
+import { parseCredentialKeyConfig } from "./credential-key-config.js";
 import type { OAuthMetadata } from "@modelcontextprotocol/server";
 import { OpenIdProviderDiscoveryMetadataSchema } from "@modelcontextprotocol/core";
 import {
@@ -27,6 +28,20 @@ export interface Auth0Config {
 }
 
 export const SERVICE_ACCEPTANCE_SCOPE = "acceptance:nemlig-assistant";
+
+export function isServiceAcceptanceIdentity(
+  service: Auth0Config["serviceAcceptance"],
+  identity: { clientId: string; scopes: readonly string[] } | undefined,
+  subject: unknown,
+): boolean {
+  return (
+    !!service &&
+    identity?.clientId === service.clientId &&
+    subject === `${service.clientId}@clients` &&
+    identity.scopes.length === 1 &&
+    identity.scopes[0] === SERVICE_ACCEPTANCE_SCOPE
+  );
+}
 
 export type Auth0InfrastructureKind = "unavailable" | "timeout";
 
@@ -127,18 +142,13 @@ export function loadAuth0Config(
     throw new Error("NEMLIG_MCP_HTTP_HOST must be 127.0.0.1 or 0.0.0.0.");
   }
   const principalPolicy = parsePrincipalPolicy(env.NEMLIG_MCP_PRINCIPALS);
-  const credentialKey = env.NEMLIG_MCP_CREDENTIAL_KEY?.trim();
-  const credentialKeyVersion = env.NEMLIG_MCP_CREDENTIAL_KEY_VERSION?.trim();
+  const credentialKeys = parseCredentialKeyConfig(
+    env.NEMLIG_MCP_CREDENTIAL_KEY,
+    env.NEMLIG_MCP_CREDENTIAL_KEY_VERSION,
+  );
   const serviceAcceptanceEnabled =
     env.NEMLIG_MCP_SERVICE_ACCEPTANCE_ENABLED === "true";
-  if (
-    !credentialKey ||
-    !/^[A-Za-z0-9_-]{43}$/u.test(credentialKey) ||
-    !credentialKeyVersion ||
-    !/^[A-Za-z0-9._-]{1,32}$/u.test(credentialKeyVersion)
-  ) {
-    throw new Error("Credential encryption configuration is invalid.");
-  }
+
   return {
     issuer,
     audience: required(env, "NEMLIG_MCP_AUTH0_AUDIENCE"),
@@ -156,8 +166,7 @@ export function loadAuth0Config(
     revision: env.NEMLIG_MCP_REVISION?.trim() || "development",
     host,
     port,
-    credentialKey,
-    credentialKeyVersion,
+    ...credentialKeys,
     ...(serviceAcceptanceEnabled
       ? {
           serviceAcceptance: {

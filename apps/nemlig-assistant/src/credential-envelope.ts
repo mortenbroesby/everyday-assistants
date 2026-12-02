@@ -1,3 +1,4 @@
+import { base64url } from "./base64url.js";
 import type { Credentials } from "./config.js";
 
 export interface CredentialBinding {
@@ -22,17 +23,6 @@ const invalid = (): never => {
 };
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
-
-const base64url = (bytes: Uint8Array): string => {
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-  return btoa(binary)
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replace(/=+$/u, "");
-};
 
 const bytes = (value: string, maximum: number): Uint8Array<ArrayBuffer> => {
   if (!/^[A-Za-z0-9_-]+$/u.test(value) || value.length > maximum) {
