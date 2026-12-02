@@ -4,26 +4,38 @@
 The model-visible set SHALL remain `check_nemlig_connection`, `find_groceries`,
 `get_profile`, `show_my_basket`, `start_product_review`,
 `update_product_review_conversation`, and `submit_product_review_conversation`.
-Existing review tool names SHALL support native shopping-list semantics without
-adding a parallel local-basket tool family. Start SHALL create an unsaved draft;
-update actions SHALL expose explicit Save shopping list for drafts and explicit
-Update shopping list for staged native-list edits. Native edit actions SHALL
-change only transient state; only the exact Update action may write those edits
-to Nemlig. Draft/native targets SHALL remain distinct. Stale draft references SHALL
-never resolve to another draft or an automatically created list. Widget saved-list actions SHALL require
-`shopping_list_id`; native-list cards SHALL carry an opaque transient
-`review_context_id` scoped to the authenticated principal and exact list so
-staged edits remain conversation-bound. Submission SHALL additionally require
-the exact `submission_id` and reviewed list contents; exact reviewed-list
-validation SHALL remain independent of an active review context. Native-list
-conversation actions SHALL use an explicit list ID or a revalidated selection
-hint, never a guessed name. Draft actions SHALL resolve their exact
-live conversation-bound draft reference. List reads SHALL be read-only; create/edit/
-delete annotations and guidance SHALL truthfully declare provider mutations.
-Only protected submission SHALL add to the actual basket. Native list operations
-including Save SHALL require the connected account; editing an existing transient
-draft SHALL NOT require native-list storage. Multi-action tool annotations SHALL
-reflect their provider-writing actions even though unsaved draft edits are local. Retired local IDs SHALL be rejected.
+
+#### Scenario: Review operations and mutation authority
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Existing review tool names SHALL support native shopping-list semantics
+  without adding a parallel local-basket tool family.
+- **AND** Start SHALL create an unsaved draft; update actions SHALL expose explicit Save
+  shopping list for drafts and explicit Update shopping list for staged native-list
+  edits.
+- **AND** Native edit actions SHALL change only transient state; only the exact Update
+  action may write those edits to Nemlig.
+- **AND** Draft/native targets SHALL remain distinct.
+- **AND** Stale draft references SHALL never resolve to another draft or an
+  automatically created list.
+- **AND** Widget saved-list actions SHALL require `shopping_list_id`; native-list cards
+  SHALL carry an opaque transient `review_context_id` scoped to the authenticated
+  principal and exact list so staged edits remain conversation-bound.
+- **AND** Submission SHALL additionally require the exact `submission_id` and reviewed
+  list contents; exact reviewed-list validation SHALL remain independent of an active
+  review context.
+- **AND** Native-list conversation actions SHALL use an explicit list ID or a
+  revalidated selection hint, never a guessed name.
+- **AND** Draft actions SHALL resolve their exact live conversation-bound draft
+  reference.
+- **AND** List reads SHALL be read-only; create/edit/ delete annotations and guidance
+  SHALL truthfully declare provider mutations.
+- **AND** Only protected submission SHALL add to the actual basket.
+- **AND** Native list operations including Save SHALL require the connected account;
+  editing an existing transient draft SHALL NOT require native-list storage.
+- **AND** Multi-action tool annotations SHALL reflect their provider-writing actions
+  even though unsaved draft edits are local.
+- **AND** Retired local IDs SHALL be rejected.
 
 #### Scenario: Model-visible tools are listed
 - **WHEN** a client lists tools

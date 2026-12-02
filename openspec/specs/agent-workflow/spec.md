@@ -88,7 +88,17 @@ cleanup, integration, release, deployment, or external mutation.
   work, and recommends exactly one approval-sized next epic
 
 ### Requirement: Friction capture preserves factual evidence
-Agents SHALL record meaningful observed developer friction with task, revision, scope, category, severity, sanitized evidence, impact or explicit unknowns, hypothesis, and validation plan. Active records live in `.friction/active/`. Once a fix is verified or a limitation is accepted, agents SHALL append the evidence and move the record to `.friction/archived/`. Records MUST preserve historical observations and distinguish facts from hypotheses. Production incidents SHALL retain their existing canonical record.
+Agents SHALL record meaningful observed developer friction with task, revision, scope, category, severity, sanitized evidence, impact or explicit unknowns, hypothesis, and validation plan.
+
+#### Scenario: Friction record lifecycle
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Active records live in `.friction/active/`.
+- **AND** Once a fix is verified or a limitation is accepted, agents SHALL append the
+  evidence and move the record to `.friction/archived/`.
+- **AND** Records MUST preserve historical observations and distinguish facts from
+  hypotheses.
+- **AND** Production incidents SHALL retain their existing canonical record.
 
 #### Scenario: Meaningful friction occurs
 - **WHEN** an agent observes a failed or unnecessarily costly engineering step

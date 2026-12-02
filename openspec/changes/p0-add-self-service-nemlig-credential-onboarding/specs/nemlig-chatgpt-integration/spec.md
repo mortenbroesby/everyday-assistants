@@ -3,15 +3,19 @@
 ### Requirement: Hosted owner and credential boundary
 
 The production integration SHALL accept only the static Tier 0 owner or an
-enabled subject in the invitation-gated private principal registry, SHALL obtain
-that principal's Nemlig credentials only from the principal's authenticated
-hosted credential record,
-and SHALL keep credentials, cookies, access tokens, authorization headers,
-internal session identifiers, encrypted credential envelopes, and provider
-secret values out of tool results, logs, fixtures, committed files, URLs, and
-model-visible content. Production SHALL contain only the existing owner by
-default, and SHALL NOT use another principal's credential when the caller's
-record is missing, invalid, disabled, or revoked.
+enabled subject in the invitation-gated private principal registry.
+
+#### Scenario: Production identity and credential handling
+
+- **GIVEN** any context covered by this requirement
+- **THEN** The production integration SHALL obtain that principal's Nemlig credentials
+  only from the principal's authenticated hosted credential record, and SHALL keep
+  credentials, cookies, access tokens, authorization headers, internal session
+  identifiers, encrypted credential envelopes, and provider secret values out of tool
+  results, logs, fixtures, committed files, URLs, and model-visible content.
+- **AND** Production SHALL contain only the existing owner by default, and SHALL NOT use
+  another principal's credential when the caller's record is missing, invalid, disabled,
+  or revoked.
 
 #### Scenario: Unauthenticated or unknown-principal request
 
@@ -113,16 +117,24 @@ visible result.
 ### Requirement: Invite-gated self-enrollment and conditional activation
 
 Only an unexpired pending invitation recorded by the owner for an exact email
-address SHALL permit a new principal to enroll. The service SHALL store only a
-keyed digest of the normalized email, SHALL require an Auth0-verified matching
-email at redemption, and SHALL consume the invitation atomically. Recording the
-invitation SHALL be the owner's explicit conditional grant of the default Tier 1
-role. Successful invitation redemption SHALL bind the verified Auth0 subject to
-one opaque principal record; successful credential validation and required
-isolation gates SHALL activate that record without manual subject copying or a
-second owner enable action. The invited user MUST NOT issue invitations, choose
-or change a tier, grant public access, or select another principal. The owner
-SHALL retain invitation cancellation, disable, and access-revocation control.
+address SHALL permit a new principal to enroll.
+
+#### Scenario: Invitation and activation lifecycle
+
+- **GIVEN** any context covered by this requirement
+- **THEN** The service SHALL store only a keyed digest of the normalized email, SHALL
+  require an Auth0-verified matching email at redemption, and SHALL consume the
+  invitation atomically.
+- **AND** Recording the invitation SHALL be the owner's explicit conditional grant of
+  the default Tier 1 role.
+- **AND** Successful invitation redemption SHALL bind the verified Auth0 subject to one
+  opaque principal record; successful credential validation and required isolation gates
+  SHALL activate that record without manual subject copying or a second owner enable
+  action.
+- **AND** The invited user MUST NOT issue invitations, choose or change a tier, grant
+  public access, or select another principal.
+- **AND** The owner SHALL retain invitation cancellation, disable, and access-revocation
+  control.
 
 #### Scenario: Unlisted user visits the connection page
 

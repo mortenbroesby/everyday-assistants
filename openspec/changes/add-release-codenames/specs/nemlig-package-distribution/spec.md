@@ -3,22 +3,27 @@
 ### Requirement: Release versions have one immutable codename
 
 Each release-bearing Nemlig candidate SHALL pair its package version with
-exactly one non-empty codename. Release planning SHALL report the next version
-and codename without mutation, release apply SHALL record both atomically, and
-candidate validation SHALL reject missing, malformed, stale, reused, unchanged,
-or mismatched pairs before deployment. A maintainer SHALL choose a short,
-single-word codename that reflects the release's main theme. A checked-in ledger
-SHALL bind every codenamed version to its codename, and planning and apply SHALL
-reject any codename already bound to another version rather than generate or
-numerically recycle names. New
-package versions SHALL use strict `major.minor.patch` SemVer with no prerelease
-suffix or independent increment counter. Changes that are not release-bearing
-SHALL change neither the version nor the codename.
+exactly one non-empty codename.
 
-Each new codenamed release note SHALL begin with an `In plain language` section
-that describes the user-visible outcome for a non-technical reader. Release
-guidance SHALL link to one shared glossary that maps release acronyms and
-difficult terms to plain-language aliases and concise explanations.
+#### Scenario: Release identity lifecycle
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Release planning SHALL report the next version and codename without mutation,
+  release apply SHALL record both atomically, and candidate validation SHALL reject
+  missing, malformed, stale, reused, unchanged, or mismatched pairs before deployment.
+- **AND** A maintainer SHALL choose a short, single-word codename that reflects the
+  release's main theme.
+- **AND** A checked-in ledger SHALL bind every codenamed version to its codename, and
+  planning and apply SHALL reject any codename already bound to another version rather
+  than generate or numerically recycle names.
+- **AND** New package versions SHALL use strict `major.minor.patch` SemVer with no
+  prerelease suffix or independent increment counter.
+- **AND** Changes that are not release-bearing SHALL change neither the version nor the
+  codename.
+- **AND** Each new codenamed release note SHALL begin with an `In plain language`
+  section that describes the user-visible outcome for a non-technical reader.
+- **AND** Release guidance SHALL link to one shared glossary that maps release acronyms
+  and difficult terms to plain-language aliases and concise explanations.
 
 #### Scenario: Plan and apply a release identity
 
