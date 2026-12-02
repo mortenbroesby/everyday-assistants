@@ -481,24 +481,27 @@ h2 {
 .product-comparison {
   border-bottom: 0;
 }
+.product-edit-action,
 .alternative-select-action {
-  display: grid;
   flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
+  align-self: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
   color: var(--accent);
-  background: transparent;
+  background: var(--surface);
+  font-weight: 600;
   cursor: pointer;
 }
+.product-edit-action:hover:not(:disabled),
 .alternative-select-action:hover:not(:disabled) {
   background: var(--soft);
 }
+.product-edit-action:disabled,
 .alternative-select-action:disabled {
-  cursor: wait;
+  cursor: default;
   opacity: 0.55;
 }
 .alternatives-empty {
