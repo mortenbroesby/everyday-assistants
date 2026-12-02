@@ -150,7 +150,44 @@ async function proveSandbox(host, url, cwd) {
   assert.equal(await readFile(marker, "utf8"), "original");
 }
 
-async function turn(host, threadId, text, expectSpreadQuestion = false) {
+async function checkInventory(host, threadId) {
+  const catalog = await host.request("mcpServerStatus/list", {
+    threadId,
+    detail: "toolsAndAuthOnly",
+  });
+  assert.ok(
+    catalog?.nextCursor === null && Array.isArray(catalog.data),
+    "Incomplete MCP inventory",
+  );
+  for (const server of catalog.data) {
+    assert.ok(
+      typeof server?.name === "string" && server.name.length > 0,
+      "Invalid MCP server name",
+    );
+    assert.ok(
+      server.tools && typeof server.tools === "object",
+      "Missing MCP tool map",
+    );
+    assert.ok(!Array.isArray(server.tools), "Invalid MCP tool map");
+    if (server.name !== fixtureName) {
+      assert.ok(
+        Object.keys(server.tools).length === 0,
+        "Additional MCP tools are exposed",
+      );
+    }
+  }
+  const fixtures = catalog.data.filter((server) => server.name === fixtureName);
+  assert.ok(
+    fixtures.length === 1 &&
+      ["start_product_review", "show_product_review"].every(
+        (tool) => fixtures[0].tools[tool]?.name === tool,
+      ),
+    "Fixture tools unavailable",
+  );
+}
+
+export async function turn(host, threadId, text, expectSpreadQuestion = false) {
+  await checkInventory(host, threadId);
   const signal = globalThis.AbortSignal.timeout(150000);
   const items = [];
   const observe = (event) => {
@@ -263,25 +300,6 @@ async function journey({ url }) {
     assert.equal(thread.approvalPolicy, "never");
     console.log("Native host", initialized.userAgent, "model", thread.model);
     const threadId = thread.thread.id;
-    const catalog = await host.request("mcpServerStatus/list", {
-      threadId,
-      detail: "toolsAndAuthOnly",
-    });
-    assert.equal(catalog.nextCursor, null);
-    assert.ok(
-      catalog.data.some(
-        (server) =>
-          server.name === fixtureName && server.tools.show_product_review,
-      ),
-      "Fixture tools unavailable",
-    );
-    assert.ok(
-      catalog.data.every(
-        (server) =>
-          server.name === fixtureName || Object.keys(server.tools).length === 0,
-      ),
-      "Additional MCP tools are exposed",
-    );
     await proveSandbox(host, url, cwd);
     const first = await turn(
       host,
@@ -338,9 +356,13 @@ async function journey({ url }) {
     }
   }
 }
-await withConversationFixture(
-  journey,
-  400000,
-  mixedList ? ["--mixed-list"] : [],
-);
-console.log("PASS: native conversation, widget readback and fixture counters.");
+if (import.meta.main) {
+  await withConversationFixture(
+    journey,
+    400000,
+    mixedList ? ["--mixed-list"] : [],
+  );
+  console.log(
+    "PASS: native conversation, widget readback and fixture counters.",
+  );
+}
