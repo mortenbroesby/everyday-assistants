@@ -4,15 +4,20 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-  cpSync,
+  chmodSync,
   copyFileSync,
   mkdtempSync,
+  linkSync,
   mkdirSync,
+  readdirSync,
+  realpathSync,
+  utimesSync,
   readFileSync,
   rmSync,
   renameSync,
 } from "node:fs";
-import { dirname, join, resolve, sep } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -28,63 +33,156 @@ const desktopPlugin = readJson(
 );
 const app = readJson(appPath);
 const mcp = readJson(mcpPath);
+const desktopMcp = readJson(resolve(packageRoot, ".mcp.json"));
 const cloudflareConfig = readJson(cloudflareConfigPath);
-const { outputPath } = parseArgs(process.argv.slice(2), plugin.version);
+const snapshot = readJson(join(packageRoot, "cloudflare/wrangler.jsonc"));
+const archiveDirectory = resolve(appRoot, "chatgpt-plugin-archives");
+const filename = `nemlig-shopping-${plugin.version}.zip`;
+const candidatePath = join(archiveDirectory, filename);
+const { mode, outputPath } = parseArgs(process.argv.slice(2));
 
 validate();
-
+const archiving = mode === "archive";
+const checking = mode === "check";
 const outputDirectory = dirname(outputPath);
-mkdirSync(outputDirectory, { recursive: true });
-if (isInside(sourceRoot, outputPath)) {
-  throw new Error("Choose an output path outside chatgpt-plugin-source.");
+if (!checking) {
+  if (isInside(sourceRoot, outputPath)) {
+    throw new Error("Choose an output path outside chatgpt-plugin-source.");
+  }
+  mkdirSync(outputDirectory, { recursive: true });
+  const actualDirectory = realpathSync(outputDirectory);
+  if (
+    !archiving &&
+    isInside(
+      resolve(realpathSync(appRoot), "chatgpt-plugin-archives"),
+      actualDirectory,
+    )
+  ) {
+    throw new Error("Use --archive to create a new versioned ZIP.");
+  }
+  if (isInside(realpathSync(sourceRoot), actualDirectory)) {
+    throw new Error("Choose an output path outside chatgpt-plugin-source.");
+  }
 }
-
 const temporaryDirectory = mkdtempSync(
-  join(outputDirectory, ".nemlig-plugin-"),
+  join(checking ? tmpdir() : outputDirectory, ".nemlig-plugin-"),
 );
-const temporaryArchive = join(temporaryDirectory, "package.zip");
-
 try {
-  const stagedPackageRoot = join(temporaryDirectory, plugin.name);
-  cpSync(packageRoot, stagedPackageRoot, { recursive: true });
-  mkdirSync(join(stagedPackageRoot, "cloudflare"));
-  copyFileSync(
-    cloudflareConfigPath,
-    join(stagedPackageRoot, "cloudflare/wrangler.jsonc"),
-  );
-  execFileSync("zip", ["-q", "-r", "-X", temporaryArchive, plugin.name], {
-    cwd: temporaryDirectory,
-  });
-  execFileSync("unzip", ["-tq", temporaryArchive]);
-  renameSync(temporaryArchive, outputPath);
+  const built = buildArchive(temporaryDirectory);
+  if (checking) {
+    if (!readFileSync(outputPath).equals(readFileSync(built))) {
+      throw new Error(
+        "Tracked candidate differs from the canonical package build.",
+      );
+    }
+    console.log(`Verified ${outputPath}`);
+  } else {
+    if (archiving) {
+      // Atomic create-only write, including concurrent packagers for the same version.
+      linkSync(built, outputPath);
+    } else {
+      renameSync(built, outputPath);
+    }
+    console.log(`Created ${outputPath}`);
+  }
 } finally {
   rmSync(temporaryDirectory, { recursive: true, force: true });
 }
 
-console.log(`Created ${outputPath}`);
+function buildArchive(directory) {
+  const names = [];
+  for (const entry of readdirSync(packageRoot, {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    if (entry.isDirectory()) {
+      continue;
+    }
+    if (!entry.isFile()) {
+      throw new Error("The plugin source must contain regular files.");
+    }
+    const source = join(entry.parentPath, entry.name);
+    const member = relative(sourceRoot, source);
+    const target = join(directory, member);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(source, target);
+    // ZIP stores wall-clock time and Unix permissions. Normalize checkout metadata.
+    chmodSync(target, 0o644);
+    utimesSync(target, 946684800, 946684800);
+    names.push(member);
+  }
+  const archive = join(directory, "package.zip");
+  execFileSync("zip", ["-q", "-0", "-D", "-X", archive, ...names.sort()], {
+    cwd: directory,
+    env: { ...process.env, TZ: "UTC", ZIPOPT: "" },
+  });
+  execFileSync("unzip", ["-tq", archive]);
+  return archive;
+}
 
 function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
-function parseArgs(args, version) {
+function parseArgs(args) {
   if (args.length === 0) {
     return {
-      outputPath: resolve(
-        appRoot,
-        "dist/plugin",
-        `nemlig-shopping-${version}.zip`,
-      ),
+      mode: "build",
+      outputPath: resolve(appRoot, "dist/plugin", filename),
     };
   }
-
+  if (args.length === 1 && ["--archive", "--check"].includes(args[0])) {
+    return { mode: args[0].slice(2), outputPath: candidatePath };
+  }
   if (args.length === 2 && args[0] === "--output") {
-    return { outputPath: resolve(process.cwd(), args[1]) };
+    return { mode: "build", outputPath: resolve(process.cwd(), args[1]) };
+  }
+  throw new Error(
+    "Usage: node package-chatgpt-plugin.mjs [--archive | --check | --output <zip-path>]",
+  );
+}
+
+function matchesHostedServer(config, hostedUrl) {
+  const servers = config.mcpServers ?? {};
+  const endpoint = servers.nemlig;
+  return (
+    Object.keys(servers).length === 1 &&
+    endpoint?.type === "streamable-http" &&
+    endpoint.url === hostedUrl &&
+    Object.keys(endpoint.headers ?? {}).length === 0
+  );
+}
+
+function validateHostedBinding(config) {
+  const production = config.env?.production;
+  const productionVars = production?.vars;
+  const hostedUrl = productionVars?.NEMLIG_MCP_PUBLIC_URL;
+  const hostedOrigin =
+    typeof hostedUrl === "string" ? new URL(hostedUrl) : null;
+  const hasCustomDomain = production?.routes?.some(
+    (route) =>
+      route.custom_domain === true && route.pattern === hostedOrigin?.hostname,
+  );
+  if (
+    !matchesHostedServer(mcp, hostedUrl) ||
+    hostedOrigin?.protocol !== "https:" ||
+    productionVars?.NEMLIG_MCP_AUTH0_AUDIENCE !== hostedUrl ||
+    !productionVars?.NEMLIG_MCP_AUTH0_ISSUER?.startsWith("https://") ||
+    !hasCustomDomain
+  ) {
+    throw new Error(
+      "mcp.json must match the production HTTPS MCP URL and OAuth resource settings.",
+    );
   }
 
-  throw new Error(
-    "Usage: node package-chatgpt-plugin.mjs [--output <zip-path>]",
-  );
+  if (
+    desktopPlugin.mcpServers !== "./.mcp.json" ||
+    !matchesHostedServer(desktopMcp, hostedUrl)
+  ) {
+    throw new Error(
+      "The desktop plugin must bind only the configured Nemlig MCP endpoint.",
+    );
+  }
 }
 
 function validate() {
@@ -140,25 +238,14 @@ function validate() {
     throw new Error("The package must bind to the registered Nemlig MCP app.");
   }
 
-  const production = cloudflareConfig.env?.production;
-  const productionVars = production?.vars;
-  const hostedUrl = productionVars?.NEMLIG_MCP_PUBLIC_URL;
-  const hostedOrigin =
-    typeof hostedUrl === "string" ? new URL(hostedUrl) : null;
-  const hasCustomDomain = production?.routes?.some(
-    (route) =>
-      route.custom_domain === true && route.pattern === hostedOrigin?.hostname,
-  );
+  validateHostedBinding(cloudflareConfig);
+  validateHostedBinding(snapshot);
   if (
-    mcp.mcpServers?.nemlig?.type !== "streamable-http" ||
-    mcp.mcpServers.nemlig.url !== hostedUrl ||
-    hostedOrigin?.protocol !== "https:" ||
-    productionVars?.NEMLIG_MCP_AUTH0_AUDIENCE !== hostedUrl ||
-    !productionVars?.NEMLIG_MCP_AUTH0_ISSUER?.startsWith("https://") ||
-    !hasCustomDomain
+    cloudflareConfig.env.production.vars.NEMLIG_MCP_AUTH0_ISSUER !==
+    snapshot.env.production.vars.NEMLIG_MCP_AUTH0_ISSUER
   ) {
     throw new Error(
-      "mcp.json must match the production HTTPS MCP URL and OAuth resource settings.",
+      "The packaged OAuth issuer must match the service configuration.",
     );
   }
 

@@ -1443,7 +1443,7 @@ export const AppTabWalkthroughChecks: Story = {
     await canvas.findByRole("heading", { name: "Find an alternative" });
     await userEvent.click(
       canvas.getByRole("button", {
-        name: "Use Lasagneplader øko. as the alternative",
+        name: "Replace with Lasagneplader øko.",
       }),
     );
     await canvas.findByRole("group", { name: "Lasagneplader øko." });

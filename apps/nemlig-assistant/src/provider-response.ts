@@ -506,6 +506,24 @@ export function storefrontCategoryPage(
   return { products, hasNext: category.items.length > limit };
 }
 
+/** Positive catalogue badges only. Keep the provider's raw labels for display. */
+export function dietaryLabelEvidence(labels: readonly string[]) {
+  const values = new Set(
+    labels.map((label) => label.trim().toLocaleLowerCase("da-DK")),
+  );
+  function affirms(...forms: string[]) {
+    return (
+      forms.some((form) => values.has(form)) &&
+      !forms.some((form) => values.has("ikke " + form))
+    );
+  }
+  return {
+    isLactoseFree: affirms("laktosefri", "laktosefri mælk"),
+    isGlutenFree: affirms("glutenfri"),
+    isVegan: affirms("vegan", "vegansk"),
+  };
+}
+
 export function normalizeProducts(value: unknown, limit?: number): Product[] {
   const records =
     limit === undefined ? asRecords(value) : asRecords(value).slice(0, limit);
@@ -572,9 +590,7 @@ export function normalizeProducts(value: unknown, limit?: number): Product[] {
       isDairy:
         categoryLower.includes("mejeri") ||
         DAIRY_KEYWORDS.some((keyword) => subcategoryLower.includes(keyword)),
-      isLactoseFree: labelsLower.some((label) => label.includes("laktosefri")),
-      isGlutenFree: labelsLower.some((label) => label.includes("glutenfri")),
-      isVegan: labelsLower.some((label) => label.includes("vegan")),
+      ...dietaryLabelEvidence(labels),
       isOnDiscount:
         typeof item.DiscountItem === "boolean"
           ? item.DiscountItem

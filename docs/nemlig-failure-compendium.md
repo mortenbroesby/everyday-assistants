@@ -313,6 +313,24 @@ These checks use synthetic provider data and do not establish native acceptance.
 | NEM-CHATGPT-007 | NOT RUN | Replacement affordance interpretation was not reassessed |
 | NEM-CHATGPT-008 | NOT RUN | Localization policy remains separate |
 
+## Draft actions and submission progress
+
+On 2 December 2026 the built viewer was exercised in Chrome with a synthetic
+MCP host and provider. The three regressions below have executable checks.
+
+| Failure ID | Browser check |
+| --- | --- |
+| NEM-CHATGPT-005 | Delay the submit response with the action scrolled into a 220 px high iframe. The disabled button and spinner stay in view. An uncertain result makes one simulated provider attempt and keeps replay blocked after remount. |
+| NEM-CHATGPT-006 | At 320 px wide, open a row using its visible Edit button. Escape returns focus to Edit. Opening and closing the controls sends no tool call. |
+| NEM-CHATGPT-007 | The alternative has a visible Replace button named for the specific product. Choosing it updates the row. The mixed oat-drink journey reopens the original draft and checks the other product and quantities. |
+
+The browser checks live in `smoke-review-ui.ts`, `smoke-product-viewer.ts` and
+`check-conversation-widget.mjs`. Real-touch discoverability, native ChatGPT
+rendering and live provider acceptance remain open. The adapter smoke also
+covers synthetic draft recovery (002) and uncertain-write fencing (003/004).
+This run did not assess the installed renderer catalogue (001) or localization
+policy (008).
+
 ## Run checklist and report template
 
 For every smoke or regression run, copy the IDs below and record an outcome for
