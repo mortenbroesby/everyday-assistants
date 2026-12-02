@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { checkSample, journeyFetch, journeyTarget } from "./journey-client.ts";
-import { cleanupJourneyImage } from "./journey-local.mjs";
+import { cleanupJourneyResources } from "./journey-local.mjs";
 import { installJourneyIssuer } from "./journey-issuer.mjs";
 
 const { AbortSignal, Response } = globalThis;
@@ -83,22 +83,54 @@ test("local issuer serves a public discovery document and key to both verifiers"
   }
 });
 
-test("cleanup targets only this invocation's exact Wrangler Docker tag", () => {
+test("cleanup removes only the owned application and proxy before its image", () => {
   const calls = [];
-  cleanupJourneyImage(
-    "synthetic",
+  const owner = "0123456789abcdef";
+  const prefix =
+    "workerd-nemlig-journey-" +
+    owner +
+    "-LocalJourneyContainer-" +
+    "0".repeat(64);
+  const resources = [
+    ["a".repeat(64), prefix],
+    ["b".repeat(64), prefix + "-proxy"],
+    ["c".repeat(64), prefix.replace(owner, "fedcba9876543210")],
+    ["d".repeat(64), prefix + "-proxy-other"],
+  ];
+  cleanupJourneyResources(
+    owner,
     { WRANGLER_DOCKER_BIN: "configured" },
     (engine, args, options) => {
       assert.equal(engine, "configured");
       assert.equal(options.timeout, 10000);
       calls.push(args);
-      return "shared:current\ncloudflare-dev/localjourneycontainer:0011aabb\ncloudflare-dev/other:0011aabb\n<none>:<none>";
+      if (args[1] === "ls" && args[0] === "container") {
+        return resources.map((row) => row.join(" ")).join("\n");
+      }
+      if (args[0] === "image" && args[1] === "ls") {
+        assert.ok(args.includes("label=dk.broesby.nemlig.journey=" + owner));
+        return "shared:current\ncloudflare-dev/localjourneycontainer:0011aabb\ncloudflare-dev/other:0011aabb\n<none>:<none>";
+      }
+      return "";
     },
   );
-  assert.ok(calls[0].includes("label=dk.broesby.nemlig.journey=synthetic"));
-  assert.deepEqual(calls.slice(1), [
-    ["image", "rm", "cloudflare-dev/localjourneycontainer:0011aabb"],
-  ]);
+  assert.deepEqual(
+    calls.filter((args) => args[1] === "rm"),
+    [
+      ["container", "rm", "--force", resources[0][0], resources[1][0]],
+      ["image", "rm", "cloudflare-dev/localjourneycontainer:0011aabb"],
+    ],
+  );
+});
+
+test("cleanup refuses an invalid run identifier before contacting Docker", () => {
+  assert.throws(
+    () =>
+      cleanupJourneyResources(".*", {}, () =>
+        assert.fail("unexpected Docker command"),
+      ),
+    /Invalid journey cleanup scope/,
+  );
 });
 
 test("network diagnostics retain only a recognized transport failure code", async () => {
