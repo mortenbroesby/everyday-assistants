@@ -62,6 +62,7 @@ const catalogue = {
 } as unknown as ShoppingClient;
 
 const server = createMcpServer(catalogue, async () => undefined, undefined, {
+  kind: "synthetic",
   principalKey: "tool-catalog-measurement",
   policyRevision: "measurement-v1",
 });

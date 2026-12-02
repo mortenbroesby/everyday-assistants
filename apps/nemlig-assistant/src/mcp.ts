@@ -18,6 +18,7 @@ import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { basename } from "node:path";
 import { z } from "zod";
+import { readServedDiagnostics } from "./diagnostics.js";
 import {
   BasketAdditionError,
   NemligError,
@@ -96,7 +97,7 @@ export interface McpRequestContext {
   principalKey: string;
   policyRevision: string;
   localBasketCapability?: string;
-  kind?: "service";
+  kind?: "service" | "synthetic";
 }
 
 export const serviceAcceptanceToolInventory = [
@@ -1025,6 +1026,35 @@ Only explicit Submit may add to the actual basket. Verify additive basket readba
         id,
         release: { version: NEMLIG_VERSION, codename: NEMLIG_CODENAME },
       });
+    },
+  );
+
+  registerTool(
+    "get_nemlig_diagnostics",
+    {
+      title: "Check hosted Nemlig versions",
+      description:
+        "Read the backend revision and viewer build currently served in production. An already-open card may have loaded a different build.",
+      inputSchema: z.strictObject({}),
+      outputSchema: z.object({
+        backendRevision: z.string().nullable(),
+        viewerBuild: z.string().nullable(),
+      }),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        openWorldHint: true,
+      },
+    },
+    async () => {
+      const diagnostics =
+        requestContext?.kind === "synthetic"
+          ? { backendRevision: null, viewerBuild: null }
+          : await readServedDiagnostics();
+      return success(
+        diagnostics,
+        `Currently served in production: backend revision ${diagnostics.backendRevision ?? "unavailable"}; viewer build ${diagnostics.viewerBuild ?? "unavailable"}.`,
+      );
     },
   );
 

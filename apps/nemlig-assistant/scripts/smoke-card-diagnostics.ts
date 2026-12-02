@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import type { Browser } from "playwright";
+import {
+  VIEWER_MANIFEST_PATH,
+  type ViewerGeneration,
+} from "../src/viewer-assets.js";
+import {
+  installViewerAssetFixture,
+  type ViewerAssetOverride,
+} from "./viewer-asset-fixture.js";
+
+export async function verifyCardDiagnostics(
+  browser: Browser,
+  base: string,
+  host: string,
+  generation: ViewerGeneration,
+) {
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 667 },
+  });
+  try {
+    const revision = "a".repeat(40);
+    const served = "b".repeat(64);
+    const overrides = new Map<string, ViewerAssetOverride>();
+    overrides.set("/revision", { body: JSON.stringify({ revision }) });
+    const external = await installViewerAssetFixture(
+      context,
+      generation,
+      overrides,
+    );
+    const page = await context.newPage();
+    page.setDefaultTimeout(10_000);
+    await page.route(base + "/diagnostics", (route) =>
+      route.fulfill({ contentType: "text/html", body: host }),
+    );
+    await page.route(base + "/resource", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        headers: {
+          ...response.headers(),
+          "content-security-policy": "img-src https://www.nemlig.com",
+        },
+      });
+    });
+    await page.route("https://www.nemlig.com/*.png", (route) => {
+      const ok = route.request().url().endsWith("/ok.png");
+      return route.fulfill({
+        status: ok ? 200 : 404,
+        contentType: "image/png",
+        body: ok
+          ? Buffer.from(
+              "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==",
+              "base64",
+            )
+          : "",
+      });
+    });
+    await page.goto(base + "/diagnostics");
+    const frame = page.frameLocator("iframe");
+    const menu = frame.getByRole("button", { name: "Shopping list options" });
+    const button = frame.getByRole("menuitem", { name: "Copy diagnostics" });
+    await frame
+      .getByRole("group", { name: "Synthetic milk", exact: true })
+      .waitFor();
+    await frame
+      .locator(
+        'meta[name="nemlig-viewer-bundle"][content="' +
+          generation.manifest.build +
+          '"]',
+      )
+      .waitFor({ state: "attached" });
+    await page.waitForFunction(() => {
+      const photos = document
+        .querySelector("iframe")
+        ?.contentDocument?.querySelectorAll<HTMLImageElement>(
+          ".product-action-row img",
+        );
+      return (
+        photos?.length === 3 &&
+        Array.from(photos).every((photo) => photo.complete)
+      );
+    });
+    overrides.set(VIEWER_MANIFEST_PATH, {
+      body: JSON.stringify({ build: served }),
+    });
+    await menu.click();
+    await button.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: undefined,
+      });
+    });
+    const rendered = await frame.locator(".product-action-row").count();
+    const calls = await page.evaluate(() => window.calls.length);
+    await button.click();
+    await frame.getByText("Select and copy the diagnostics below.").waitFor();
+    const report = frame.getByRole("textbox", { name: "Diagnostics report" });
+    await report.and(frame.locator(":focus")).waitFor();
+    assert.ok(
+      await report.evaluate((field) => {
+        if (!(field instanceof HTMLTextAreaElement)) {
+          return false;
+        }
+        const bounds = field.getBoundingClientRect();
+        return (
+          bounds.top >= 0 &&
+          bounds.bottom <= innerHeight &&
+          field.selectionStart === 0 &&
+          field.selectionEnd === field.value.length
+        );
+      }),
+    );
+    assert.equal(
+      await report.inputValue(),
+      [
+        "Backend revision: " + revision,
+        "Loaded viewer build: " + generation.manifest.build,
+        "Currently served viewer build: " + served,
+        "Viewer build match: no",
+        `Rendered rows with photo URL: 3 of ${rendered}`,
+        `Photos in rendered rows: 1 loaded, ${rendered - 3} missing, 1 failed, 1 blocked by CSP, 0 pending`,
+      ].join("\n"),
+    );
+    overrides.set("/revision", {
+      body: JSON.stringify({ revision: "invalid private text" }),
+    });
+    overrides.set(VIEWER_MANIFEST_PATH, {
+      body: JSON.stringify({ build: "invalid private text" }),
+    });
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+      origin: base,
+    });
+    await menu.click();
+    await button.evaluate(() => Reflect.deleteProperty(navigator, "clipboard"));
+    await button.click();
+    await frame.getByText("Diagnostics copied.").waitFor();
+    assert.equal(
+      await report.evaluate(() => navigator.clipboard.readText()),
+      await report.inputValue(),
+    );
+    assert.match(await report.inputValue(), /^Backend revision: unknown\n/u);
+    assert.match(
+      await report.inputValue(),
+      /Currently served viewer build: unknown\n/u,
+    );
+    assert.match(await report.inputValue(), /Viewer build match: unknown\n/u);
+    assert.equal(await page.evaluate(() => window.calls.length), calls);
+    assert.deepEqual(external, []);
+    console.log(
+      "Synthetic card diagnostics passed build comparison, photo outcomes, clipboard readback and manual copying.",
+    );
+  } finally {
+    await context.close();
+  }
+}

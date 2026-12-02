@@ -329,6 +329,7 @@ const makeServer = () =>
     async () => undefined,
     process.env,
     {
+      kind: "synthetic",
       principalKey: "smoke-owner",
       policyRevision: "smoke-policy",
       localBasketCapability: "smoke-capability",

@@ -185,6 +185,21 @@ repository root for synthetic viewer coverage. These checks use fixtures and do
 not write to a Nemlig account. They do not prove native ChatGPT rendering or
 production acceptance.
 
+### Diagnose a card with missing photos
+
+In the affected draft, open **Shopping list options → Copy diagnostics**.
+The report shows the viewer build loaded in that card, the currently served
+viewer build and backend revision, and photo counts for the rendered rows.
+A reported policy block means the browser observed an enforced image policy
+violation. Other failed loads can have several causes. If copying is unavailable,
+select the report text and copy it manually.
+
+From a terminal, run `pnpm nemlig diagnostics`. In chat, ask “Use
+`get_nemlig_diagnostics` to check the currently served Nemlig versions.”
+These read the hosted versions. The loaded build and image counts are available
+only from the card itself. Cards running a build that predates diagnostics
+have no Copy diagnostics control.
+
 ## 🛡️ How basket changes work
 
 ```text
@@ -224,6 +239,7 @@ Run commands from the Everyday Assistants repository root.
 
 ```sh
 pnpm nemlig --help
+pnpm nemlig diagnostics
 pnpm nemlig login --save
 pnpm nemlig search "mælk" --limit 5
 pnpm nemlig favorites --limit 5
@@ -269,6 +285,7 @@ pnpm nemlig:mcp
 
 The MCP surface is organized around household actions:
 
+- Read the served backend revision and viewer build with `get_nemlig_diagnostics`. For the build loaded on your phone and image-load results, open diagnostics on the affected card.
 - Find exact groceries with `find_groceries`.
 - Verify the Nemlig account connection: `check_nemlig_connection` performs a
   bounded read-only provider check and reports missing credentials, provider
@@ -537,6 +554,7 @@ This README is the user-facing inventory of shipped feature sets:
   bounded retention for completed receipts
 - shared product presentation with tap-to-open details, visible Edit actions, and alternatives
 - product photos from the Nemlig storefront in the shared viewer, with a “No image” fallback when a photo is missing or fails to load
+- copyable card diagnostics for build identity and photo loading, plus hosted version checks from CLI and MCP
 - read-only actual Nemlig basket inspection
 - one-request additive basket Submit with readback and durable no-replay
 - CLI, MCP, Auth0, and bounded Cloudflare hosting

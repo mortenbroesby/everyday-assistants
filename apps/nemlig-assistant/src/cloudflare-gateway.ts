@@ -427,7 +427,10 @@ export async function handleGatewayRequest(
       );
     }
     if (url.pathname === "/revision") {
-      return finish(json({ revision: config.revision }), "protocol_completed");
+      const response = json({ revision: config.revision });
+      response.headers.set("Access-Control-Allow-Origin", "*");
+      response.headers.set("Cache-Control", "no-store");
+      return finish(response, "protocol_completed");
     }
     if (
       url.pathname ===

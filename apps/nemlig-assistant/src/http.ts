@@ -197,7 +197,11 @@ export function createHttpApp(
           principalKey: principal.principal_key,
           policyRevision: config.principalPolicy.revision,
           ...(localBasketCapability ? { localBasketCapability } : {}),
-          ...(service ? { kind: "service" as const } : {}),
+          kind: service
+            ? "service"
+            : syntheticShopper
+              ? "synthetic"
+              : undefined,
         },
         (context.reviews ??= new ProductReviewService(context.client)),
       );

@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type FrameLocator, type Page } from "playwright";
 import { readProductViewerArtifact } from "../src/product-viewer.js";
+import { verifyCardDiagnostics } from "./smoke-card-diagnostics.js";
 import type { ProductReviewSnapshot } from "../src/product-review.js";
 import { readLocalViewerGeneration } from "./viewer-generation.js";
 import {
@@ -430,6 +431,29 @@ try {
     }
   });
   const base = `http://127.0.0.1:${address.port}`;
+  const diagnosticsReview = structuredClone(directFixture);
+  for (let id = 6; id <= 12; id++) {
+    diagnosticsReview.items.push({
+      ...diagnosticsReview.items[0],
+      product_id: id,
+      view: fixtureView(id, "Synthetic diagnostic product " + id),
+    });
+  }
+  const photoPaths = [
+    "https://www.nemlig.com/ok.png",
+    "https://www.nemlig.com/broken.png",
+    "https://product-images.nemlig.io/blocked.png",
+  ];
+  photoPaths.forEach((url, index) => {
+    diagnosticsReview.items[index].view.product.image_url = url;
+  });
+  await verifyCardDiagnostics(
+    browser,
+    base,
+    parentDocument(JSON.stringify(diagnosticsReview)),
+    viewerGeneration,
+  );
+
   const frame = page.frameLocator('iframe[title="viewer"]');
   const currentRows = async () =>
     page.evaluate(() =>

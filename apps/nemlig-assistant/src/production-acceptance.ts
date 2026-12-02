@@ -24,6 +24,7 @@ export const productionToolInventory = {
     "review_basket_deletion",
     "find_groceries",
     "check_nemlig_connection",
+    "get_nemlig_diagnostics",
     "get_profile",
     "show_my_basket",
     "show_product_review",

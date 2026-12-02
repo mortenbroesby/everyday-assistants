@@ -1,3 +1,4 @@
+import { readBoundedBody } from "./bounded-response.js";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -12,7 +13,6 @@ import {
   createViewerGeneration,
   fetchViewerGeneration,
   parseViewerManifest,
-  readBoundedBody,
   verifyViewerAssetBytes,
   verifyViewerGeneration,
 } from "./viewer-assets.js";
@@ -101,7 +101,7 @@ test("bounded viewer response reads reject oversized declared and streamed bodie
   );
   assert.deepEqual(
     await readBoundedBody(new Response("1234"), 4),
-    Buffer.from("1234"),
+    new TextEncoder().encode("1234"),
   );
 });
 

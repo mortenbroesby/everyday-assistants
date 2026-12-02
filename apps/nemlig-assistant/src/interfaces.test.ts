@@ -171,6 +171,7 @@ test("CLI exposes only supported commands and never accepts a password option", 
     "logout",
     "search",
     "favorites",
+    "diagnostics",
     "add",
     "cart",
   ]) {
@@ -440,6 +441,7 @@ const friendlyCatalog = [
     false,
     ["search_term", "result_count"],
   ],
+  ["get_nemlig_diagnostics", "Check hosted Nemlig versions", true, false, []],
   ["get_profile", "Get my Nemlig profile", true, false, []],
   [
     "review_basket_deletion",
@@ -1425,6 +1427,69 @@ test("conversation guidance skips unsupported preparation and binds fresh submit
   );
 });
 
+test("CLI and MCP diagnostics report only the currently served identifiers without a shopper session", async (t) => {
+  const backendRevision = "a".repeat(40);
+  const viewerBuild = "b".repeat(64);
+  const paths: string[] = [];
+  const originalFetch = globalThis.fetch;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      const url = new URL(
+        input instanceof Request ? input.url : input.toString(),
+      );
+      if (url.hostname === "127.0.0.1") {
+        return originalFetch(input, init);
+      }
+      assert.equal(url.origin, "https://nemlig-mcp.broesby.dk");
+      paths.push(url.pathname);
+      if (url.pathname === "/revision") {
+        return Promise.resolve(
+          Response.json({ revision: backendRevision, private: "excluded" }),
+        );
+      }
+      assert.equal(url.pathname, "/ui/nemlig/manifest.json");
+      return Promise.resolve(
+        Response.json({ build: viewerBuild, private: "excluded" }),
+      );
+    },
+  );
+  const provider = fakeClient({
+    isLoggedIn: () => assert.fail("unexpected provider session access"),
+  });
+  const credentials = async (): Promise<never> =>
+    assert.fail("unexpected credential read");
+  const output: string[] = [];
+  await createProgram({
+    client: provider,
+    credentials,
+    out: (value) => output.push(value),
+  }).parseAsync(["node", "nemlig", "diagnostics"]);
+  assert.deepEqual(output, [
+    `Currently served in production\nBackend revision: ${backendRevision}\nViewer build: ${viewerBuild}`,
+  ]);
+  await withMcpClient(createMcpServer(provider, credentials), async (mcp) => {
+    const result = await mcp.callTool({
+      name: "get_nemlig_diagnostics",
+      arguments: {},
+    });
+    assert.equal(result.isError, undefined, toolText(result));
+    assert.deepEqual(result.structuredContent, {
+      backendRevision,
+      viewerBuild,
+    });
+    assert.match(toolText(result), /currently served in production/iu);
+    assert.doesNotMatch(toolText(result), /excluded/u);
+  });
+  assert.deepEqual(paths.sort(), [
+    "/revision",
+    "/revision",
+    "/ui/nemlig/manifest.json",
+    "/ui/nemlig/manifest.json",
+  ]);
+});
+
 test("MCP exposes the complete friendly catalog and clean missing-credential errors", async () => {
   const client = fakeClient({ isLoggedIn: () => false });
   await withMcpClient(
@@ -1741,6 +1806,10 @@ test("service acceptance exposes only its fixed read-only tool inventory", async
         await assert.rejects(
           mcp.readResource({ uri: "ui://nemlig/product-viewer-v-old.html" }),
           /resource/iu,
+        );
+        await assert.rejects(
+          mcp.callTool({ name: "get_nemlig_diagnostics", arguments: {} }),
+          /not found/iu,
         );
         await assert.rejects(
           mcp.callTool({

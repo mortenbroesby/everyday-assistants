@@ -62,6 +62,14 @@ for (const mode of ["active", "expired", "selection"]) {
         const { url, expiredDraft } = await readiness;
         assert.equal(new URL(url).hostname, "127.0.0.1");
         await client.connect(new StreamableHTTPClientTransport(new URL(url)));
+        const diagnostics = await client.callTool({
+          name: "get_nemlig_diagnostics",
+          arguments: {},
+        });
+        assert.deepEqual(diagnostics.structuredContent, {
+          backendRevision: null,
+          viewerBuild: null,
+        });
         if (selection) {
           const found = await client.callTool({
             name: "find_groceries",
