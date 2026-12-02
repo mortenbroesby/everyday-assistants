@@ -89,8 +89,8 @@ function health(endpoint, ca) {
   });
 }
 
-/** Remove only image tags created for this invocation; Docker retains live references. */
-export function cleanupJourneyImage(owner, env, execute = execFileSync) {
+/** Workerd can leave its proxy running after Wrangler exits. An invocation has its own random namespace. */
+export function cleanupJourneyResources(owner, env, execute = execFileSync) {
   const engine = env.WRANGLER_DOCKER_BIN || "docker";
   const options = {
     env,
@@ -99,6 +99,32 @@ export function cleanupJourneyImage(owner, env, execute = execFileSync) {
     killSignal: "SIGKILL",
     stdio: ["ignore", "pipe", "ignore"],
   };
+  if (!/^[a-f0-9]{16}$/u.test(owner)) {
+    throw new Error("Invalid journey cleanup scope");
+  }
+  const prefix = `workerd-nemlig-journey-${owner}-LocalJourneyContainer-`;
+  const containers = execute(
+    engine,
+    [
+      "container",
+      "ls",
+      "--all",
+      "--no-trunc",
+      "--filter",
+      `name=${prefix}`,
+      "--format",
+      "{{.ID}} {{.Names}}",
+    ],
+    options,
+  );
+  const owned = new RegExp(
+    `^([a-f0-9]{64}) ${prefix}[a-f0-9]{64}(?:-proxy)?$`,
+    "gmu",
+  );
+  const ids = Array.from(containers.matchAll(owned), (row) => row[1]);
+  if (ids.length > 0) {
+    execute(engine, ["container", "rm", "--force", ...ids], options);
+  }
   const tags = execute(
     engine,
     [
@@ -372,10 +398,11 @@ if (import.meta.main) {
     }
     if (engineReady) {
       try {
-        cleanupJourneyImage(runId, cleanEnv);
+        cleanupJourneyResources(runId, cleanEnv);
       } catch {
-        console.warn(
-          "Docker kept the local journey image or could not confirm cleanup.",
+        process.exitCode = 1;
+        console.error(
+          "Could not confirm local journey container and image cleanup.",
         );
       }
     }
