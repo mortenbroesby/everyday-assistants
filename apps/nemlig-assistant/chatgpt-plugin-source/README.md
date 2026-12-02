@@ -11,13 +11,14 @@ From the repository root, build the ZIP with:
 node apps/nemlig-assistant/scripts/package-chatgpt-plugin.mjs
 ```
 
-The output is `apps/nemlig-assistant/dist/plugin/nemlig-shopping-0.1.8.zip`.
-To rebuild the tracked upload artifact after changing the source:
+The default output is `apps/nemlig-assistant/dist/plugin/nemlig-shopping-0.1.9.zip`.
+To verify the tracked candidate against the complete source package and canonical Worker configuration, run the read-only check:
 
 ```sh
-node apps/nemlig-assistant/scripts/package-chatgpt-plugin.mjs \
-  --output apps/nemlig-assistant/chatgpt-plugin-archives/nemlig-shopping-0.1.8.zip
+node apps/nemlig-assistant/scripts/package-chatgpt-plugin.mjs --check
 ```
+
+For a new candidate, increment the version in both manifests, review the package contents, and run the same script with `--archive`. This creates a versioned ZIP in `chatgpt-plugin-archives/` and fails if that filename already exists. The normal package test checks the tracked candidate. The builder fixes member order, timestamps, file modes and storage method so independent checkouts can compare the entire ZIP byte for byte.
 
 The packager checks the endpoint against `wrangler.jsonc`, the local skill and
 icons, and ZIP integrity. It also snapshots the canonical Worker configuration
@@ -56,7 +57,7 @@ The older `nemlig-assistant` package points at a retired app and should not be
 installed alongside it. Keep the connected MCP app: the package supplies a
 skill and default prompt; it does not replace that connection.
 
-Version 0.1.8 aligns the package with search → temporary draft → separately
+Candidate 0.1.9 aligns the package with search → temporary draft → separately
 authorized basket addition → optional whole-basket list save. A saved Nemlig
 list can be loaded as a read-only draft source. Plain search remains read-only;
 draft edits are local; unprotected drafts expire after two hours of inactivity,

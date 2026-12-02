@@ -8,11 +8,13 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import process from "node:process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -43,13 +45,12 @@ const createFixture = () => {
   };
 };
 
-const runPackager = (fixture, outputPath) =>
+const runPackager = (fixture, outputPath, args = ["--output", outputPath]) =>
   spawnSync(
     process.execPath,
     [
       join(fixture.fixtureAppRoot, "scripts/package-chatgpt-plugin.mjs"),
-      "--output",
-      outputPath,
+      ...args,
     ],
     {
       cwd: fixture.tempRoot,
@@ -110,7 +111,7 @@ test("packages the configured plugin with the pinned plugin artwork", () => {
       outputPath,
       "skills/grocery-shopping/SKILL.md",
     );
-    assert.equal(manifest.version, "0.1.8");
+    assert.equal(manifest.version, "0.1.9");
     assert.equal(desktopManifest.version, manifest.version);
     assert.equal(desktopManifest.description, manifest.description);
     assert.deepEqual(
@@ -215,4 +216,110 @@ test("rejects a plugin icon that differs from the pinned plugin artwork", () => 
   } finally {
     fixture.cleanup();
   }
+});
+
+test("candidate bytes survive independent rebuilds and every issued ZIP is preserved", (t) => {
+  const fixture = createFixture();
+  t.after(fixture.cleanup);
+  const archives = join(fixture.fixtureAppRoot, "chatgpt-plugin-archives");
+  mkdirSync(archives);
+  const issued = join(archives, "nemlig-shopping-0.1.8.zip");
+  writeFileSync(issued, "prior release");
+  assert.notEqual(runPackager(fixture, issued).status, 0);
+  assert.equal(readFileSync(issued, "utf8"), "prior release");
+  const create = runPackager(fixture, null, ["--archive"]);
+  assert.equal(create.status, 0, create.stderr);
+  const check = () => runPackager(fixture, null, ["--check"]);
+  const skill = join(
+    fixture.fixtureAppRoot,
+    "chatgpt-plugin-source/nemlig-shopping/skills/grocery-shopping/SKILL.md",
+  );
+  utimesSync(skill, 1000000000, 1000000000);
+  assert.equal(check().status, 0);
+  const candidate = join(archives, "nemlig-shopping-0.1.9.zip");
+  const original = readFileSync(candidate);
+  assert.notEqual(runPackager(fixture, null, ["--archive"]).status, 0);
+  assert.deepEqual(readFileSync(candidate), original);
+  appendFileSync(skill, "\nChanged guidance.\n");
+  assert.notEqual(check().status, 0);
+  assert.deepEqual(readFileSync(candidate), original);
+});
+
+test("current tracked candidate matches the source and build inputs", () => {
+  const check = spawnSync(process.execPath, [sourcePackager, "--check"], {
+    encoding: "utf8",
+  });
+  assert.equal(check.status, 0, check.stderr);
+  const source = join(sourcePackage, "nemlig-shopping");
+  const { version } = JSON.parse(
+    readFileSync(join(source, "plugin.json"), "utf8"),
+  );
+  const archived = join(
+    appRoot,
+    "chatgpt-plugin-archives",
+    `nemlig-shopping-${version}.zip`,
+  );
+  const members = execFileSync("unzip", ["-Z1", archived], { encoding: "utf8" })
+    .trimEnd()
+    .split("\n");
+  const expected = new Map([
+    [
+      "nemlig-shopping/cloudflare/wrangler.jsonc",
+      join(appRoot, "wrangler.jsonc"),
+    ],
+  ]);
+  for (const entry of readdirSync(source, {
+    recursive: true,
+    withFileTypes: true,
+  }).filter((entry) => entry.isFile())) {
+    const file = join(entry.parentPath, entry.name);
+    expected.set(relative(sourcePackage, file), file);
+  }
+  assert.deepEqual(members.sort(), [...expected.keys()].sort());
+  for (const [member, file] of expected) {
+    assert.deepEqual(
+      execFileSync("unzip", ["-p", archived, member]),
+      readFileSync(file),
+      member,
+    );
+  }
+});
+
+test("detects altered, missing and additional archive entries", (t) => {
+  const fixture = createFixture();
+  t.after(fixture.cleanup);
+  const result = runPackager(fixture, null, ["--archive"]);
+  assert.equal(result.status, 0, result.stderr);
+  const candidate = join(
+    fixture.fixtureAppRoot,
+    "chatgpt-plugin-archives/nemlig-shopping-0.1.9.zip",
+  );
+  const good = readFileSync(candidate);
+  writeFileSync(join(fixture.tempRoot, "extra"), "unexpected");
+  for (const args of [
+    ["-d", candidate, "nemlig-shopping/README.md"],
+    [candidate, "extra"],
+  ]) {
+    execFileSync("zip", ["-q", ...args], { cwd: fixture.tempRoot });
+    assert.notEqual(runPackager(fixture, null, ["--check"]).status, 0);
+    writeFileSync(candidate, good);
+  }
+  writeFileSync(candidate, "damaged");
+  assert.notEqual(runPackager(fixture, null, ["--check"]).status, 0);
+});
+
+test("refuses a desktop endpoint different from the portable MCP binding", (t) => {
+  const fixture = createFixture();
+  t.after(fixture.cleanup);
+  const path = join(
+    fixture.fixtureAppRoot,
+    "chatgpt-plugin-source/nemlig-shopping/.mcp.json",
+  );
+  const desktop = JSON.parse(readFileSync(path, "utf8"));
+  desktop.mcpServers.nemlig.url = "https://example.invalid/";
+  writeFileSync(path, JSON.stringify(desktop));
+  assert.notEqual(
+    runPackager(fixture, join(fixture.tempRoot, "plugin.zip")).status,
+    0,
+  );
 });
