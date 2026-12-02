@@ -1,0 +1,3 @@
+- [x] Add independently bounded public metadata reads and verify partial results.
+- [x] Expose the report via CLI and MCP and validate inventory and read-only behavior.
+- [x] Expose local photo and build diagnostics in the card and exercise copying and fallback in a browser.

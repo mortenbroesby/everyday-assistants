@@ -18,6 +18,7 @@ import {
   saveCredentials,
   type Credentials,
 } from "./config.js";
+import { readServedDiagnostics } from "./diagnostics.js";
 import { promptCredentials } from "./credential-prompt.js";
 import { ensureLoggedIn, getClient, NEMLIG_VERSION } from "./runtime.js";
 
@@ -143,6 +144,22 @@ export function createProgram(
       "Search Nemlig products and manage an explicitly approved basket.",
     )
     .version(NEMLIG_VERSION);
+
+  program
+    .command("diagnostics")
+    .description(
+      "Show the backend revision and viewer build currently served in production.",
+    )
+    .action(async () => {
+      const { backendRevision, viewerBuild } = await readServedDiagnostics();
+      dependencies.out(
+        [
+          "Currently served in production",
+          `Backend revision: ${backendRevision ?? "unavailable"}`,
+          `Viewer build: ${viewerBuild ?? "unavailable"}`,
+        ].join("\n"),
+      );
+    });
 
   program
     .command("login")

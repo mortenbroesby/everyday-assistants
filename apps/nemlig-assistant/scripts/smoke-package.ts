@@ -196,6 +196,7 @@ try {
       "check_nemlig_connection",
       "confirm_basket_deletion",
       "find_groceries",
+      "get_nemlig_diagnostics",
       "get_profile",
       "review_basket_deletion",
       "show_my_basket",

@@ -93,6 +93,23 @@ test("only controller-returned credential headers cross the internal boundary", 
   );
 });
 
+test("card diagnostics can read only public revision data without waking the backend", async () => {
+  const unexpected = () => {
+    throw new Error("unexpected backend or identity access");
+  };
+  const revision = "a".repeat(40);
+  const response = await handleGatewayRequest(
+    new Request("https://mcp.example.test/revision"),
+    { ...env, NEMLIG_MCP_REVISION: revision },
+    { authenticate: unexpected, admit: unexpected, forward: unexpected },
+  );
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), "*");
+  assert.equal(response.headers.get("access-control-allow-credentials"), null);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await response.json(), { revision });
+});
+
 test("disabled Cloudflare MCP rejects before configuration, authentication, and backend access", async () => {
   let calls = 0;
   const dependencies: GatewayDependencies = {

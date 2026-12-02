@@ -1162,6 +1162,14 @@ test("synthetic shopper reopens the edited draft across stateless MCP requests",
         },
       }),
     );
+    const diagnostics = await client.callTool({
+      name: "get_nemlig_diagnostics",
+      arguments: {},
+    });
+    assert.deepEqual(diagnostics.structuredContent, {
+      backendRevision: null,
+      viewerBuild: null,
+    });
     await runShoppingJourney(client, VIEWER_ASSET_ORIGIN);
     const validation = await fetch(
       new URL("/__credential-validation", endpoint),

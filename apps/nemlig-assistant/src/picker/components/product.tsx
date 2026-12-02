@@ -240,17 +240,21 @@ function ProductVisualImage({
   fillImageToRow: boolean;
   layout: SummaryLayout;
 }) {
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedImage, setFailedImage] = useState<string>();
+  const imageFailed = Boolean(image && failedImage === image);
   return (
     <ProductVisual $fillImageToRow={fillImageToRow} $layout={layout}>
-      {image && !imageFailed ? (
+      {image && (
         <ProductImage
           src={image}
           draggable={false}
           alt={alt}
-          onError={() => setImageFailed(true)}
+          style={imageFailed ? { display: "none" } : undefined}
+          data-viewer-photo=""
+          onError={() => setFailedImage(image)}
         />
-      ) : (
+      )}
+      {(!image || imageFailed) && (
         <ImageFallback
           data-viewer-component="image-fallback"
           aria-hidden="true"
@@ -296,11 +300,13 @@ function CompleteProductSummary({
   layout: SummaryLayout;
 }) {
   const product = view.product;
+  const image = thumbnailSrc ?? safeNemligImageUrl(product.image_url);
 
   return (
     <SummaryContent $fillImageToRow={fillImageToRow} $layout={layout}>
       <ProductVisualImage
-        image={thumbnailSrc ?? safeNemligImageUrl(product.image_url)}
+        key={image}
+        image={image}
         alt={product.name ?? "Product"}
         fillImageToRow={fillImageToRow}
         layout={layout}

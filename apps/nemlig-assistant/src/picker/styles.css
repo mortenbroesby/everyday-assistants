@@ -536,3 +536,13 @@ h2 {
     --warm: #3d311a;
   }
 }
+
+.viewer-diagnostics {
+  margin: 12px auto;
+  max-width: 46rem;
+}
+.viewer-diagnostics textarea {
+  box-sizing: border-box;
+  width: 100%;
+  overflow-wrap: anywhere;
+}

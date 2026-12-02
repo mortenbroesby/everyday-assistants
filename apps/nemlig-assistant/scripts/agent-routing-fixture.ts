@@ -112,7 +112,11 @@ const server = createMcpServer(
   provider,
   forbidden,
   {},
-  { principalKey: "synthetic-routing-fixture", policyRevision: "probe-v1" },
+  {
+    kind: "synthetic",
+    principalKey: "synthetic-routing-fixture",
+    policyRevision: "probe-v1",
+  },
   reviews,
 );
 const handler = createMcpHandler(() => server, { legacy: "stateless" });

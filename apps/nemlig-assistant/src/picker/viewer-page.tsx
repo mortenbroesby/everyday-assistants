@@ -1,3 +1,4 @@
+import { useViewerDiagnostics } from "./viewer-diagnostics.js";
 import {
   useEffect,
   useLayoutEffect,
@@ -618,6 +619,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
   const [replacementPendingId, setReplacementPendingId] = useState<
     number | undefined
   >();
+  const diagnostics = useViewerDiagnostics();
   const [basketMenuOpen, setBasketMenuOpen] = useState(false);
   const alternativeOpener = useRef<HTMLElement | null>(null);
   const alternativeProductId = useRef<number | undefined>(undefined);
@@ -789,6 +791,17 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
               ? "Temporary basket draft"
               : "Shopping list"}
           </p>
+          <Button
+            color="secondary"
+            role="menuitem"
+            disabled={diagnostics.busy}
+            onClick={() => {
+              setBasketMenuOpen(false);
+              void diagnostics.copy();
+            }}
+          >
+            {diagnostics.label}
+          </Button>
           {review.basketMode !== "direct-basket" && (
             <Button
               color="secondary"
@@ -1668,6 +1681,16 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
+      {(!review || editsBlocked || outcomeOnly) && (
+        <Button
+          color="secondary"
+          disabled={diagnostics.busy}
+          onClick={() => void diagnostics.copy()}
+        >
+          {diagnostics.label}
+        </Button>
+      )}
+      {diagnostics.panel}
     </ViewerShell>
   );
 }
