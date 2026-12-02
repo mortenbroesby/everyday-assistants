@@ -649,7 +649,17 @@ try {
   row = await openRowActions(activeFrame, 5);
   await row.getByRole("button", { name: "Remove product" }).click();
   await page.waitForFunction(() => window.getReview().items.length === 4);
-  row = await openRowActions(activeFrame, 4);
+  await page.setViewportSize({ width: 320, height: 860 });
+  row = activeFrame.locator('.product-action-row[data-product-id="4"]');
+  const edit = row.getByRole("button", { name: /^Edit / });
+  const callsBeforeEdit = await page.evaluate(() => window.calls.length);
+  assert.equal(await edit.innerText(), "Edit");
+  await edit.click();
+  const alternatives = row.getByRole("button", { name: "Find alternatives" });
+  await alternatives.press("Escape");
+  await edit.and(row.locator(":focus")).waitFor();
+  assert.equal(await page.evaluate(() => window.calls.length), callsBeforeEdit);
+  await edit.click();
   await row.getByRole("button", { name: "Find alternatives" }).click();
   await activeFrame
     .getByRole("heading", { name: "Find an alternative", level: 1 })
@@ -659,10 +669,14 @@ try {
   await search.fill("oats");
   await search.press("Enter");
   const replacement = activeFrame.getByRole("button", {
-    name: "Use Synthetic alternative as the alternative",
+    name: "Replace with Synthetic alternative",
   });
   await replacement.waitFor();
+  assert.equal(await replacement.innerText(), "Replace");
+  const bounds = await replacement.boundingBox();
+  assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 320);
   await replacement.click();
+  await page.setViewportSize({ width: 375, height: 860 });
   await activeFrame
     .getByRole("heading", { name: "Synthetic saved list", exact: true })
     .waitFor();
