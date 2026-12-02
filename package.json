@@ -52,7 +52,7 @@
     "nemlig:smoke:agent": "pnpm --filter nemlig-assistant journey:segments"
   },
   "devDependencies": {
-    "@fission-ai/openspec": "1.11.0",
+    "@fission-ai/openspec": "2.2.0",
     "fallow": "3.49.0",
     "husky": "9.1.7",
     "prettier": "^3.9.10",
