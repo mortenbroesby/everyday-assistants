@@ -2,17 +2,24 @@
 
 ### Requirement: Hosted MCP uses stateless protocol serving
 The canonical hosted MCP endpoint SHALL serve the modern `2026-07-28` protocol
-through one stateless handler and tool implementation. Modern discovery and tool
-calls SHALL NOT require an initialize request or `Mcp-Session-Id`. Every request
-SHALL retain gateway authentication, principal-policy authorization,
-request-size, deadline, and manual kill-switch checks. Provider-backed requests
-SHALL require independently bound current credentials before Container wake or
-provider access. Validated local-only Local basket list, show, select, delete,
-and heartbeat actions MAY reach the persistence boundary without Nemlig
-credentials, while retaining gateway authentication, principal-policy,
-request-size and deadline checks, and no provider access. Local basket state SHALL be isolated by authenticated principal
-and stored through a narrow authenticated Worker persistence boundary; it SHALL
-not expose Durable Object access to unauthenticated callers or the Container.
+through one stateless handler and tool implementation.
+
+#### Scenario: Stateless request handling
+
+- **GIVEN** the hosted MCP endpoint receives a request
+- **THEN** Modern discovery and tool calls SHALL NOT require an initialize request or
+  `Mcp-Session-Id`.
+- **AND** Every request SHALL retain gateway authentication, principal-policy
+  authorization, request-size, deadline, and manual kill-switch checks.
+- **AND** Provider-backed requests SHALL require independently bound current credentials
+  before Container wake or provider access.
+- **AND** Validated local-only Local basket list, show, select, delete, and heartbeat
+  actions MAY reach the persistence boundary without Nemlig credentials, while retaining
+  gateway authentication, principal-policy, request-size and deadline checks, and no
+  provider access.
+- **AND** Local basket state SHALL be isolated by authenticated principal and stored
+  through a narrow authenticated Worker persistence boundary; it SHALL not expose
+  Durable Object access to unauthenticated callers or the Container.
 
 #### Scenario: Modern discovery and tool call
 - **WHEN** an authorized modern client sends discovery and then a supported tool

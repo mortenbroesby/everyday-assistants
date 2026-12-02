@@ -66,6 +66,5 @@ retried.
 
 #### Scenario: Provider evidence limits
 
-The first-party website bundle establishes request paths and request shapes
-only. The implementation and documentation SHALL NOT claim live acceptance,
-atomicity, response shape, or provider limits without further evidence.
+- **GIVEN** the first-party website bundle establishes request paths and request shapes only
+- **THEN** the implementation and documentation SHALL NOT claim live acceptance, atomicity, response shape, or provider limits without further evidence.

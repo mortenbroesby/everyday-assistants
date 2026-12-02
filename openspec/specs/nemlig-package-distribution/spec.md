@@ -5,7 +5,14 @@ Defines how the repository builds, versions, verifies, packs, and locally instal
 ## Requirements
 
 ### Requirement: Private installable Nemlig Assistant package
-The system SHALL produce a private ESM npm-format package named `nemlig-assistant` whose declared files contain the Nemlig runtime and documentation, whose maintained version follows plain `major.minor.patch` SemVer, and whose `nemlig`, `nemlig-assistant`, `nemlig-mcp`, and `nemlig-mcp-http` commands preserve the specified non-recipe CLI, stdio MCP, and HTTP MCP surfaces. The package SHALL retain its version/codename runtime identity, SHALL be installable from its generated tarball, and SHALL NOT be publishable until a separate explicitly approved change removes the private guard.
+The system SHALL produce a private ESM npm-format package named `nemlig-assistant` whose declared files contain the Nemlig runtime and documentation, whose maintained version follows plain `major.minor.patch` SemVer, and whose `nemlig`, `nemlig-assistant`, `nemlig-mcp`, and `nemlig-mcp-http` commands preserve the specified non-recipe CLI, stdio MCP, and HTTP MCP surfaces.
+
+#### Scenario: Installable package contents
+
+- **GIVEN** the private assistant package is built, installed, or run
+- **THEN** The package SHALL retain its version/codename runtime identity, SHALL be
+  installable from its generated tarball, and SHALL NOT be publishable until a separate
+  explicitly approved change removes the private guard.
 
 #### Scenario: Inspect packed package
 - **WHEN** the package is packed without credentials or Nemlig network access
@@ -35,14 +42,20 @@ Release-bearing Nemlig candidates SHALL maintain a forward plain SemVer version
 according to conventional commit intent, one new valid codename appended to the
 immutable version/codename ledger, and one bounded, non-empty, version-addressed
 reviewed release note identifying the same pair with an opening plain-language
-summary. Retained explicit version and release-note checks SHALL evaluate exact
-committed base/head revisions and fail closed on invalid references or metadata.
-Historical alpha versions MAY be read as comparison baselines; new candidates
-SHALL NOT use an alpha suffix or independent increment counter. Non-release
-changes SHALL preserve the version, codename, and ledger and SHALL require no new
-release note. Routine CI and deployment eligibility SHALL remain based on trusted
-exact-SHA verification and delivery safety evidence, without requiring these
-explicit metadata checks, a new version, or publication as deployment gates.
+summary.
+
+#### Scenario: Package identity checks
+
+- **GIVEN** a change is assessed against package release policy
+- **THEN** Retained explicit version and release-note checks SHALL evaluate exact
+  committed base/head revisions and fail closed on invalid references or metadata.
+- **AND** Historical alpha versions MAY be read as comparison baselines; new candidates
+  SHALL NOT use an alpha suffix or independent increment counter.
+- **AND** Non-release changes SHALL preserve the version, codename, and ledger and SHALL
+  require no new release note.
+- **AND** Routine CI and deployment eligibility SHALL remain based on trusted exact-SHA
+  verification and delivery safety evidence, without requiring these explicit metadata
+  checks, a new version, or publication as deployment gates.
 
 #### Scenario: Runtime feature changes
 
@@ -80,7 +93,15 @@ explicit metadata checks, a new version, or publication as deployment gates.
 - **THEN** delivery preserves the candidate's package identity without allocating a new version/codename or requiring a GitHub release, npm publication, or explicit version/release-note gate
 
 ### Requirement: Safe release planning and apply
-The system SHALL retain a read-only release plan and an explicit apply operation that derive the release decision from Git history and package-scoped changed files, and SHALL reject malformed, stale, conflicting, or unverifiable candidates before changing package identity. Planning SHALL report the target version/codename, ledger, and tag; apply SHALL update the manifest and codename ledger without creating a tag or publishing a release. These explicit tools SHALL remain separate from routine production deployment.
+The system SHALL retain a read-only release plan and an explicit apply operation that derive the release decision from Git history and package-scoped changed files, and SHALL reject malformed, stale, conflicting, or unverifiable candidates before changing package identity.
+
+#### Scenario: Planning and application boundaries
+
+- **GIVEN** a maintainer plans or applies a release
+- **THEN** Planning SHALL report the target version/codename, ledger, and tag; apply
+  SHALL update the manifest and codename ledger without creating a tag or publishing a
+  release.
+- **AND** These explicit tools SHALL remain separate from routine production deployment.
 
 #### Scenario: Plan a release
 - **WHEN** a maintainer runs release planning
@@ -100,13 +121,19 @@ The system SHALL retain a read-only release plan and an explicit apply operation
 
 ### Requirement: External package publication remains disabled
 The system SHALL keep the Nemlig package marked private and SHALL NOT publish it
-to npm. Routine deployment SHALL NOT create a GitHub application-release tag or
-prerelease. Retained manual GitHub publication tooling MAY create one tag and
-prerelease only as a separately authorized operation for the exact successfully
-deployed commit with matching journal, version/codename, and reviewed note.
-Package claiming, npm trusted-publisher configuration, npm provenance, package
-visibility changes, and npm publication SHALL require a separate explicitly
-approved change.
+to npm.
+
+#### Scenario: Release publication boundaries
+
+- **GIVEN** a release or publication workflow is considered
+- **THEN** Routine deployment SHALL NOT create a GitHub application-release tag or
+  prerelease.
+- **AND** Retained manual GitHub publication tooling MAY create one tag and prerelease
+  only as a separately authorized operation for the exact successfully deployed commit
+  with matching journal, version/codename, and reviewed note.
+- **AND** Package claiming, npm trusted-publisher configuration, npm provenance, package
+  visibility changes, and npm publication SHALL require a separate explicitly approved
+  change.
 
 #### Scenario: Verified application release
 
@@ -120,7 +147,14 @@ approved change.
 
 ### Requirement: Deterministic production-readiness gate
 
-The repository SHALL provide one CI-enforced production-readiness gate that validates strict OpenSpec contracts, public-tree privacy, root quality checks, a representative individual-discovery and proposed-basket conversational smoke scenario, installed private package interfaces, and the Cloudflare production deployment artifact. The gate MUST run without Nemlig credentials, provider secrets, live Nemlig access, provider mutation, or basket mutation and MUST fail when any constituent check fails.
+The repository SHALL provide one CI-enforced production-readiness gate that validates strict OpenSpec contracts, public-tree privacy, root quality checks, a representative individual-discovery and proposed-basket conversational smoke scenario, installed private package interfaces, and the Cloudflare production deployment artifact.
+
+#### Scenario: Reproducible readiness verification
+
+- **GIVEN** the production-readiness gate is invoked
+- **THEN** The gate MUST run without Nemlig credentials, provider secrets, live Nemlig
+  access, provider mutation, or basket mutation and MUST fail when any constituent check
+  fails.
 
 #### Scenario: Pull request is production-ready
 
@@ -138,7 +172,20 @@ The repository SHALL provide one CI-enforced production-readiness gate that vali
 - **THEN** the gate performs no Cloudflare, Auth0, DNS, GitHub, npm, or Nemlig mutation and grants no authority for deployment, publication, or basket changes
 
 ### Requirement: Packaged product viewer artifact
-The private package SHALL contain the deterministic self-contained shared product viewer required by the MCP resource, embedded in its bundled MCP entry point and rendered without repository source files. Its HTML SHALL contain embedded executable code and styling with no unresolved browser import or external executable dependency, and the package SHALL exclude synthetic fixtures and test files. The viewer SHALL keep plain product and actual-basket payloads read-only and support the authenticated conversation's temporary server-owned Draft list through interchangeable supported cards, with protected submission after exact explicit approval through the host tool bridge. It SHALL NOT fetch Nemlig directly or authorize writes merely by rendering and SHALL preserve complete text fallback.
+The private package SHALL contain the deterministic self-contained shared product viewer required by the MCP resource, embedded in its bundled MCP entry point and rendered without repository source files.
+
+#### Scenario: Viewer artifact contents
+
+- **GIVEN** the product viewer is built or served
+- **THEN** Its HTML SHALL contain embedded executable code and styling with no
+  unresolved browser import or external executable dependency, and the package SHALL
+  exclude synthetic fixtures and test files.
+- **AND** The viewer SHALL keep plain product and actual-basket payloads read-only and
+  support the authenticated conversation's temporary server-owned Draft list through
+  interchangeable supported cards, with protected submission after exact explicit
+  approval through the host tool bridge.
+- **AND** It SHALL NOT fetch Nemlig directly or authorize writes merely by rendering and
+  SHALL preserve complete text fallback.
 
 #### Scenario: Inspect packed product viewer
 - **WHEN** the package is packed without credentials or Nemlig network access

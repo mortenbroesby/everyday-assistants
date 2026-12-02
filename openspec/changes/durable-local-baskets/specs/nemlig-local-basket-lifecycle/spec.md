@@ -7,19 +7,25 @@ ChatGPT transcript and MCP-container lifetime, while retaining strict real-baske
 
 ### Requirement: Durable owner Local basket inventory
 The system SHALL maintain Local baskets for one authenticated owner independently
-of ChatGPT conversation identity. Each Local basket SHALL have an opaque stable
-identifier, creation time, last-activity time, expiry time, and current normalized
-product snapshot, including all known presentation fields or an explicit unavailable
-state tied to the exact product identifier. Missing facts SHALL remain unknown;
-restoration SHALL NOT fabricate a complete or available product. An owner SHALL be able to create a
-Local basket, list its unexpired Local baskets, select one as current, and
-explicitly delete one. One Local basket SHALL contain no more than 500 product
-lines. The owner SHALL retain no more than 50 Local baskets; creating another
-SHALL silently evict the least-recently-used basket.
+of ChatGPT conversation identity.
 
-The inventory SHALL display a short non-secret prefix of the stable identifier,
-last-active date, and unique-product count. It SHALL NOT require a user-editable
-or generated human-readable basket name.
+#### Scenario: Owner inventory lifecycle
+
+- **GIVEN** a Local basket is created, accessed, or expired
+- **THEN** Each Local basket SHALL have an opaque stable identifier, creation time,
+  last-activity time, expiry time, and current normalized product snapshot, including
+  all known presentation fields or an explicit unavailable state tied to the exact
+  product identifier.
+- **AND** Missing facts SHALL remain unknown; restoration SHALL NOT fabricate a complete
+  or available product.
+- **AND** An owner SHALL be able to create a Local basket, list its unexpired Local
+  baskets, select one as current, and explicitly delete one.
+- **AND** One Local basket SHALL contain no more than 500 product lines.
+- **AND** The owner SHALL retain no more than 50 Local baskets; creating another SHALL
+  silently evict the least-recently-used basket.
+- **AND** The inventory SHALL display a short non-secret prefix of the stable
+  identifier, last-active date, and unique-product count.
+- **AND** It SHALL NOT require a user-editable or generated human-readable basket name.
 
 #### Scenario: Owner resumes from another chat
 - **WHEN** the owner selects an unexpired Local basket from a supported new or old chat

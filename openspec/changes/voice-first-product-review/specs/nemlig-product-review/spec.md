@@ -44,15 +44,22 @@ temporary list navigation within the current draft when its target still exists.
 
 ### Requirement: Explicit protected submission
 The system SHALL submit only the local resolved lines through an exact provider
-review and valid user authorization. A clear conversational instruction to add
-the current Ready selection SHALL itself authorize only that unchanged exact
-prepared payload; the viewer's Send action SHALL retain its on-screen exact
-confirmation. Ready acceptance alone SHALL NOT authorize a provider write.
-Editing a Ready product ID or quantity SHALL invalidate its pending submission;
-To decide-only changes MAY preserve it when the Ready IDs and quantities remain
-identical. Unresolved lines SHALL never be submitted implicitly. All existing
-freshness, single-use, principal, mutation-lock and readback safeguards SHALL
-remain effective. Unrelated real basket lines SHALL remain unchanged.
+review and valid user authorization.
+
+#### Scenario: Scope of authorization
+
+- **GIVEN** a shopper asks about or authorizes submission
+- **THEN** A clear conversational instruction to add the current Ready selection SHALL
+  itself authorize only that unchanged exact prepared payload; the viewer's Send action
+  SHALL retain its on-screen exact confirmation.
+- **AND** Ready acceptance alone SHALL NOT authorize a provider write.
+- **AND** Editing a Ready product ID or quantity SHALL invalidate its pending
+  submission; To decide-only changes MAY preserve it when the Ready IDs and quantities
+  remain identical.
+- **AND** Unresolved lines SHALL never be submitted implicitly.
+- **AND** All existing freshness, single-use, principal, mutation-lock and readback
+  safeguards SHALL remain effective.
+- **AND** Unrelated real basket lines SHALL remain unchanged.
 
 #### Scenario: Local selection is complete
 - **WHEN** the user requests submission of Ready products
@@ -79,12 +86,18 @@ remain effective. Unrelated real basket lines SHALL remain unchanged.
 
 ### Requirement: Active conversation selection
 The system SHALL retain one active temporary draft per authenticated conversation
-without a fixed time expiry. New conversations SHALL NOT access another
-conversation's draft. Hosted requests without conversation context SHALL fail
-closed. Repeated starts SHALL preserve the active draft; explicit additions SHALL
-append unresolved products without resetting resolved products. Finish shopping
-SHALL discard only the local draft. Reconsidering an accepted product SHALL move
-it back to In Review and invalidate pending submission approval.
+without a fixed time expiry.
+
+#### Scenario: Conversation and revision boundaries
+
+- **GIVEN** a client accesses or changes a selection
+- **THEN** New conversations SHALL NOT access another conversation's draft.
+- **AND** Hosted requests without conversation context SHALL fail closed.
+- **AND** Repeated starts SHALL preserve the active draft; explicit additions SHALL
+  append unresolved products without resetting resolved products.
+- **AND** Finish shopping SHALL discard only the local draft.
+- **AND** Reconsidering an accepted product SHALL move it back to In Review and
+  invalidate pending submission approval.
 
 #### Scenario: Continue a long shopping conversation
 - **WHEN** the user returns to the active draft more than an hour after starting
@@ -106,13 +119,19 @@ it back to In Review and invalidate pending submission approval.
 
 ### Requirement: Persistent local review interaction
 An explicitly activated review frame SHALL remain active across confirmed
-same-review edits while it stays mounted. Its To decide, Ready, and currently
-available alternatives destinations SHALL be browser-presentational state and
-switch synchronously without an MCP call or a quantity flush. Initial,
-remounted and retired cards SHALL remain inactive until their explicit
-current-conversation activation. A foreign-review snapshot SHALL NOT activate
-an inactive frame or displace a different draft already confirmed in an active
-frame. Older host snapshots SHALL NOT replace a newer confirmed review revision.
+same-review edits while it stays mounted.
+
+#### Scenario: Viewer navigation and revision recovery
+
+- **GIVEN** a shopper opens or interacts with the local review
+- **THEN** Its To decide, Ready, and currently available alternatives destinations SHALL
+  be browser-presentational state and switch synchronously without an MCP call or a
+  quantity flush.
+- **AND** Initial, remounted and retired cards SHALL remain inactive until their
+  explicit current-conversation activation.
+- **AND** A foreign-review snapshot SHALL NOT activate an inactive frame or displace a
+  different draft already confirmed in an active frame.
+- **AND** Older host snapshots SHALL NOT replace a newer confirmed review revision.
 
 #### Scenario: Local change returns a host result
 - **WHEN** an activated frame accepts products, changes quantities, or resolves
@@ -195,14 +214,19 @@ independently submittable while other products remain In Review.
 ### Requirement: Clear, staged review presentation
 The viewer SHALL present the server-authoritative temporary Draft list with one
 destination-appropriate primary action and compact, accessible product rows.
-To decide acceptance SHALL remain batch-only; its quantity, local removal and
-alternative controls SHALL appear only after the product row is expanded. Ready
-rows SHALL keep quantity controls directly visible and expose their existing
-local return-to-To-decide and remove operations through an explicit per-row
-expansion; Ready SHALL not offer alternatives. Opening a product, factual
-disclosure, or presentational selection control SHALL make no tool or provider
-call. The viewer SHALL not duplicate a destination count in a redundant summary
-banner.
+
+#### Scenario: Staged draft editing
+
+- **GIVEN** a shopper reviews products or edits the selection
+- **THEN** To decide acceptance SHALL remain batch-only; its quantity, local removal and
+  alternative controls SHALL appear only after the product row is expanded.
+- **AND** Ready rows SHALL keep quantity controls directly visible and expose their
+  existing local return-to-To-decide and remove operations through an explicit per-row
+  expansion; Ready SHALL not offer alternatives.
+- **AND** Opening a product, factual disclosure, or presentational selection control
+  SHALL make no tool or provider call.
+- **AND** The viewer SHALL not duplicate a destination count in a redundant summary
+  banner.
 
 #### Scenario: A household member inspects a Ready row
 - **WHEN** the user views a Ready product
@@ -232,12 +256,17 @@ banner.
 ### Requirement: Shared presentational review pages
 Every visible Draft-list page state SHALL render through one shared,
 effect-free presentational composition supplied with snapshot-derived data and
-intent callbacks. The production MCP adapter SHALL remain responsible for host
-connection, validation, revision authority and tool calls. Local visual review
-SHALL render that same composition with deterministic fixture data and no host,
-provider or basket access. The embedded viewer SHALL not duplicate the host's
-app identity with its own icon-and-name header; it SHALL retain an accessible
-page title or landmark.
+intent callbacks.
+
+#### Scenario: Presentation and host responsibilities
+
+- **GIVEN** a shared review page is rendered or connected to its host
+- **THEN** The production MCP adapter SHALL remain responsible for host connection,
+  validation, revision authority and tool calls.
+- **AND** Local visual review SHALL render that same composition with deterministic
+  fixture data and no host, provider or basket access.
+- **AND** The embedded viewer SHALL not duplicate the host's app identity with its own
+  icon-and-name header; it SHALL retain an accessible page title or landmark.
 
 #### Scenario: A fixture mirrors a visible viewer state
 - **WHEN** a reviewer opens a full-page Storybook fixture for a supported
@@ -264,13 +293,18 @@ page title or landmark.
 ### Requirement: Complete and refinable contextual alternatives
 For an In Review product, an alternatives search without a user-requested
 count SHALL expose every distinct candidate returned by the provider response
-that is not already in the local selection. It SHALL preserve provider order,
-identify unavailable or incomplete product facts, and SHALL NOT silently cap
-the result at a small application default. The review SHALL retain the exact
-target while offering a further search when returned candidates are empty or
-irrelevant. A refinement SHALL replace the current candidate set; only a
-candidate in that current authoritative set can be chosen. The review SHALL
-NOT claim that one provider response exhausts the catalogue.
+that is not already in the local selection.
+
+#### Scenario: Alternative results and refinement
+
+- **GIVEN** the shopper requests or refines possible substitutes
+- **THEN** It SHALL preserve provider order, identify unavailable or incomplete product
+  facts, and SHALL NOT silently cap the result at a small application default.
+- **AND** The review SHALL retain the exact target while offering a further search when
+  returned candidates are empty or irrelevant.
+- **AND** A refinement SHALL replace the current candidate set; only a candidate in that
+  current authoritative set can be chosen.
+- **AND** The review SHALL NOT claim that one provider response exhausts the catalogue.
 
 #### Scenario: More than ten alternatives are returned
 - **WHEN** an uncapped search returns more than ten distinct candidates

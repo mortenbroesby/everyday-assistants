@@ -51,7 +51,21 @@ The search tools SHALL return normalized product candidates and SHALL NOT infer 
 - **THEN** the tool returns an empty structured list
 
 ### Requirement: MCP authentication behavior
-Every provider-backed MCP tool SHALL use an authenticated client for the current caller. Hosted client contexts SHALL remain isolated by authorized principal, policy revision, and credential generation. Provider tools SHALL reuse an authenticated session in the current authorized client context and SHALL load configured credentials and log in only when authentication is required or an operation establishes that the session is expired. Missing credentials when authentication is required SHALL produce a clean remediation error without a provider task or mutation. Read-only tools MAY retry their complete task once after HTTP 401, sharing in-flight reauthentication or reusing a session already refreshed by another read. Basket writes SHALL NOT retry an indeterminate mutation.
+Every provider-backed MCP tool SHALL use an authenticated client for the current caller.
+
+#### Scenario: Principal and credential isolation
+
+- **GIVEN** an MCP client attempts hosted access
+- **THEN** Hosted client contexts SHALL remain isolated by authorized principal, policy
+  revision, and credential generation.
+- **AND** Provider tools SHALL reuse an authenticated session in the current authorized
+  client context and SHALL load configured credentials and log in only when
+  authentication is required or an operation establishes that the session is expired.
+- **AND** Missing credentials when authentication is required SHALL produce a clean
+  remediation error without a provider task or mutation.
+- **AND** Read-only tools MAY retry their complete task once after HTTP 401, sharing
+  in-flight reauthentication or reusing a session already refreshed by another read.
+- **AND** Basket writes SHALL NOT retry an indeterminate mutation.
 
 #### Scenario: Read reuses an authenticated session
 - **WHEN** a read-only provider tool is called with an existing session in its current authorized client context
@@ -137,7 +151,21 @@ The repository SHALL provide a deterministic, credentials-free smoke scenario co
 - **THEN** the submission is not retried and the user is directed to inspect the actual Nemlig basket
 
 ### Requirement: Seven model-visible shopping tools and owner-scoped viewer actions
-The model-visible user tool set SHALL contain exactly `check_nemlig_connection`, `find_groceries`, `get_profile`, `show_my_basket`, `start_product_review`, `update_product_review_conversation`, and `submit_product_review_conversation`. The app-only `update_product_review` and `submit_product_review` actions SHALL target the exact active `draft_id` and `review_context_id`; submission SHALL also include a unique `submission_id` and the exact `reviewed_list`. The app-only `save_basket_as_shopping_list` action SHALL be available only after at least one verified addition. `get_profile`, search, and actual-basket reads SHALL remain read-only. Start/update SHALL change only the temporary draft; only protected submit paths MAY add to the actual basket. Retired tool names SHALL return the standard unknown-tool response without provider mutation.
+The model-visible user tool set SHALL contain exactly `check_nemlig_connection`, `find_groceries`, `get_profile`, `show_my_basket`, `start_product_review`, `update_product_review_conversation`, and `submit_product_review_conversation`.
+
+#### Scenario: Review operations and mutation authority
+
+- **GIVEN** the shopping tool surface handles review or basket operations
+- **THEN** The app-only `update_product_review` and `submit_product_review` actions
+  SHALL target the exact active `draft_id` and `review_context_id`; submission SHALL
+  also include a unique `submission_id` and the exact `reviewed_list`.
+- **AND** The app-only `save_basket_as_shopping_list` action SHALL be available only
+  after at least one verified addition.
+- **AND** `get_profile`, search, and actual-basket reads SHALL remain read-only.
+- **AND** Start/update SHALL change only the temporary draft; only protected submit
+  paths MAY add to the actual basket.
+- **AND** Retired tool names SHALL return the standard unknown-tool response without
+  provider mutation.
 
 #### Scenario: Model-visible tools are listed
 - **WHEN** a compatible client lists tools and honors app visibility metadata

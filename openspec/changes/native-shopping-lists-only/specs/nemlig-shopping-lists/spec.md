@@ -6,13 +6,20 @@ product selections, with explicit selection, verified editing and clear recovery
 ## ADDED Requirements
 
 ### Requirement: Explicit save separates drafts from shopping lists
-Ideation SHALL create only a temporary conversation draft. Accepting, editing or
-viewing its products SHALL NOT automatically create or populate a native list.
-Save as shopping list SHALL explicitly save the current displayed draft product
-rows and exact quantities, including To decide rows but excluding separate
-alternative candidates. Non-product ideas SHALL be resolved before saving rather
-than silently omitted. Saving SHALL NOT authorize an actual-basket transfer.
-Only exact verified readback SHALL promote the view to a native shopping list.
+Ideation SHALL create only a temporary conversation draft.
+
+#### Scenario: Explicit save lifecycle
+
+- **GIVEN** a shopper builds a selection or considers saving it
+- **THEN** Accepting, editing or viewing its products SHALL NOT automatically create or
+  populate a native list.
+- **AND** Save as shopping list SHALL explicitly save the current displayed draft
+  product rows and exact quantities, including To decide rows but excluding separate
+  alternative candidates.
+- **AND** Non-product ideas SHALL be resolved before saving rather than silently
+  omitted.
+- **AND** Saving SHALL NOT authorize an actual-basket transfer.
+- **AND** Only exact verified readback SHALL promote the view to a native shopping list.
 
 #### Scenario: Ideate and abandon
 - **WHEN** a user ideates or edits products but does not save before the temporary
@@ -74,13 +81,20 @@ from conversation text, host state or a list ID.
 
 ### Requirement: Saved-list edits are staged until explicit Update
 Additions, removals, quantity changes, accept/replacement and alternative choices
-for a saved list SHALL change only a bounded transient edit buffer. They SHALL
-NOT write to Nemlig until the user explicitly chooses **Update shopping list**.
-Update SHALL bind the original account and native list ID, compare the provider
-fingerprint with the displayed baseline, apply the exact staged result and report
-success only after authoritative readback. The actual basket SHALL remain
-unchanged. Dirty, saving, partial, uncertain or conflicted edits SHALL block
-basket review and submission. Every edit SHALL invalidate prior approval.
+for a saved list SHALL change only a bounded transient edit buffer.
+
+#### Scenario: Staging and committing list edits
+
+- **GIVEN** the shopper edits or updates a saved list
+- **THEN** They SHALL NOT write to Nemlig until the user explicitly chooses **Update
+  shopping list**.
+- **AND** Update SHALL bind the original account and native list ID, compare the
+  provider fingerprint with the displayed baseline, apply the exact staged result and
+  report success only after authoritative readback.
+- **AND** The actual basket SHALL remain unchanged.
+- **AND** Dirty, saving, partial, uncertain or conflicted edits SHALL block basket
+  review and submission.
+- **AND** Every edit SHALL invalidate prior approval.
 
 #### Scenario: Edit without Update
 - **WHEN** the user changes a saved-list row or selects a replacement but does

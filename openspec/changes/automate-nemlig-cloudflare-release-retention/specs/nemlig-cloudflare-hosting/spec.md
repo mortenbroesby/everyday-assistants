@@ -16,7 +16,17 @@ Routine deploys SHALL apply only validated variables declared by the production 
 
 ### Requirement: Accepted production releases retain a bounded Container image history
 
-After exact deployment acceptance and durable evidence recording, cleanup SHALL retain the ten most recent distinct accepted image digests by default, plus every additional active, rolling, unresolved-recovery, or uncertain image reference. Ten is the default configurable target, not a hard cap. An image without proven accepted-release order SHALL remain protected and be reported; the system SHALL NOT infer that an untracked image is old based on digest, tag, catalog, or deployment-page ordering. Cleanup SHALL never delete foreign-repository images, Container applications, secrets, or Durable Object data.
+After exact deployment acceptance and durable evidence recording, cleanup SHALL retain the ten most recent distinct accepted image digests by default, plus every additional active, rolling, unresolved-recovery, or uncertain image reference.
+
+#### Scenario: Image retention eligibility
+
+- **GIVEN** the retention policy classifies a Container image
+- **THEN** Ten is the default configurable target, not a hard cap.
+- **AND** An image without proven accepted-release order SHALL remain protected and be
+  reported; the system SHALL NOT infer that an untracked image is old based on digest,
+  tag, catalog, or deployment-page ordering.
+- **AND** Cleanup SHALL never delete foreign-repository images, Container applications,
+  secrets, or Durable Object data.
 
 #### Scenario: First accepted release encounters images without ledger history
 
@@ -50,7 +60,20 @@ After exact deployment acceptance and durable evidence recording, cleanup SHALL 
 
 ### Requirement: Container image deletion is bounded, oldest-first, and revalidated
 
-Cleanup SHALL start in the post-acceptance job only after two same-run inventory/reference snapshots match, under the same atomically claimed production exclusion lease as deployment. It SHALL have no count-based per-run deletion cap. Before each sequential delete it SHALL durably record the exact tag/digest intent and revalidate lease ownership, production references, and registry tag/digest mapping. An indeterminate delete or failed readback SHALL stop the operation without blind retry. An operator may explicitly resume only after the prior GitHub run is complete; it must read fresh registry state, resolving an absent tag or keeping a still-present tag uncertain.
+Cleanup SHALL start in the post-acceptance job only after two same-run inventory/reference snapshots match, under the same atomically claimed production exclusion lease as deployment.
+
+#### Scenario: Deletion eligibility and recovery
+
+- **GIVEN** retained Container images are evaluated for deletion
+- **THEN** It SHALL have no count-based per-run deletion cap.
+- **AND** Before each sequential delete it SHALL durably record the exact tag/digest
+  intent and revalidate lease ownership, production references, and registry tag/digest
+  mapping.
+- **AND** An indeterminate delete or failed readback SHALL stop the operation without
+  blind retry.
+- **AND** An operator may explicitly resume only after the prior GitHub run is complete;
+  it must read fresh registry state, resolving an absent tag or keeping a still-present
+  tag uncertain.
 
 #### Scenario: A deletion candidate remains safe
 
@@ -89,16 +112,23 @@ The repository SHALL provide a read-only retention report containing non-secret 
 ### Requirement: Worker version retention is separate and age-bounded
 
 The protected post-acceptance path SHALL treat Worker versions, deployments,
-and Container images as separate resources. It SHALL acquire the shared
-`codex-lock/nemlig-production` lease before Worker inventory or deletion, list
-all Worker versions with complete pagination and cardinality validation, use a
-fixed UTC 48-hour cutoff, protect the currently serving version and recovery
-references derived from the exact deployment journal, and delete eligible
-versions oldest-first only after fresh revalidation and successful absence
-readback. Operator-supplied recovery IDs SHALL require explicit reviewed
-resume evidence. Each operation SHALL persist a bounded durable report before
-and after each provider mutation. An uncertain delete SHALL retain the lease,
-record the pending version, and stop without blind retry.
+and Container images as separate resources.
+
+#### Scenario: Worker history inventory
+
+- **GIVEN** a Worker version retention run is considered
+- **THEN** It SHALL acquire the shared `codex-lock/nemlig-production` lease before
+  Worker inventory or deletion, list all Worker versions with complete pagination and
+  cardinality validation, use a fixed UTC 48-hour cutoff, protect the currently serving
+  version and recovery references derived from the exact deployment journal, and delete
+  eligible versions oldest-first only after fresh revalidation and successful absence
+  readback.
+- **AND** Operator-supplied recovery IDs SHALL require explicit reviewed resume
+  evidence.
+- **AND** Each operation SHALL persist a bounded durable report before and after each
+  provider mutation.
+- **AND** An uncertain delete SHALL retain the lease, record the pending version, and
+  stop without blind retry.
 
 #### Scenario: An old Worker version is safe to remove
 

@@ -37,9 +37,29 @@ Draft actions SHALL use the exact active `draft_id` and `review_context_id`. Ano
 
 ### Requirement: Exact protected basket submission
 
-Only separately authorized Submit SHALL add the exact reviewed draft quantities to the real Nemlig basket. The request SHALL carry the exact draft and review context, a unique submission identity, and the reviewed name, product IDs, and positive quantities. The server SHALL compare that payload with the active draft, apply the fresh-product checks and confirmed-unavailable skip rule in the basket addition contract, record a durable no-replay fence before dispatch, send any remaining approved lines in one additive provider request, and independently validate basket readback while preserving unrelated rows. Search and draft editing SHALL NOT authorize submission.
+Only separately authorized Submit SHALL add the exact reviewed draft quantities to the real Nemlig basket.
 
-Separate user consent comes from a clear conversational instruction to add the exact reviewed products and quantities, explicit approval of that addition, or an explicit click in the viewer. Search, display, selection, and draft editing do not supply consent; a remembered ChatGPT tool approval does not authorize a new addition. The server authenticates the caller and validates the exact draft, account, and payload, but does not receive an independently verifiable consent receipt from the host. A matching draft or caller-supplied submission ID alone is not evidence of user consent.
+#### Scenario: Submission preconditions and outcome
+
+- **GIVEN** a caller requests a protected basket submission
+- **THEN** The request SHALL carry the exact draft and review context, a unique
+  submission identity, and the reviewed name, product IDs, and positive quantities.
+- **AND** The server SHALL compare that payload with the active draft, apply the
+  fresh-product checks and confirmed-unavailable skip rule in the basket addition
+  contract, record a durable no-replay fence before dispatch, send any remaining
+  approved lines in one additive provider request, and independently validate basket
+  readback while preserving unrelated rows.
+- **AND** Search and draft editing SHALL NOT authorize submission.
+- **AND** Separate user consent comes from a clear conversational instruction to add the
+  exact reviewed products and quantities, explicit approval of that addition, or an
+  explicit click in the viewer.
+- **AND** Search, display, selection, and draft editing do not supply consent; a
+  remembered ChatGPT tool approval does not authorize a new addition.
+- **AND** The server authenticates the caller and validates the exact draft, account,
+  and payload, but does not receive an independently verifiable consent receipt from the
+  host.
+- **AND** A matching draft or caller-supplied submission ID alone is not evidence of
+  user consent.
 
 #### Scenario: Authorized unchanged draft
 - **WHEN** the user clearly authorizes addition of the exact current reviewed lines

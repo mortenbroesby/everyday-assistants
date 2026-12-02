@@ -11,12 +11,16 @@ tiers or throttles, and without claiming a hard billing guarantee.
 ### Requirement: Assessment precedes migration
 
 The system SHALL have a repository-backed architecture assessment before any
-Cloudflare application migration begins. The assessment SHALL identify the
-current runtime and Node.js requirements; long-running process state; local
-filesystem persistence; child processes; browser automation; unsupported Node.js
-APIs; WebSockets or SSE; persistent TCP connections; in-memory authentication or
-session state; restart-surviving state; and the comparative suitability of
-Workers, Workers plus Durable Objects, and Containers.
+Cloudflare application migration begins.
+
+#### Scenario: Runtime and migration evidence
+
+- **GIVEN** the team assesses migrating the hosted MCP service
+- **THEN** The assessment SHALL identify the current runtime and Node.js requirements;
+  long-running process state; local filesystem persistence; child processes; browser
+  automation; unsupported Node.js APIs; WebSockets or SSE; persistent TCP connections;
+  in-memory authentication or session state; restart-surviving state; and the
+  comparative suitability of Workers, Workers plus Durable Objects, and Containers.
 
 #### Scenario: Migration path is selected
 
@@ -75,9 +79,14 @@ access, Nemlig access, or another expensive downstream operation.
 The gateway SHALL authenticate the configured private-family Auth0 token,
 authorize the subject against an encrypted owner-controlled principal policy,
 and verify independent encrypted credentials before forwarding a provider-backed request, touching the MCP
-Container, or contacting Nemlig. The default production policy SHALL contain
-only explicitly configured family identities; the system SHALL NOT add public registration or
-enable an invitee without separate owner action and isolation acceptance.
+Container, or contacting Nemlig.
+
+#### Scenario: Gateway admission and denial
+
+- **GIVEN** a request reaches the production gateway
+- **THEN** The default production policy SHALL contain only explicitly configured family
+  identities; the system SHALL NOT add public registration or enable an invitee without
+  separate owner action and isolation acceptance.
 
 #### Scenario: Unauthenticated Internet request arrives
 
@@ -215,24 +224,29 @@ access token, or remove the test item without a separate exact approval.
 
 The repository SHALL provide one production release operation that accepts an
 exact commit in current `main` history and requires successful trusted push-to-main
-CI for that exact revision before any Cloudflare mutation. Routine candidates
-SHALL queue after successful CI, with serialized execution and no cancellation of
-an active release. A queued candidate MAY remain eligible after `main` advances,
-provided it remains an ancestor of refreshed `main`. The owner's approval of the
-pull request before merge SHALL remain the routine human release decision;
-deployment SHALL proceed without another human approval. Semantic-version bumps,
-release labels, release-note files, and GitHub prereleases SHALL NOT determine
-deployment eligibility. Manual workflow dispatch SHALL be limited to explicit
-incident recovery, rollback reconciliation, or retention-resume operations.
+CI for that exact revision before any Cloudflare mutation.
 
-GitHub prerelease publication SHALL be separate from deployment eligibility and
-SHALL NOT be a required automatic production workflow step. If publication is
-invoked, it SHALL use a reviewed committed note and require the schema-2 deployment
-journal to identify the exact candidate and producing run, record success with
-the enabled state and completion time, include edge and service-fixture
-acceptance, and exclude failure or rollback evidence. For a successful deployment,
-the journal commit, not the historical cutover `acceptedRevision`, is the deployed
-revision.
+#### Scenario: Candidate and rollback policy
+
+- **GIVEN** a candidate is considered for automated release
+- **THEN** Routine candidates SHALL queue after successful CI, with serialized execution
+  and no cancellation of an active release.
+- **AND** A queued candidate MAY remain eligible after `main` advances, provided it
+  remains an ancestor of refreshed `main`.
+- **AND** The owner's approval of the pull request before merge SHALL remain the routine
+  human release decision; deployment SHALL proceed without another human approval.
+- **AND** Semantic-version bumps, release labels, release-note files, and GitHub
+  prereleases SHALL NOT determine deployment eligibility.
+- **AND** Manual workflow dispatch SHALL be limited to explicit incident recovery,
+  rollback reconciliation, or retention-resume operations.
+- **AND** GitHub prerelease publication SHALL be separate from deployment eligibility
+  and SHALL NOT be a required automatic production workflow step.
+- **AND** If publication is invoked, it SHALL use a reviewed committed note and require
+  the schema-2 deployment journal to identify the exact candidate and producing run,
+  record success with the enabled state and completion time, include edge and
+  service-fixture acceptance, and exclude failure or rollback evidence.
+- **AND** For a successful deployment, the journal commit, not the historical cutover
+  `acceptedRevision`, is the deployed revision.
 
 #### Scenario: Exact release is authorized and ready
 
@@ -293,12 +307,18 @@ revision.
 
 The release operation SHALL hold one exclusive repository-wide production lease,
 record and re-check the current Cloudflare deployment before each mutation, and
-build and upload the candidate Container image once. Routine releases SHALL keep
-`MCP_ENABLED=true` while Cloudflare rolls the candidate Container. The initial
-supervised cutover and explicit local owner mode SHALL retain the disabled-first
-verification path and enable the same revision without another Container build
-or rollout. Every mode SHALL retain the existing Worker, one `lite` Container
-maximum, bindings, routes, timeouts, manual kill switches, and secrets.
+build and upload the candidate Container image once.
+
+#### Scenario: Rollout and fallback behavior
+
+- **GIVEN** a production release is evaluated or executed
+- **THEN** Routine releases SHALL keep `MCP_ENABLED=true` while Cloudflare rolls the
+  candidate Container.
+- **AND** The initial supervised cutover and explicit local owner mode SHALL retain the
+  disabled-first verification path and enable the same revision without another
+  Container build or rollout.
+- **AND** Every mode SHALL retain the existing Worker, one `lite` Container maximum,
+  bindings, routes, timeouts, manual kill switches, and secrets.
 
 #### Scenario: Another release holds the lease
 
@@ -343,12 +363,16 @@ maximum, bindings, routes, timeouts, manual kill switches, and secrets.
 ### Requirement: Automated releases are bounded and recoverable
 
 Before mutation, the operation SHALL require every credential needed for its
-read-only acceptance path without printing or persisting credential values. After
-enablement it SHALL run bounded revision, health, OAuth metadata, cheap rejection,
-and authenticated read-only acceptance checks that do not prepare or apply a
-proposal or mutate a basket, favorite, or saved list. Every exit SHALL emit a
-redacted summary of the commit, version IDs, timings, completed checks, rollback
-attempt, and last verified production state.
+read-only acceptance path without printing or persisting credential values.
+
+#### Scenario: Acceptance and recovery behavior
+
+- **GIVEN** a production release is enabled or needs recovery
+- **THEN** After enablement it SHALL run bounded revision, health, OAuth metadata, cheap
+  rejection, and authenticated read-only acceptance checks that do not prepare or apply
+  a proposal or mutate a basket, favorite, or saved list.
+- **AND** Every exit SHALL emit a redacted summary of the commit, version IDs, timings,
+  completed checks, rollback attempt, and last verified production state.
 
 #### Scenario: Required authentication is unavailable
 
@@ -395,14 +419,20 @@ attempt, and last verified production state.
 ### Requirement: Hosted MCP uses stateless protocol serving
 
 The canonical hosted MCP endpoint SHALL serve the modern `2026-07-28` protocol
-through one stateless handler and tool implementation. Modern discovery and tool
-calls SHALL NOT require an initialize request or `Mcp-Session-Id`. Every request
-SHALL retain gateway authentication, principal-policy authorization, request-size,
-deadline, and manual kill-switch checks. Provider-backed requests SHALL require
-independently bound current credentials before Container wake or provider access.
-Application review and proposal state SHALL remain isolated by authenticated
-principal, policy revision, and credential generation across request-scoped MCP
-server instances.
+through one stateless handler and tool implementation.
+
+#### Scenario: Stateless request handling
+
+- **GIVEN** the hosted MCP endpoint receives a request
+- **THEN** Modern discovery and tool calls SHALL NOT require an initialize request or
+  `Mcp-Session-Id`.
+- **AND** Every request SHALL retain gateway authentication, principal-policy
+  authorization, request-size, deadline, and manual kill-switch checks.
+- **AND** Provider-backed requests SHALL require independently bound current credentials
+  before Container wake or provider access.
+- **AND** Application review and proposal state SHALL remain isolated by authenticated
+  principal, policy revision, and credential generation across request-scoped MCP server
+  instances.
 
 #### Scenario: Modern discovery and tool call
 

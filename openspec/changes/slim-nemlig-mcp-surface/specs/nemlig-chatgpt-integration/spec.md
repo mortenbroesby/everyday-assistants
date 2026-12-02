@@ -44,7 +44,19 @@ The direct ChatGPT integration SHALL describe products, Draft list decisions, Ne
 - **THEN** ChatGPT confirms the resulting shopping outcome without narrating proposal lifecycle or protocol mechanics
 
 ### Requirement: Shared product viewer and exact basket review
-The integration SHALL use one shared product presentation for conversational and touch decisions in the temporary Draft list. Ready SHALL be a local selection of accepted products, not the actual Nemlig basket. Both input modes SHALL address exact products in the same Draft list and support acceptance, changes, removal, quantities, and safe navigation. Business state SHALL remain server-authoritative. Actual submission SHALL use the existing exact proposal safety engine only after a clear instruction to add the unchanged Ready items or explicit approval of the exact prepared effect.
+The integration SHALL use one shared product presentation for conversational and touch decisions in the temporary Draft list.
+
+#### Scenario: Interaction with the review draft
+
+- **GIVEN** a shopper interacts with the product review
+- **THEN** Ready SHALL be a local selection of accepted products, not the actual Nemlig
+  basket.
+- **AND** Both input modes SHALL address exact products in the same Draft list and
+  support acceptance, changes, removal, quantities, and safe navigation.
+- **AND** Business state SHALL remain server-authoritative.
+- **AND** Actual submission SHALL use the existing exact proposal safety engine only
+  after a clear instruction to add the unchanged Ready items or explicit approval of the
+  exact prepared effect.
 
 #### Scenario: Product review is operated by voice
 - **WHEN** the user accepts some products, changes another, or requests remaining To decide items conversationally

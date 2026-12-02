@@ -46,7 +46,15 @@ The system SHALL deduplicate selected product identifiers, preserve search order
 
 The system SHALL provide one reusable product presentation for product-bearing search, exact lookup, basket, review, and result contexts, while retaining structured and text results for clients without UI support.
 
-The visual presentation SHALL expose the supplied product image, name, brand, package size, package price, unit price, availability, and relevant labels. It SHALL provide an accessible, keyboard-operable disclosure for supplied description, declaration, and structured details. Missing or unknown facts SHALL remain explicitly unknown rather than being invented or silently omitted when material to the comparison.
+#### Scenario: Displayed facts and controls
+
+- **GIVEN** the shared product presentation is rendered or used
+- **THEN** The visual presentation SHALL expose the supplied product image, name, brand,
+  package size, package price, unit price, availability, and relevant labels.
+- **AND** It SHALL provide an accessible, keyboard-operable disclosure for supplied
+  description, declaration, and structured details.
+- **AND** Missing or unknown facts SHALL remain explicitly unknown rather than being
+  invented or silently omitted when material to the comparison.
 
 #### Scenario: Shared product facts
 

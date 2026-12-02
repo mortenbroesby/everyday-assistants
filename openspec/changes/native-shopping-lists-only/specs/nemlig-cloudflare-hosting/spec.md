@@ -2,14 +2,20 @@
 
 ### Requirement: No local shopping-content persistence
 The hosted assistant SHALL NOT maintain durable local basket line storage,
-inventory, identity mapping, expiry, eviction or heartbeat machinery. Bounded
-process-local unsaved drafts and their inactivity expiry SHALL be allowed.
-Durable draft data SHALL be absent except for the exact payload needed by an
-explicitly initiated Save or Update operation journal, which SHALL be removed
-after verified completion or retained only as uncertain recovery evidence.
-Native lists SHALL remain the saved-content authority. Unrelated hosting and
-authentication Durable Objects SHALL remain intact. Any other durable metadata
-SHALL be limited to preventing duplicate or unauthorized basket transfers.
+inventory, identity mapping, expiry, eviction or heartbeat machinery.
+
+#### Scenario: Shopping content storage boundaries
+
+- **GIVEN** the assistant handles draft or persistent shopping content
+- **THEN** Bounded process-local unsaved drafts and their inactivity expiry SHALL be
+  allowed.
+- **AND** Durable draft data SHALL be absent except for the exact payload needed by an
+  explicitly initiated Save or Update operation journal, which SHALL be removed after
+  verified completion or retained only as uncertain recovery evidence.
+- **AND** Native lists SHALL remain the saved-content authority.
+- **AND** Unrelated hosting and authentication Durable Objects SHALL remain intact.
+- **AND** Any other durable metadata SHALL be limited to preventing duplicate or
+  unauthorized basket transfers.
 
 #### Scenario: App restarts
 - **WHEN** hosted process memory is lost

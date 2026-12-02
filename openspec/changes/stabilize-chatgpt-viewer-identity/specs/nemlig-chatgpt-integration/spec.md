@@ -3,20 +3,26 @@
 ### Requirement: Permanent viewer identity
 
 The integration SHALL advertise `ui://nemlig/shell.html` as its sole supported
-current viewer identity. `_meta.ui.resourceUri` and `openai/outputTemplate`,
-when both present, SHALL identify that same resource. Routine releases SHALL
-retain this identity and serve a small stable shell that loads the current UI
-bundle from the fixed production asset origin's `/ui/nemlig/manifest.json`
-when mounted.
+current viewer identity.
 
-The integration SHALL distinguish server-state freshness from loaded-renderer
-freshness. It SHALL NOT claim that an unchanged URI, successful tool result,
-deployment, or connection acknowledgement proves that ChatGPT loaded current
-HTML, JavaScript, or CSS. It SHALL NOT depend on an undocumented result-level
-binding override or host cache invalidation mechanism. The shell SHALL accept
-only fixed-origin content-addressed JavaScript and CSS assets with matching SRI
-digests; its manifest request SHALL omit credentials, bypass caches, reject
-redirects, and have a bounded timeout.
+#### Scenario: Viewer resource resolution
+
+- **GIVEN** the host resolves a viewer or selects its resource
+- **THEN** `_meta.ui.resourceUri` and `openai/outputTemplate`, when both present, SHALL
+  identify that same resource.
+- **AND** Routine releases SHALL retain this identity and serve a small stable shell
+  that loads the current UI bundle from the fixed production asset origin's
+  `/ui/nemlig/manifest.json` when mounted.
+- **AND** The integration SHALL distinguish server-state freshness from loaded-renderer
+  freshness.
+- **AND** It SHALL NOT claim that an unchanged URI, successful tool result, deployment,
+  or connection acknowledgement proves that ChatGPT loaded current HTML, JavaScript, or
+  CSS.
+- **AND** It SHALL NOT depend on an undocumented result-level binding override or host
+  cache invalidation mechanism.
+- **AND** The shell SHALL accept only fixed-origin content-addressed JavaScript and CSS
+  assets with matching SRI digests; its manifest request SHALL omit credentials, bypass
+  caches, reject redirects, and have a bounded timeout.
 
 #### Scenario: Compatible viewer release
 
@@ -68,11 +74,14 @@ system SHALL support bounded evidence containing only the URI class `current`,
 `retired`, or `other`, the current shell artifact identity when the shell is
 successfully served, and a request-scoped diagnostic correlation.
 
-Evidence SHALL NOT contain raw requested URIs, arbitrary URI components,
-resource or tool payloads, shopping data, principal identifiers, conversation
-identifiers, reusable session identifiers, cookies, credentials, or tokens.
-An absent read event SHALL NOT be described as proof that the host fetched
-current content.
+#### Scenario: Permitted diagnostic fields
+
+- **GIVEN** the service captures evidence for viewer binding
+- **THEN** Evidence SHALL NOT contain raw requested URIs, arbitrary URI components,
+  resource or tool payloads, shopping data, principal identifiers, conversation
+  identifiers, reusable session identifiers, cookies, credentials, or tokens.
+- **AND** An absent read event SHALL NOT be described as proof that the host fetched
+  current content.
 
 #### Scenario: Current resource is served
 
@@ -92,14 +101,18 @@ current content.
 
 The supported migration SHALL be a clean connection installation or
 reconnection initiated by the operator, followed by new conversations.
-Previously published viewer identities SHALL remain permanently retired and
-unsupported. The migration SHALL NOT copy historical cards, temporary draft
-choices, activation, or submission approval into the new conversation.
 
-The assistant and viewer SHALL NOT autonomously disconnect, reconnect,
-replace an installation, alter OAuth configuration, or repeatedly refresh
-metadata. Connection acknowledgement SHALL NOT substitute for descriptor,
-resource, and native rendering evidence.
+#### Scenario: Connection cutover and recovery
+
+- **GIVEN** a connection or viewer is evaluated during migration
+- **THEN** Previously published viewer identities SHALL remain permanently retired and
+  unsupported.
+- **AND** The migration SHALL NOT copy historical cards, temporary draft choices,
+  activation, or submission approval into the new conversation.
+- **AND** The assistant and viewer SHALL NOT autonomously disconnect, reconnect, replace
+  an installation, alter OAuth configuration, or repeatedly refresh metadata.
+- **AND** Connection acknowledgement SHALL NOT substitute for descriptor, resource, and
+  native rendering evidence.
 
 #### Scenario: Operator completes clean cutover
 
@@ -122,15 +135,19 @@ resource, and native rendering evidence.
 
 A UI release SHALL be reported delivered only after the connected ChatGPT app
 advertises the intended review tools and permanent viewer identity and renders
-the expected interactive artifact. Server deployment acceptance SHALL verify
-the stable shell, manifest, content-addressed assets, artifact identities, and
-resource metadata.
+the expected interactive artifact.
 
-Server acceptance, operator connection cutover, and native UI acceptance SHALL
-be recorded separately. Native acceptance SHALL include a new chat immediately
-after the clean installation/reconnection and a second independent fresh chat
-using that connection. Healthy endpoints, local smoke tests, and refresh
-acknowledgements SHALL NOT imply native acceptance.
+#### Scenario: Deployment and native acceptance
+
+- **GIVEN** a viewer release is assessed for delivery
+- **THEN** Server deployment acceptance SHALL verify the stable shell, manifest,
+  content-addressed assets, artifact identities, and resource metadata.
+- **AND** Server acceptance, operator connection cutover, and native UI acceptance SHALL
+  be recorded separately.
+- **AND** Native acceptance SHALL include a new chat immediately after the clean
+  installation/reconnection and a second independent fresh chat using that connection.
+- **AND** Healthy endpoints, local smoke tests, and refresh acknowledgements SHALL NOT
+  imply native acceptance.
 
 #### Scenario: Deployment succeeds but the app catalog is stale
 

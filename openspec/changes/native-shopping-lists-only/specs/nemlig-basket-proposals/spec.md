@@ -1,24 +1,30 @@
 ## ADDED Requirements
 
 ### Requirement: Native source submission and cleanup
-Save as shopping list SHALL NOT grant basket authority. Unsaved drafts SHALL
-require explicit saving before submission preparation. Submission SHALL bind
-the connected account, source list ID, exact approved
-contents, current basket baseline and conversation authority. It SHALL perform
-at most one native transfer, with no per-product fallback. It SHALL reject changed
-source content before dispatch. After verified additions and a durable receipt,
-automatic cleanup SHALL recheck the connected account, source identity, name,
-and exact rows before deleting the corresponding source. If a changed source is
-observed, it SHALL be retained with a warning. The provider has no conditional
-delete, so an edit can race the final check; the owner accepts this residual
-data-loss risk. A transfer snapshot SHALL be used only with demonstrated
-isolation if provider concurrency semantics cannot otherwise protect the
-approved payload. Merely copying contents into another mutable list SHALL NOT
-count as isolation.
-Dirty, saving, partial, uncertain or conflicted saved-list edits SHALL block
-proposal creation and transfer until Update shopping list has exact verified
-readback. Preparation SHALL never implicitly save edits or create a second
-shopping list to stage a transfer.
+Save as shopping list SHALL NOT grant basket authority.
+
+#### Scenario: Native list submission lifecycle
+
+- **GIVEN** a selection is evaluated for submission or cleanup
+- **THEN** Unsaved drafts SHALL require explicit saving before submission preparation.
+- **AND** Submission SHALL bind the connected account, source list ID, exact approved
+  contents, current basket baseline and conversation authority.
+- **AND** It SHALL perform at most one native transfer, with no per-product fallback.
+- **AND** It SHALL reject changed source content before dispatch.
+- **AND** After verified additions and a durable receipt, automatic cleanup SHALL
+  recheck the connected account, source identity, name, and exact rows before deleting
+  the corresponding source.
+- **AND** If a changed source is observed, it SHALL be retained with a warning.
+- **AND** The provider has no conditional delete, so an edit can race the final check;
+  the owner accepts this residual data-loss risk.
+- **AND** A transfer snapshot SHALL be used only with demonstrated isolation if provider
+  concurrency semantics cannot otherwise protect the approved payload.
+- **AND** Merely copying contents into another mutable list SHALL NOT count as
+  isolation.
+- **AND** Dirty, saving, partial, uncertain or conflicted saved-list edits SHALL block
+  proposal creation and transfer until Update shopping list has exact verified readback.
+- **AND** Preparation SHALL never implicitly save edits or create a second shopping list
+  to stage a transfer.
 
 #### Scenario: Source list changes or disappears before transfer
 - **WHEN** preparation no longer matches the current source

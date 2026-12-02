@@ -2,7 +2,16 @@
 
 ### Requirement: CI releases execute only trusted exact source
 
-Routine delivery SHALL accept only a full commit that remains an ancestor of the current default-branch head, the checked-out source, and a successful completed trusted default-branch push verification run for the same repository and workflow identity. Both the preflight and protected deploy job SHALL revalidate the candidate before provider mutation. Untrusted PR workflows and stale source MUST NOT acquire production credentials or mutate production. Routine delivery SHALL not require a manual recovery mode.
+Routine delivery SHALL accept only a full commit that remains an ancestor of the current default-branch head, the checked-out source, and a successful completed trusted default-branch push verification run for the same repository and workflow identity.
+
+#### Scenario: Candidate source and recovery
+
+- **GIVEN** a production promotion is considered
+- **THEN** Both the preflight and protected deploy job SHALL revalidate the candidate
+  before provider mutation.
+- **AND** Untrusted PR workflows and stale source MUST NOT acquire production
+  credentials or mutate production.
+- **AND** Routine delivery SHALL not require a manual recovery mode.
 
 #### Scenario: PR verification shares a source revision
 - **WHEN** a successful PR run exists for a candidate but no successful trusted default-branch push run exists

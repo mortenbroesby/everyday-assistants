@@ -2,7 +2,16 @@
 
 ### Requirement: Bounded plain-text product evidence
 
-Product descriptions and attribute evidence returned to MCP clients SHALL decode HTML entities into readable text, omit markup and script/style content, and preserve useful text boundaries. Descriptions SHALL remain at most 2,000 characters; each of at most 20 attributes SHALL retain key/value ceilings of 100/300 characters. Conversion SHALL be bounded before processing, SHALL omit missing or empty evidence, and SHALL NOT fetch linked resources or change product identity, price, availability, or authorization.
+Product descriptions and attribute evidence returned to MCP clients SHALL decode HTML entities into readable text, omit markup and script/style content, and preserve useful text boundaries.
+
+#### Scenario: Bounded returned fields
+
+- **GIVEN** the provider supplies rich product descriptions or attributes
+- **THEN** Descriptions SHALL remain at most 2,000 characters; each of at most 20
+  attributes SHALL retain key/value ceilings of 100/300 characters.
+- **AND** Conversion SHALL be bounded before processing, SHALL omit missing or empty
+  evidence, and SHALL NOT fetch linked resources or change product identity, price,
+  availability, or authorization.
 
 #### Scenario: HTML contains entities and quoted delimiters
 
