@@ -2,7 +2,16 @@
 
 ### Requirement: Execution and retry work is bounded
 
-The Worker SHALL enforce one explicit total deadline for every hosted MCP request and SHALL enforce shorter explicit deadlines for authentication, Durable Object or Container dispatch, internal storage, and Nemlig upstream work. Every external request SHALL support cancellation and a bounded retry count, with no unbounded loop, recursive retry, replacement job, or process that can indefinitely regenerate work. Read-only retries SHALL fit inside the total request deadline, and mutation attempts SHALL NOT be retried automatically.
+The Worker SHALL enforce one explicit total deadline for every hosted MCP request and SHALL enforce shorter explicit deadlines for authentication, Durable Object or Container dispatch, internal storage, and Nemlig upstream work.
+
+#### Scenario: External work limits
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Every external request SHALL support cancellation and a bounded retry count,
+  with no unbounded loop, recursive retry, replacement job, or process that can
+  indefinitely regenerate work.
+- **AND** Read-only retries SHALL fit inside the total request deadline, and mutation
+  attempts SHALL NOT be retried automatically.
 
 #### Scenario: Hosted request exceeds its total deadline
 
@@ -36,7 +45,19 @@ The Worker SHALL enforce one explicit total deadline for every hosted MCP reques
 
 ### Requirement: Minimal privacy-safe observability
 
-The service SHALL emit bounded structured operational evidence that identifies deployment revision, route class, method, correlation reference, operation class when known, terminal outcome, response status class, and elapsed time. It SHALL distinguish disabled, configuration-rejected, origin-rejected, authentication-rejected, admitted, rate-limited, breaker-rejected, backend-dispatched, timed-out, failed, and completed outcomes plus Container lifecycle and breaker transitions. It SHALL NOT log authentication secrets, credentials, bearer tokens, cookies, OAuth authorization codes or state, prompts, shopping-list or proposal payloads, basket contents, raw provider responses, internal session identifiers, or other sensitive Nemlig data.
+The service SHALL emit bounded structured operational evidence that identifies deployment revision, route class, method, correlation reference, operation class when known, terminal outcome, response status class, and elapsed time.
+
+#### Scenario: Safe diagnostic categories
+
+- **GIVEN** any context covered by this requirement
+- **THEN** It SHALL distinguish disabled, configuration-rejected, origin-rejected,
+  authentication-rejected, admitted, rate-limited, breaker-rejected, backend-dispatched,
+  timed-out, failed, and completed outcomes plus Container lifecycle and breaker
+  transitions.
+- **AND** It SHALL NOT log authentication secrets, credentials, bearer tokens, cookies,
+  OAuth authorization codes or state, prompts, shopping-list or proposal payloads,
+  basket contents, raw provider responses, internal session identifiers, or other
+  sensitive Nemlig data.
 
 #### Scenario: Hosted request completes or fails
 

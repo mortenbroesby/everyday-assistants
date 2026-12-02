@@ -7,7 +7,17 @@ Provide trusted CI-driven Nemlig production releases with durable recovery and a
 
 ### Requirement: CI releases execute only trusted exact source
 
-Routine delivery SHALL accept only a full commit that remains an ancestor of the current default-branch head, the checked-out source, and a successful completed trusted default-branch push verification run for the same repository and workflow identity. A separately selected protected recovery mode MAY accept a previously green full commit that is an ancestor of current default-branch head, with the same exact checked-out source and CI provenance checks. Both modes SHALL revalidate after approvals and before mutation. Untrusted PR workflows, artifacts, dispatch content and stale source MUST NOT acquire production credentials or mutate production.
+Routine delivery SHALL accept only a full commit that remains an ancestor of the current default-branch head, the checked-out source, and a successful completed trusted default-branch push verification run for the same repository and workflow identity.
+
+#### Scenario: Candidate source and recovery
+
+- **GIVEN** any context covered by this requirement
+- **THEN** A separately selected protected recovery mode MAY accept a previously green
+  full commit that is an ancestor of current default-branch head, with the same exact
+  checked-out source and CI provenance checks.
+- **AND** Both modes SHALL revalidate after approvals and before mutation.
+- **AND** Untrusted PR workflows, artifacts, dispatch content and stale source MUST NOT
+  acquire production credentials or mutate production.
 
 #### Scenario: PR verification shares a source revision
 - **WHEN** a successful PR run exists for a candidate but no successful trusted default-branch push run exists
@@ -35,7 +45,17 @@ Routine delivery SHALL accept only a full commit that remains an ancestor of the
 
 ### Requirement: Acceptance identities cannot access human account authority
 
-An enabled synthetic acceptance identity SHALL use genuine signed authentication with exact issuer, audience, expiry, subject, authorized client and service scope checks. It SHALL remain disabled by default, use isolated immutable synthetic data, and preserve normal admission, quotas, breaker and timeouts. It MUST NOT inherit a human identity, owner privileges, real credentials, real provider access, or human account state. Ordinary principals MUST NOT select synthetic behavior through headers or arguments.
+An enabled synthetic acceptance identity SHALL use genuine signed authentication with exact issuer, audience, expiry, subject, authorized client and service scope checks.
+
+#### Scenario: Acceptance identity isolation
+
+- **GIVEN** any context covered by this requirement
+- **THEN** It SHALL remain disabled by default, use isolated immutable synthetic data,
+  and preserve normal admission, quotas, breaker and timeouts.
+- **AND** It MUST NOT inherit a human identity, owner privileges, real credentials, real
+  provider access, or human account state.
+- **AND** Ordinary principals MUST NOT select synthetic behavior through headers or
+  arguments.
 
 #### Scenario: Synthetic identity requests a forbidden operation
 - **WHEN** a synthetic identity calls an administrative, credential, prepare, apply, automated-shopping, issue-creation, state-writing or unknown operation
@@ -76,9 +96,26 @@ The operation SHALL distinguish repository contracts, edge, authenticated synthe
 
 ### Requirement: Release ownership and recovery survive runner loss
 
-Every release SHALL have unique operation ownership independent of source SHA and one shared cross-host production lease. Before and after each provider transition it SHALL persist a bounded redacted remote journal of intent and observed state. Concurrent, stale or changed ownership MUST NOT be stolen. A timeout, cancellation or lost response SHALL be treated as an uncertain mutation until provider readback reconciles it.
+Every release SHALL have unique operation ownership independent of source SHA and one shared cross-host production lease.
 
-A protected CI run MAY automatically release its own terminal lease only after the deployment command has stopped, the final bounded evidence artifact has uploaded successfully, and the existing recovery predicate re-verifies the exact journal head plus Worker, configuration, Container image, application version, and instance state. A trusted queued successor SHALL first attempt this same non-mutating reconciliation for a predecessor lease before reporting itself blocked. It SHALL acquire a fresh lease and continue only after deletion is read back and exact-source, ancestry, supersession and protected preflight checks are repeated. This cleanup MUST NOT use age, TTL, force, or an unchecked workflow status as proof, and cutovers awaiting live acceptance MUST retain ownership.
+#### Scenario: Lease and journal recovery
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Before and after each provider transition it SHALL persist a bounded redacted
+  remote journal of intent and observed state.
+- **AND** Concurrent, stale or changed ownership MUST NOT be stolen.
+- **AND** A timeout, cancellation or lost response SHALL be treated as an uncertain
+  mutation until provider readback reconciles it.
+- **AND** A protected CI run MAY automatically release its own terminal lease only after
+  the deployment command has stopped, the final bounded evidence artifact has uploaded
+  successfully, and the existing recovery predicate re-verifies the exact journal head
+  plus Worker, configuration, Container image, application version, and instance state.
+- **AND** A trusted queued successor SHALL first attempt this same non-mutating
+  reconciliation for a predecessor lease before reporting itself blocked.
+- **AND** It SHALL acquire a fresh lease and continue only after deletion is read back
+  and exact-source, ancestry, supersession and protected preflight checks are repeated.
+- **AND** This cleanup MUST NOT use age, TTL, force, or an unchecked workflow status as
+  proof, and cutovers awaiting live acceptance MUST retain ownership.
 
 #### Scenario: Two invocations deploy the same SHA
 - **WHEN** a second invocation encounters the first invocation's lease
@@ -110,7 +147,16 @@ A protected CI run MAY automatically release its own terminal lease only after t
 
 ### Requirement: Promotion preserves the effective deployment and cost boundaries
 
-The release SHALL build/upload one candidate Container image, verify disabled rejection on both routes and an inactive sole Container, then enable the exact candidate source with the same image and unchanged safety bindings. It SHALL preserve the one EU lite Container limit, fixed storage topology, secrets, owner-managed configuration, quotas, breaker, bounded retries, sleep and kill switch. Recovery SHALL verify both Worker and Container compatibility rather than infer restoration from a command exit code.
+The release SHALL build/upload one candidate Container image, verify disabled rejection on both routes and an inactive sole Container, then enable the exact candidate source with the same image and unchanged safety bindings.
+
+#### Scenario: Promotion limits
+
+- **GIVEN** any context covered by this requirement
+- **THEN** It SHALL preserve the one EU lite Container limit, fixed storage topology,
+  secrets, owner-managed configuration, quotas, breaker, bounded retries, sleep and kill
+  switch.
+- **AND** Recovery SHALL verify both Worker and Container compatibility rather than
+  infer restoration from a command exit code.
 
 #### Scenario: Enablement changes the image or safety state
 - **WHEN** enablement reports a different image, unexpected effective configuration, secret binding loss or capacity increase
@@ -174,13 +220,17 @@ status SHALL remain authoritative.
 ### Requirement: Worker-version retention remains separate from image retention
 
 The protected post-acceptance path SHALL treat Worker versions, deployment
-records, and Container images as separate resources. It SHALL acquire the
-shared production lease, use complete pagination with cardinality validation,
-a fixed UTC 48-hour cutoff, active and journal-derived recovery protections,
-fresh revalidation before each deletion, durable progress evidence, and
-absence readback. Uncertain deletion SHALL retain the lease and stop without
-blind retry; an explicit reviewed resume SHALL reconcile the pending version
-before continuing.
+records, and Container images as separate resources.
+
+#### Scenario: Worker version inventory and deletion
+
+- **GIVEN** any context covered by this requirement
+- **THEN** It SHALL acquire the shared production lease, use complete pagination with
+  cardinality validation, a fixed UTC 48-hour cutoff, active and journal-derived
+  recovery protections, fresh revalidation before each deletion, durable progress
+  evidence, and absence readback.
+- **AND** Uncertain deletion SHALL retain the lease and stop without blind retry; an
+  explicit reviewed resume SHALL reconcile the pending version before continuing.
 
 #### Scenario: Worker history has an eligible old version
 

@@ -66,6 +66,12 @@ The driver sends “Lav en kladde med havredrik” and “Vis mig listen” in a
 
 ## Interpreting failures
 
+After each attempted model turn, the driver prints a bounded summary of observed
+item types, fixture and external tool calls, tool failures, and unexpected
+actions. A matching completed turn establishes complete history even if grading
+then fails. A timeout, disconnect, or failed host turn leaves history partial.
+Zero observed calls in a partial history leaves actual tool use unknown.
+
 | Failure | Inspect |
 | --- | --- |
 | Native preflight | CLI version and sign-in, effective sandbox and its read/write/network canaries, then a fresh fixture-only MCP tool inventory before each turn |

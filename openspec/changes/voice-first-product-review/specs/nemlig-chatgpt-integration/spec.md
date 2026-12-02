@@ -1,7 +1,19 @@
 ## MODIFIED Requirements
 
 ### Requirement: Shared product viewer and exact basket review
-The integration SHALL use one shared product presentation for conversational and touch decisions in the temporary Draft list. Ready SHALL be a local selection of accepted products, not the actual Nemlig basket. Both input modes SHALL address exact products in the same Draft list and support acceptance, changes, removal, quantities, and safe navigation. Business state SHALL remain server-authoritative. Actual submission SHALL use the existing exact proposal safety engine only after a clear instruction to add the unchanged Ready items or explicit approval of the exact prepared effect.
+The integration SHALL use one shared product presentation for conversational and touch decisions in the temporary Draft list.
+
+#### Scenario: Interaction with the review draft
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Ready SHALL be a local selection of accepted products, not the actual Nemlig
+  basket.
+- **AND** Both input modes SHALL address exact products in the same Draft list and
+  support acceptance, changes, removal, quantities, and safe navigation.
+- **AND** Business state SHALL remain server-authoritative.
+- **AND** Actual submission SHALL use the existing exact proposal safety engine only
+  after a clear instruction to add the unchanged Ready items or explicit approval of the
+  exact prepared effect.
 
 #### Scenario: Product review is operated by voice
 - **WHEN** the user accepts some products, changes another, or requests remaining To decide items conversationally
@@ -70,14 +82,21 @@ recorded release steps; they SHALL NOT be inferred from healthy edge endpoints.
 
 ### Requirement: Inactive historical shopping cards
 Host-supplied review snapshots SHALL start inactive without product hydration or
-shopping controls. Explicit activation SHALL read the active conversation before
-rendering controls. Retired known viewer resources SHALL resolve to inert notices
-without backend shopping calls and offer a conversational route to the current
-review. The app SHALL NOT infer message age from time or shared browser storage.
-After explicit activation, an unsolicited review snapshot for a different draft
-SHALL NOT replace or deactivate the confirmed current draft. A correlated
-conversation-scoped show or recovery result MAY switch the active frame to a
-different current draft. Activation SHALL NOT survive a fresh mount.
+shopping controls.
+
+#### Scenario: Activation and retired cards
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Explicit activation SHALL read the active conversation before rendering
+  controls.
+- **AND** Retired known viewer resources SHALL resolve to inert notices without backend
+  shopping calls and offer a conversational route to the current review.
+- **AND** The app SHALL NOT infer message age from time or shared browser storage.
+- **AND** After explicit activation, an unsolicited review snapshot for a different
+  draft SHALL NOT replace or deactivate the confirmed current draft.
+- **AND** A correlated conversation-scoped show or recovery result MAY switch the active
+  frame to a different current draft.
+- **AND** Activation SHALL NOT survive a fresh mount.
 
 #### Scenario: Reopen or remount a transcript card
 - **WHEN** the host supplies a retained review snapshot
@@ -122,12 +141,17 @@ different current draft. Activation SHALL NOT survive a fresh mount.
 ### Requirement: User-directed product discovery and review by conversation
 The assistant SHALL let the user search and compare products without starting
 or opening a review, and SHALL let the user operate the existing local review
-through conversation without using touch controls. For alternatives it SHALL
-show all distinct eligible options returned by each search, help assess their
-relevance, offer another deliberate search when none fits, and distinguish
-adjacent product categories. It SHALL describe the scope
-of the searches performed and SHALL NOT claim catalogue-wide completeness from
-one response or accept a replacement into Ready implicitly.
+through conversation without using touch controls.
+
+#### Scenario: Conversation-driven discovery
+
+- **GIVEN** any context covered by this requirement
+- **THEN** For alternatives it SHALL show all distinct eligible options returned by each
+  search, help assess their relevance, offer another deliberate search when none fits,
+  and distinguish adjacent product categories.
+- **AND** It SHALL describe the scope of the searches performed and SHALL NOT claim
+  catalogue-wide completeness from one response or accept a replacement into Ready
+  implicitly.
 
 #### Scenario: Broad product lookup
 - **WHEN** the user asks for products matching butter without choosing any
