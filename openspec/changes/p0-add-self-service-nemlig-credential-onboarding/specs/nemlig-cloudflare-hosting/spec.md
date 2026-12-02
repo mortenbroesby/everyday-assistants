@@ -1,8 +1,3 @@
-Historical delta: tier/budget and legacy-policy clauses below are superseded by
-`remove-nemlig-local-rate-limits` and its synced durable family contract. Do not
-apply this older delta over that implementation; remaining onboarding needs
-its own coherent re-baseline.
-
 ## MODIFIED Requirements
 
 ### Requirement: Authentication protects backend wake-up
@@ -12,12 +7,16 @@ authorize the subject as either the static Tier 0 owner or an enabled record in
 the invitation-gated principal registry,
 confirm that principal has a current credential generation through the existing
 atomic admission boundary, and apply tier admission before forwarding a useful
-request, touching the MCP Container, or contacting Nemlig. The default
-production policy SHALL contain only the existing Tier 0 owner; the system SHALL
-NOT add public registration. An owner-recorded exact-email invitation SHALL be
-the conditional Tier 1 grant, and the invitee SHALL become enabled only after
-verified-email redemption, credential validation, and required isolation
-prerequisites succeed.
+request, touching the MCP Container, or contacting Nemlig.
+
+#### Scenario: Gateway admission and denial
+
+- **GIVEN** any context covered by this requirement
+- **THEN** The default production policy SHALL contain only the existing Tier 0 owner;
+  the system SHALL NOT add public registration.
+- **AND** An owner-recorded exact-email invitation SHALL be the conditional Tier 1
+  grant, and the invitee SHALL become enabled only after verified-email redemption,
+  credential validation, and required isolation prerequisites succeed.
 
 #### Scenario: Unauthenticated Internet request arrives
 
@@ -64,12 +63,18 @@ prerequisites succeed.
 
 The owner portal SHALL use the installed maintained OAuth client with an exact
 configured HTTPS issuer/resource, pre-registered public browser client and
-fixed POST callback. Its authenticated expiring transaction cookie SHALL bind
-state, PKCE verifier, issuer and client. OAuth fetches SHALL be bounded to the
-issuer origin, reject redirects and never automatically replay code exchange.
-After existing token verification, exact enabled owner authorization and
-authenticated one-use transaction consumption SHALL precede portal authority.
-No OAuth code/token SHALL enter URLs, rendered HTML, logs or tool results.
+fixed POST callback.
+
+#### Scenario: Browser transaction boundaries
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Its authenticated expiring transaction cookie SHALL bind state, PKCE
+  verifier, issuer and client.
+- **AND** OAuth fetches SHALL be bounded to the issuer origin, reject redirects and
+  never automatically replay code exchange.
+- **AND** After existing token verification, exact enabled owner authorization and
+  authenticated one-use transaction consumption SHALL precede portal authority.
+- **AND** No OAuth code/token SHALL enter URLs, rendered HTML, logs or tool results.
 
 #### Scenario: Invalid callback or identity arrives
 
@@ -89,15 +94,21 @@ No OAuth code/token SHALL enter URLs, rendered HTML, logs or tool results.
 
 The onboarding web application SHALL accept new principals only through an
 unexpired pending invitation recorded by the owner for the exact authenticating
-email address. Storage SHALL contain only a domain-separated keyed digest of the
-normalized email plus bounded non-secret invitation metadata, and redemption
-SHALL require a matching verified Auth0 email before atomically consuming the
-invitation and binding the authoritative subject. The connection URL SHALL stay
-fixed and contain no invitation secret, email, subject, or preauthenticated
-capability. Accepted principal records SHALL be stored in the existing fixed
-controller boundary; the service SHALL NOT add Auth0 Organizations, an
-invitation-token system, Management API machine client, email provider, database,
-secret, or Durable Object namespace.
+email address.
+
+#### Scenario: Invitation storage and redemption
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Storage SHALL contain only a domain-separated keyed digest of the normalized
+  email plus bounded non-secret invitation metadata, and redemption SHALL require a
+  matching verified Auth0 email before atomically consuming the invitation and binding
+  the authoritative subject.
+- **AND** The connection URL SHALL stay fixed and contain no invitation secret, email,
+  subject, or preauthenticated capability.
+- **AND** Accepted principal records SHALL be stored in the existing fixed controller
+  boundary; the service SHALL NOT add Auth0 Organizations, an invitation-token system,
+  Management API machine client, email provider, database, secret, or Durable Object
+  namespace.
 
 #### Scenario: Valid exact-email invitation is redeemed
 
@@ -194,10 +205,14 @@ attempt and one bounded authenticated read, SHALL perform no basket, favorite,
 profile, address, order, delivery-slot, or payment mutation, and SHALL retain
 authorization and CSRF replay protection before Container access without an
 app-owned request-rate gate, as superseded by `remove-nemlig-local-rate-limits`.
-Credential lookup for
-ordinary MCP traffic SHALL reuse the existing controller admission operation and
-SHALL NOT add polling, a recurring job, another Container, another Durable Object
-namespace, or another per-request storage round trip.
+
+#### Scenario: Credential validation limits
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Credential lookup for ordinary MCP traffic SHALL reuse the existing
+  controller admission operation and SHALL NOT add polling, a recurring job, another
+  Container, another Durable Object namespace, or another per-request storage round
+  trip.
 
 #### Scenario: Repeated invalid submissions occur
 

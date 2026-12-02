@@ -166,7 +166,17 @@ the current basket to determine product search results.
 - **THEN** discovery neither reads nor subtracts current basket contents and proposes the products requested in the current conversation
 
 ### Requirement: Shared product viewer and exact basket review
-The integration SHALL use one shared product presentation for conversational and touch decisions in the temporary draft. Both input modes SHALL address exact products in that draft and support changes, removal, quantities, and safe navigation. Business state SHALL remain server-authoritative. Actual submission SHALL send the exact reviewed draft only after a clear instruction to add those unchanged products or explicit approval of the exact additions; a saved Nemlig list remains a read-only source.
+The integration SHALL use one shared product presentation for conversational and touch decisions in the temporary draft.
+
+#### Scenario: Interaction with the review draft
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Both input modes SHALL address exact products in that draft and support
+  changes, removal, quantities, and safe navigation.
+- **AND** Business state SHALL remain server-authoritative.
+- **AND** Actual submission SHALL send the exact reviewed draft only after a clear
+  instruction to add those unchanged products or explicit approval of the exact
+  additions; a saved Nemlig list remains a read-only source.
 
 #### Scenario: Product review is operated by voice
 - **WHEN** the user changes a product or requests the current draft conversationally

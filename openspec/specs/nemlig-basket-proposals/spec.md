@@ -8,7 +8,18 @@ Define the current add-only provider effect behind an authorized temporary-draft
 
 ### Requirement: Exact authorized direct submission
 
-A basket addition SHALL require a clear instruction to add the exact reviewed products and positive quantities, an explicit approval of that addition, or an explicit viewer Submit click. Search, list-source loading, product display, draft editing, and a remembered ChatGPT tool approval SHALL NOT authorize an addition. The submitted draft ID, review context, account identity, product IDs, and quantities SHALL match the active reviewed draft. The server does not receive an independently verifiable consent receipt from the host; server validation of caller-supplied fields SHALL NOT be described as proof of user consent.
+A basket addition SHALL require a clear instruction to add the exact reviewed products and positive quantities, an explicit approval of that addition, or an explicit viewer Submit click.
+
+#### Scenario: Limits of submission authority
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Search, list-source loading, product display, draft editing, and a remembered
+  ChatGPT tool approval SHALL NOT authorize an addition.
+- **AND** The submitted draft ID, review context, account identity, product IDs, and
+  quantities SHALL match the active reviewed draft.
+- **AND** The server does not receive an independently verifiable consent receipt from
+  the host; server validation of caller-supplied fields SHALL NOT be described as proof
+  of user consent.
 
 #### Scenario: Unchanged reviewed draft is authorized
 
@@ -22,7 +33,28 @@ A basket addition SHALL require a clear instruction to add the exact reviewed pr
 
 ### Requirement: Add-only bulk provider operation
 
-The assistant SHALL expose no real-basket remove, decrease, replace, swap, or clear operation. After Submit begins and while the draft is locked, it SHALL freshly resolve every reviewed product without using remembered product details. A changed identity or package, failed or ambiguous lookup, or unknown current availability SHALL stop before provider dispatch. A product confirmed missing or unavailable MAY be skipped and reported while other unchanged reviewed products continue. Missing or changed prices alone SHALL NOT block an exact authorized addition; unknown prices SHALL remain unknown. If no products remain, no basket write or optional basket-to-list save is offered. Otherwise the provider client SHALL verify the current basket and anti-forgery state before dispatch, then send the available approved positive additions in one `AddManyToBasket` request with additive semantics. It SHALL independently read back the basket, verify the requested increases, and preserve previously observed unrelated rows. Nemlig has no proven atomicity guarantee against a concurrent external basket change, so the assistant SHALL report only what it can observe and verify.
+The assistant SHALL expose no real-basket remove, decrease, replace, swap, or clear operation.
+
+#### Scenario: Single additive dispatch
+
+- **GIVEN** any context covered by this requirement
+- **THEN** After Submit begins and while the draft is locked, it SHALL freshly resolve
+  every reviewed product without using remembered product details.
+- **AND** A changed identity or package, failed or ambiguous lookup, or unknown current
+  availability SHALL stop before provider dispatch.
+- **AND** A product confirmed missing or unavailable MAY be skipped and reported while
+  other unchanged reviewed products continue.
+- **AND** Missing or changed prices alone SHALL NOT block an exact authorized addition;
+  unknown prices SHALL remain unknown.
+- **AND** If no products remain, no basket write or optional basket-to-list save is
+  offered.
+- **AND** Otherwise the provider client SHALL verify the current basket and anti-forgery
+  state before dispatch, then send the available approved positive additions in one
+  `AddManyToBasket` request with additive semantics.
+- **AND** It SHALL independently read back the basket, verify the requested increases,
+  and preserve previously observed unrelated rows.
+- **AND** Nemlig has no proven atomicity guarantee against a concurrent external basket
+  change, so the assistant SHALL report only what it can observe and verify.
 
 #### Scenario: Fresh product details changed
 
@@ -56,7 +88,19 @@ The assistant SHALL expose no real-basket remove, decrease, replace, swap, or cl
 
 ### Requirement: Durable single-attempt fence
 
-The hosted Submit SHALL write and atomically claim a principal/account/payload-bound durable operation before provider dispatch. A failed or conflicting claim SHALL prevent dispatch. A completed receipt MAY return a read-only replay result; an attempted or uncertain receipt SHALL prevent another provider write, including after a process restart. A transport error, completion failure, or failed readback after a possible dispatch SHALL NOT be treated as proof that no write occurred. Retained historical native-list receipts SHALL NOT be deleted merely because their producer is retired.
+The hosted Submit SHALL write and atomically claim a principal/account/payload-bound durable operation before provider dispatch.
+
+#### Scenario: Claim and replay behavior
+
+- **GIVEN** any context covered by this requirement
+- **THEN** A failed or conflicting claim SHALL prevent dispatch.
+- **AND** A completed receipt MAY return a read-only replay result; an attempted or
+  uncertain receipt SHALL prevent another provider write, including after a process
+  restart.
+- **AND** A transport error, completion failure, or failed readback after a possible
+  dispatch SHALL NOT be treated as proof that no write occurred.
+- **AND** Retained historical native-list receipts SHALL NOT be deleted merely because
+  their producer is retired.
 
 #### Scenario: Concurrent Submit calls
 

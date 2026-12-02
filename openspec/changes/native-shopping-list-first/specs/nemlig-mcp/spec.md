@@ -1,7 +1,22 @@
 ## MODIFIED Requirements
 
 ### Requirement: Seven model-visible shopping tools and owner-scoped viewer actions
-The model-visible user tool set SHALL retain `check_nemlig_connection`, `find_groceries`, `get_profile`, `show_my_basket`, `start_product_review`, `update_product_review_conversation`, and `submit_product_review_conversation`. Start with exact selected items SHALL create a native shopping list immediately; an explicit provider ID SHALL open that list; no items or target SHALL discover lists without creating one. Update SHALL target an exact native list and persist intentional edits immediately. Provider list mutations SHALL be truthfully described and annotated. Unsaved-draft identifiers and manual Save/Update actions SHALL no longer be supported. Actual-basket mutations SHALL remain exclusive to protected explicit Submit. The app-only actions SHALL share these semantics without rendering another card.
+The model-visible user tool set SHALL retain `check_nemlig_connection`, `find_groceries`, `get_profile`, `show_my_basket`, `start_product_review`, `update_product_review_conversation`, and `submit_product_review_conversation`.
+
+#### Scenario: Review operations and mutation authority
+
+- **GIVEN** any context covered by this requirement
+- **THEN** Start with exact selected items SHALL create a native shopping list
+  immediately; an explicit provider ID SHALL open that list; no items or target SHALL
+  discover lists without creating one.
+- **AND** Update SHALL target an exact native list and persist intentional edits
+  immediately.
+- **AND** Provider list mutations SHALL be truthfully described and annotated.
+- **AND** Unsaved-draft identifiers and manual Save/Update actions SHALL no longer be
+  supported.
+- **AND** Actual-basket mutations SHALL remain exclusive to protected explicit Submit.
+- **AND** The app-only actions SHALL share these semantics without rendering another
+  card.
 
 #### Scenario: Model-visible tools are listed
 - **WHEN** a compatible client lists tools
