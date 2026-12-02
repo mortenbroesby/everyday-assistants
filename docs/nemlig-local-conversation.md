@@ -68,7 +68,7 @@ The driver sends “Lav en kladde med havredrik” and “Vis mig listen” in a
 
 | Failure | Inspect |
 | --- | --- |
-| Native preflight | CLI version and sign-in, available MCP tools, effective sandbox and its read/write/network canaries |
+| Native preflight | CLI version and sign-in, effective sandbox and its read/write/network canaries, then a fresh fixture-only MCP tool inventory before each turn |
 | Model chooses the wrong tool or draft | Tool descriptions, returned handles and the preceding turn |
 | Product fails to render or the edit disappears | Tool metadata, the built UI resource, host messages and exact-draft readback |
 | Live provider read fails | Local Worker admission, owner connection and provider response, using the separate [local provider check](local-provider-check.md) |
