@@ -195,3 +195,39 @@ test("storefront detail preserves price scale, pack, declaration, and confirmed 
   assert.equal(read("Discontinued").available, false);
   assert.equal(read("FutureStatus").available, undefined);
 });
+
+test("dietary flags require a recognized affirmative label and preserve raw evidence", () => {
+  const cases = [
+    {
+      labels: ["  LAKTOSEFRI mælk  ", "Glutenfri", "Vegansk"],
+      expected: [true, true, true],
+    },
+    {
+      labels: ["Ikke laktosefri", "uden glutenfri mærkning", "vegetarisk"],
+      expected: [false, false, false],
+    },
+    {
+      labels: [
+        "Laktosefri",
+        "Ikke laktosefri mælk",
+        "Ikke glutenfri",
+        "Glutenfri",
+        "Vegan",
+        "Ikke vegansk",
+      ],
+      expected: [false, false, false],
+    },
+    { labels: [], expected: [false, false, false] },
+  ];
+  for (const { labels, expected } of cases) {
+    const [item] = normalizeProducts([
+      { Id: 1, Name: "Glutenfri vegansk laktosefri", Labels: labels },
+    ]);
+    assert.ok(item);
+    assert.deepEqual(
+      [item.isLactoseFree, item.isGlutenFree, item.isVegan],
+      expected,
+    );
+    assert.deepEqual(item.labels, labels);
+  }
+});

@@ -42,26 +42,6 @@ await withConversationFixture(
         },
       });
       const { draftId, reviewContextId } = started.structuredContent.review;
-      const handles = { draft_id: draftId, review_context_id: reviewContextId };
-      const update = (action) =>
-        client.callTool({
-          name: "update_product_review",
-          arguments: { ...handles, action },
-        });
-      const alternatives = await update({
-        kind: "alternatives",
-        product_id: oat.id,
-        query: "Øvrig mælk",
-        suggested: true,
-      });
-      assert.deepEqual(
-        alternatives.structuredContent.review.alternatives.views.map(
-          (view) => view.product.id,
-        ),
-        [904002, 904003],
-      );
-      const back = await update({ kind: "navigate", destination: "ready" });
-      assert.notEqual(back.isError, true);
       const result = await client.callTool({
         name: "show_product_review",
         arguments: { draft_id: draftId, review_context_id: reviewContextId },
@@ -71,6 +51,10 @@ await withConversationFixture(
         result,
         expectedLines,
         rowName: oat.name,
+        alternative: {
+          names: ["Havredrik original", "Havredrik økologisk"],
+          replacementId: 904002,
+        },
       });
     } finally {
       await client.close();
@@ -80,5 +64,5 @@ await withConversationFixture(
   ["--mixed-list"],
 );
 console.log(
-  "PASS: built widget displayed the MCP result and persisted its edit on the original draft.",
+  "PASS: built widget changed the quantity, selected an oat substitute, and reopened the original draft.",
 );
