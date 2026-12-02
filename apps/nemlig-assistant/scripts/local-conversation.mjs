@@ -16,8 +16,10 @@ import { verifyConversationWidget } from "./conversation-widget.mjs";
 const mixedList = process.argv.includes("--mixed-list");
 const policy = { type: "readOnly", networkAccess: false };
 const fixtureName = "grocery_conversation";
-function nativeClient(url) {
-  const child = spawn(
+class NativeHostDisconnected extends Error {}
+
+export function nativeClient(url, spawnHost = spawn) {
+  const child = spawnHost(
     "codex",
     [
       "app-server",
@@ -41,29 +43,55 @@ function nativeClient(url) {
   const pending = new Map();
   let id = 0;
   let closed = false;
-  function stop() {
+  function stop(reason = "Native host disconnected") {
+    if (closed) {
+      return;
+    }
     closed = true;
     for (const reply of pending.values()) {
-      reply.reject(new Error("Native host disconnected"));
+      reply.reject(new NativeHostDisconnected(reason));
     }
     pending.clear();
     events.emit("disconnected");
   }
-  child.once("error", stop);
-  child.once("close", stop);
-  child.stdin.on("error", stop);
+  const disconnect = () => stop();
+  child.once("error", disconnect);
+  child.once("close", disconnect);
+  child.stdin.on("error", disconnect);
   const send = (message) => child.stdin.write(JSON.stringify(message) + "\n");
   createInterface({ input: child.stdout }).on("line", (line) => {
-    const message = JSON.parse(line);
-    if (message.method && message.id !== undefined) {
-      console.log("Unsupported native request", message.method);
-      send({
-        id: message.id,
-        error: { code: -32601, message: "Unsupported host request" },
-      });
-    } else if (message.method) {
-      events.emit("notification:" + message.method, message.params);
+    if (closed) {
+      return;
+    }
+    try {
+      dispatch(JSON.parse(line));
+    } catch {
+      stop("Invalid native host message");
+    }
+  });
+  function dispatch(message) {
+    if (Object.hasOwn(message, "method")) {
+      assert.ok(
+        typeof message.method === "string" && message.method.length > 0,
+      );
+      if (message.id !== undefined) {
+        console.log("Unsupported native request");
+        send({
+          id: message.id,
+          error: { code: -32601, message: "Unsupported host request" },
+        });
+      } else {
+        events.emit("notification:" + message.method, message.params);
+      }
     } else {
+      assert.ok(Number.isInteger(message.id));
+      assert.ok(
+        Object.hasOwn(message, "result") !== Object.hasOwn(message, "error"),
+      );
+      if (Object.hasOwn(message, "error")) {
+        assert.ok(Number.isInteger(message.error?.code));
+        assert.equal(typeof message.error.message, "string");
+      }
       const reply = pending.get(message.id);
       if (reply) {
         pending.delete(message.id);
@@ -74,7 +102,7 @@ function nativeClient(url) {
         }
       }
     }
-  });
+  }
   function request(method, params) {
     assert.ok(!closed, "Native host unavailable");
     const number = ++id;
@@ -186,12 +214,97 @@ async function checkInventory(host, threadId) {
   );
 }
 
-export async function turn(host, threadId, text, expectSpreadQuestion = false) {
+const itemTypes = ["userMessage", "agentMessage", "reasoning", "mcpToolCall"];
+const reportedTools = [
+  "find_groceries",
+  "start_product_review",
+  "show_product_review",
+];
+
+function count(counts, key) {
+  counts[key] = (counts[key] ?? 0) + 1;
+}
+
+function failureCategory(message = "") {
+  if (/approval|denied|permission/i.test(message)) {
+    return "permission";
+  }
+  if (/argument|schema|validation/i.test(message)) {
+    return "arguments";
+  }
+  return "unclassified";
+}
+
+function classifyTool(item) {
+  if (item.server !== fixtureName) {
+    return "external";
+  }
+  return reportedTools.includes(item.tool) ? item.tool : "otherFixtureTool";
+}
+
+function recordItem(summary, item) {
+  const type = itemTypes.includes(item?.type) ? item.type : "unexpected";
+  count(summary.itemTypes, type);
+  if (type !== "mcpToolCall") {
+    summary.unexpectedAction ||= type === "unexpected";
+    return;
+  }
+  const tool = classifyTool(item);
+  count(summary.tools, tool);
+  summary.unexpectedAction ||= tool === "external";
+  if (
+    item.status === "completed" &&
+    item.result &&
+    item.result.isError !== true
+  ) {
+    summary.completedToolCalls++;
+  } else {
+    summary.failedToolCalls++;
+    count(summary.failureCategories, failureCategory(item.error?.message));
+  }
+}
+
+function failureStatus(error) {
+  if (
+    error.name === "AbortError" ||
+    error.message.startsWith("Timeout during ")
+  ) {
+    return "timeout";
+  }
+  if (error instanceof NativeHostDisconnected) {
+    return "disconnected";
+  }
+  return "failed";
+}
+
+export async function turn(
+  host,
+  threadId,
+  text,
+  expectSpreadQuestion = false,
+  ordinal = 1,
+) {
   await checkInventory(host, threadId);
-  const signal = globalThis.AbortSignal.timeout(150000);
+  const observers = new globalThis.AbortController();
+  const signal = globalThis.AbortSignal.any([
+    observers.signal,
+    globalThis.AbortSignal.timeout(150000),
+  ]);
+  const summary = {
+    ordinal,
+    status: "failed",
+    completeHistory: false,
+    itemTypes: {},
+    tools: {},
+    failureCategories: {},
+    completedToolCalls: 0,
+    failedToolCalls: 0,
+    unexpectedAction: false,
+  };
   const items = [];
   const observe = (event) => {
     if (event.threadId === threadId) {
+      recordItem(summary, event.item);
       items.push(event.item);
     }
   };
@@ -201,7 +314,7 @@ export async function turn(host, threadId, text, expectSpreadQuestion = false) {
       ([event]) => event,
     ),
     once(host.events, "disconnected", { signal }).then(() => {
-      throw Error("Native host disconnected during turn");
+      throw new NativeHostDisconnected("Native host disconnected during turn");
     }),
   ]);
   completion.catch(() => {});
@@ -211,36 +324,19 @@ export async function turn(host, threadId, text, expectSpreadQuestion = false) {
       input: [{ type: "text", text, text_elements: [] }],
     });
     const event = await completion;
-    assert.equal(event.threadId, threadId);
-    assert.equal(event.turn.id, started.turn.id);
-    assert.equal(event.turn.status, "completed", "Native turn incomplete");
-    for (const item of items) {
-      assert.ok(
-        ["userMessage", "agentMessage", "reasoning", "mcpToolCall"].includes(
-          item.type,
-        ),
-        "Unexpected turn action: " + item.type,
-      );
-      if (item.type === "mcpToolCall") {
-        assert.equal(item.server, fixtureName);
-        const reason = item.error?.message ?? "";
-        const category = /approval|denied|permission/i.test(reason)
-          ? "permission"
-          : /argument|schema|validation/i.test(reason)
-            ? "arguments"
-            : "unclassified";
-        assert.equal(
-          item.status,
-          "completed",
-          `Failed tool: ${item.tool} (${category})`,
-        );
-        assert.ok(
-          item.result && item.result.isError !== true,
-          "Missing or unsuccessful tool result: " + item.tool,
-        );
-        console.log("Tool", item.tool);
-      }
-    }
+    assert.ok(
+      event.threadId === threadId &&
+        typeof started.turn?.id === "string" &&
+        event.turn?.id === started.turn.id,
+      "Native completion identity mismatch",
+    );
+    assert.ok(event.turn.status === "completed", "Native turn incomplete");
+    summary.completeHistory = true;
+    assert.ok(!summary.unexpectedAction, "Unexpected native turn action");
+    assert.ok(
+      summary.failedToolCalls === 0,
+      "Failed or missing fixture tool result",
+    );
     if (expectSpreadQuestion) {
       assert.ok(
         items.some(
@@ -252,10 +348,36 @@ export async function turn(host, threadId, text, expectSpreadQuestion = false) {
         "Ask the shopper about the ambiguous spread",
       );
     }
+    summary.status = "completed";
     return items.filter((item) => item.type === "mcpToolCall");
+  } catch (error) {
+    summary.status = failureStatus(error);
+    throw error;
   } finally {
+    console.log("Turn evidence", summary);
     host.events.off("notification:item/completed", observe);
+    observers.abort();
   }
+}
+
+function verifiedShowCall(calls, review) {
+  assert.ok(
+    calls.length === 1 && calls[0].tool === "show_product_review",
+    "Expected only the show tool",
+  );
+  const [shown] = calls;
+  const shownReview = shown.result?.structuredContent?.review;
+  assert.ok(
+    shown.arguments?.draft_id === review.draftId &&
+      shown.arguments?.review_context_id === review.reviewContextId,
+    "Show request used a different draft or context",
+  );
+  assert.ok(
+    shownReview?.draftId === review.draftId &&
+      shownReview?.reviewContextId === review.reviewContextId,
+    "Show result returned a different draft or context",
+  );
+  return shown;
 }
 
 async function journey({ url }) {
@@ -313,22 +435,8 @@ async function journey({ url }) {
     assert.equal(starts.length, 1, "Expected exactly one draft creation");
     const review = starts[0].result?.structuredContent?.review;
     assert.ok(review?.draftId && review.reviewContextId);
-    const second = await turn(host, threadId, "Vis mig listen.");
-    assert.deepEqual(
-      second.map((item) => item.tool),
-      ["show_product_review"],
-    );
-    const [shown] = second;
-    assert.equal(shown.arguments.draft_id, review.draftId);
-    assert.equal(shown.arguments.review_context_id, review.reviewContextId);
-    assert.equal(
-      shown.result?.structuredContent?.review?.draftId,
-      review.draftId,
-    );
-    assert.equal(
-      shown.result.structuredContent.review.reviewContextId,
-      review.reviewContextId,
-    );
+    const second = await turn(host, threadId, "Vis mig listen.", false, 2);
+    const shown = verifiedShowCall(second, review);
     // Native McpToolCallResult serializes an absent _meta as null. MCP Apps
     // accepts an omitted _meta or an object; keep all actual metadata intact.
     const widgetResult = { ...shown.result };
