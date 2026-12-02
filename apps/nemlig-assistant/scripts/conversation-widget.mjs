@@ -85,7 +85,7 @@ async function chooseSuggestedOatDrink(iframe, row, summary, names) {
   }
   await find.click();
   const choices = iframe.getByRole("button", {
-    name: /^Use .* as the alternative$/,
+    name: /^Replace with /,
   });
   await choices.first().waitFor();
   assert.equal(await iframe.getByRole("searchbox").inputValue(), "havredrik");
@@ -93,7 +93,7 @@ async function chooseSuggestedOatDrink(iframe, row, summary, names) {
     await choices.evaluateAll((buttons) =>
       buttons.map((button) => button.getAttribute("aria-label")),
     ),
-    names.map((name) => `Use ${name} as the alternative`),
+    names.map((name) => `Replace with ${name}`),
   );
   await choices.first().click();
   await iframe.getByRole("group", { name: names[0], exact: true }).waitFor();
