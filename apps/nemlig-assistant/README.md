@@ -79,8 +79,10 @@ this includes existing basket rows and does not clear the basket.
   classifications when Nemlig supplies them.
 - Suggested alternatives for recognized oat drinks search for havredrik across
   store categories. Other suggestions use the source subcategory or category.
-  Suggestions retain an explicit lactose-free label and the brand for branded
-  biscuit subcategories. An explicit alternatives search remains open.
+  Default suggestions preserve supported lactose-free, gluten-free and vegan
+  labels on the selected product, including combinations. They also retain the
+  brand for branded biscuit subcategories. You can search for more products
+  even when no suggested substitute has all the required label evidence.
 - Use one shared product presentation when the host supports it, with a
   structured and plain-text fallback for headless clients.
 
