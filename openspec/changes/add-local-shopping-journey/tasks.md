@@ -24,8 +24,12 @@ On 2026-12-02, `pnpm --filter nemlig-assistant journey:local` passed on integrat
 | Integrated main | Warm | 2 | 0 | 43 | 117 |
 | Cleanup fix `2e1378f` | Cold | 50 | 4727 | 196 | 5176 |
 | Cleanup fix `2e1378f` | Warm | 1 | 0 | 35 | 92 |
+| Integrated PR `9673b0e` | Cold | 16 | 2533 | 94 | 2751 |
+| Integrated PR `9673b0e` | Warm | 3 | 0 | 15 | 48 |
 
-In both runs the seven subsequent operations passed. The client listed tools, searched for the fixture milk, created and opened its draft, read the viewer resource, edited the quantity to two, and reopened the same draft with the edited context. The earlier HTTP 504s did not recur. Their cause remains unknown.
+Task 1.5 was reverified on 2026-12-02 at `9673b0e4590d905f89631b85ee5fc50e6abd7ef1`, which includes main `ee5aa48`. With Colima running, `pnpm --filter nemlig-assistant journey:local` exited successfully. Both signed discoveries and all seven draft journey operations returned HTTP 200. Exact-draft readback confirmed quantity two.
+
+In all three runs the seven subsequent operations passed. The client listed tools, searched for the fixture milk, created and opened its draft, read the viewer resource, edited the quantity to two, and reopened the same draft with the edited context. The earlier HTTP 504s did not recur. Their cause remains unknown.
 
 
 On the second run, Docker readback after command exit found zero containers or image tags belonging to that invocation. The [cleanup regression record](../../../.friction/archived/2026-12-02-local-journey-proxy-cleanup.md) describes the first run’s retained resources. The independent `pnpm nemlig:smoke:agent` command passed all 91 adapter checks, the HTTP MCP journey, and the Chrome widget edit with original-draft readback.
