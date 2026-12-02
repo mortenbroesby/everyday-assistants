@@ -4,6 +4,7 @@ import type { DetailedProductSearchItem } from "./product-discovery.js";
 export const IMAGE_ORIGINS = [
   "https://nemlig.com",
   "https://www.nemlig.com",
+  "https://product-images.nemlig.io",
 ] as const;
 
 /** Keep provider-hosted images safe for model-visible product output. */
