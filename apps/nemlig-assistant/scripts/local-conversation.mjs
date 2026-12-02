@@ -16,6 +16,8 @@ import { verifyConversationWidget } from "./conversation-widget.mjs";
 const mixedList = process.argv.includes("--mixed-list");
 const policy = { type: "readOnly", networkAccess: false };
 const fixtureName = "grocery_conversation";
+class NativeHostDisconnected extends Error {}
+
 export function nativeClient(url, spawnHost = spawn) {
   const child = spawnHost(
     "codex",
@@ -47,7 +49,7 @@ export function nativeClient(url, spawnHost = spawn) {
     }
     closed = true;
     for (const reply of pending.values()) {
-      reply.reject(new Error(reason));
+      reply.reject(new NativeHostDisconnected(reason));
     }
     pending.clear();
     events.emit("disconnected");
@@ -86,6 +88,10 @@ export function nativeClient(url, spawnHost = spawn) {
       assert.ok(
         Object.hasOwn(message, "result") !== Object.hasOwn(message, "error"),
       );
+      if (Object.hasOwn(message, "error")) {
+        assert.ok(Number.isInteger(message.error?.code));
+        assert.equal(typeof message.error.message, "string");
+      }
       const reply = pending.get(message.id);
       if (reply) {
         pending.delete(message.id);
@@ -265,7 +271,7 @@ function failureStatus(error) {
   ) {
     return "timeout";
   }
-  if (error.message.startsWith("Native host disconnected")) {
+  if (error instanceof NativeHostDisconnected) {
     return "disconnected";
   }
   return "failed";
@@ -308,7 +314,7 @@ export async function turn(
       ([event]) => event,
     ),
     once(host.events, "disconnected", { signal }).then(() => {
-      throw Error("Native host disconnected during turn");
+      throw new NativeHostDisconnected("Native host disconnected during turn");
     }),
   ]);
   completion.catch(() => {});
