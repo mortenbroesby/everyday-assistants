@@ -347,7 +347,7 @@ h2 {
 .alternatives form {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: stretch;
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
@@ -367,16 +367,13 @@ h2 {
 .alternatives-scroll > h2 {
   margin-top: var(--space-2);
 }
-.alternatives form {
-  align-items: end;
-}
 .alternatives label {
   width: 100%;
 }
 .alternatives input {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--button-size);
   padding: var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
