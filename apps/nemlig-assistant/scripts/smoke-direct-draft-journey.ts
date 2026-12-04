@@ -191,8 +191,11 @@ export async function verifyDirectDraftJourney(
     }
     assert.equal(await icon.getAttribute("data-slot"), "button");
     assert.equal(await icon.getAttribute("data-size"), "icon");
-    const bounds = await icon.boundingBox();
-    assert.deepEqual([bounds?.width, bounds?.height], [44, 44]);
+    const size = await icon.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [style.width, style.height];
+    });
+    assert.deepEqual(size, ["44px", "44px"]);
     assert.equal((await icon.innerText()).trim(), "");
     await icon.locator('svg[aria-hidden="true"]').waitFor();
   }

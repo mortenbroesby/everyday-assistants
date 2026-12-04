@@ -924,6 +924,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
           </Button>
         </details>
       </aside>
+      {diagnostics.panel}
       {busy && message && (
         <ProgressStatus message={message} visuallyHidden={submitting} />
       )}
@@ -1715,7 +1716,6 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
           {diagnostics.label}
         </Button>
       )}
-      {diagnostics.panel}
     </ViewerShell>
   );
 }
