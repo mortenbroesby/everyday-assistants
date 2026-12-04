@@ -271,19 +271,7 @@ function ProductCard({
   );
   const actionControls = (
     <div className="product-action-controls">
-      <Button
-        iconOnly
-        aria-label="Remove product"
-        title="Remove product"
-        disabled={!onRemove || disabled}
-        onClick={() => {
-          setOverlayOpen(false);
-          rowRef.current?.closest<HTMLElement>(".viewer")?.focus();
-          onRemove?.();
-        }}
-      >
-        <Trash2 aria-hidden="true" />
-      </Button>
+      {quantityControl}
       <Button
         iconOnly
         aria-label="Find alternatives"
@@ -297,7 +285,19 @@ function ProductCard({
       >
         <ArrowLeftRight aria-hidden="true" />
       </Button>
-      {quantityControl}
+      <Button
+        iconOnly
+        aria-label="Remove product"
+        title="Remove product"
+        disabled={!onRemove || disabled}
+        onClick={() => {
+          setOverlayOpen(false);
+          rowRef.current?.closest<HTMLElement>(".viewer")?.focus();
+          onRemove?.();
+        }}
+      >
+        <Trash2 aria-hidden="true" />
+      </Button>
     </div>
   );
   const summary = (

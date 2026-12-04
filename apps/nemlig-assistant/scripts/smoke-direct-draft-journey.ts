@@ -220,21 +220,27 @@ export async function verifyDirectDraftJourney(
   const actionGaps = await tray
     .locator(".product-action-controls")
     .evaluate((controls) => {
-      const [remove, swap, quantity] = Array.from(
-        controls.children,
-        (element) => element.getBoundingClientRect(),
-      );
-      return [
-        swap!.left - remove!.right,
-        quantity!.left - swap!.right,
-        controls.getBoundingClientRect().right - quantity!.right,
-      ].map(Math.round);
+      const quantity = controls
+        .querySelector(".product-action-quantity")!
+        .getBoundingClientRect();
+      const swap = controls
+        .querySelector('[aria-label="Find alternatives"]')!
+        .getBoundingClientRect();
+      const remove = controls
+        .querySelector('[aria-label="Remove product"]')!
+        .getBoundingClientRect();
+      const bounds = controls.getBoundingClientRect();
+      return {
+        leftInset: Math.round(quantity.left - bounds.left),
+        centerGap: Math.round(swap.left - quantity.right),
+        iconGap: Math.round(remove.left - swap.right),
+        rightInset: Math.round(bounds.right - remove.right),
+      };
     });
-  assert.deepEqual(
-    actionGaps,
-    [8, 8, 0],
-    "Right-align Remove, Swap and the quantity stepper",
-  );
+  assert.equal(actionGaps.leftInset, 0);
+  assert.ok(actionGaps.centerGap >= 8);
+  assert.equal(actionGaps.iconGap, 8);
+  assert.equal(actionGaps.rightInset, 0);
   for (const label of [
     "Close product actions",
     "Remove product",

@@ -91,6 +91,7 @@ const ProductHeading = styled.span({
     WebkitBoxOrient: "vertical",
     WebkitLineClamp: 2,
     fontSize: "var(--type-product)",
+    letterSpacing: "var(--tracking-heading)",
     lineHeight: "20px",
     fontWeight: 600,
   },

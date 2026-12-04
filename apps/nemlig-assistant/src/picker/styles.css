@@ -4,6 +4,7 @@
   box-sizing: border-box;
 }
 body {
+  font: inherit;
   margin: 0;
   overflow-x: clip;
   background: var(--surface);
@@ -138,8 +139,6 @@ h2 {
   animation: reveal-product-actions 180ms ease;
 }
 .product-inline-actions > .product-action-controls {
-  grid-template-columns: repeat(3, max-content);
-  justify-content: end;
   padding: 0;
 }
 .product-inline-header {
@@ -264,7 +263,7 @@ h2 {
 }
 .product-action-controls {
   display: grid;
-  grid-template-columns: 44px 44px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) 0;
@@ -273,7 +272,7 @@ h2 {
   width: auto;
   grid-template-columns: 44px auto 44px;
   gap: var(--space-1);
-  justify-self: end;
+  justify-self: start;
   margin: 0;
   padding: 0;
   border: 0;

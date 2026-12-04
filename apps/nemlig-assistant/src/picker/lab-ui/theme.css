@@ -1,8 +1,18 @@
+/* Geist Sans Latin from @fontsource-variable/geist 5.3.0, licensed under OFL. */
+@font-face {
+  font-family: Geist;
+  src: url("./fonts/geist-latin-wght-normal.woff2?inline") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light dark;
   --radius-control: 6px;
   --radius-panel: 12px;
-  --type-product: 15px;
+  --type-product: 16px;
+  --tracking-heading: -0.025em;
   --type-meta: 13px;
   /* Tailwind utilities and viewer components share the same 4px step. */
   --spacing: 4px;
@@ -21,11 +31,11 @@
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  --lab-paper: #f5f8f6;
+  --lab-paper: #f8faf8;
   --lab-surface: #ffffff;
-  --lab-ink: #11241a;
+  --lab-ink: #17211b;
   --lab-muted: #506358;
-  --lab-line: #dce5df;
+  --lab-line: #e0e6e2;
   --lab-control-border: #bdcec3;
   --lab-hover: #eaf4ee;
   --lab-selected: #d7eadf;
@@ -46,10 +56,10 @@
   @variant dark {
     color-scheme: dark;
     --lab-paper: #0b110e;
-    --lab-surface: #131c17;
+    --lab-surface: #121714;
     --lab-ink: #edf5ef;
     --lab-muted: #acbfb2;
-    --lab-line: #2c3a31;
+    --lab-line: #303832;
     --lab-control-border: #52695b;
     --lab-hover: #203328;
     --lab-selected: #2b4535;
