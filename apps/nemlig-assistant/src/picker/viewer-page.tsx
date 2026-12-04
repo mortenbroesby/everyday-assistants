@@ -19,6 +19,7 @@ import {
   X,
   Layers3,
   LoaderCircle,
+  Search,
   ShoppingBasket,
 } from "lucide-react";
 import type { ProductView } from "../product-presentation.js";
@@ -1183,8 +1184,14 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   maxLength={200}
                   defaultValue={review.alternatives.query}
                 />
-                <Button color="secondary" type="submit" disabled={editsBlocked}>
-                  Search
+                <Button
+                  iconOnly
+                  aria-label="Search"
+                  title="Search"
+                  type="submit"
+                  disabled={editsBlocked}
+                >
+                  <Search aria-hidden="true" />
                 </Button>
               </form>
               <section
