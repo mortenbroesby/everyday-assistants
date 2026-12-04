@@ -16,8 +16,8 @@ const Viewer = styled.main({
   background: "var(--surface)",
 });
 const ScreenHeading = styled.h1({
-  margin: "0 4px 5px",
-  fontSize: "1.45rem",
+  margin: 0,
+  fontSize: 20,
   lineHeight: 1.15,
   letterSpacing: "-.035em",
   fontWeight: 650,
@@ -31,9 +31,9 @@ const HeadingRow = styled.div({
 });
 const ScreenIntro = styled.p({
   maxWidth: "42ch",
-  margin: "0 4px 14px",
+  margin: "4px 0 16px",
   color: "var(--muted)",
-  fontSize: ".84rem",
+  fontSize: "var(--type-meta)",
 });
 const Footer = styled.footer({
   display: "grid",

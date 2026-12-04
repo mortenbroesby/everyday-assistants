@@ -33,20 +33,19 @@ const SummaryContent = styled.span<{ $layout: SummaryLayout }>(
   }),
 );
 const ProductVisual = styled.span<{
-  $fillImageToRow: boolean;
   $layout: SummaryLayout;
-}>(({ $fillImageToRow, $layout }) => ({
+}>(({ $layout }) => ({
   display: "grid",
   placeItems: "center",
   position: "relative",
-  width: $layout === "detail" ? "min(100%, 240px)" : $fillImageToRow ? 60 : 52,
+  width: $layout === "detail" ? "min(100%, 240px)" : 52,
   aspectRatio: "1",
   justifySelf: $layout === "detail" ? "center" : "start",
-  borderRadius: 12,
+  borderRadius: "var(--radius-control)",
   background: "var(--lab-paper, var(--soft))",
   color: "var(--lab-muted, var(--muted))",
   overflow: "hidden",
-  "&[data-illustrated]": { width: $layout === "detail" ? 72 : 44 },
+  "&[data-illustrated]": { width: $layout === "detail" ? 72 : 52 },
 }));
 const ProductImage = styled.img({
   position: "absolute",
@@ -60,6 +59,10 @@ const ProductImage = styled.img({
 });
 const ProductCopy = styled.span({ display: "grid", minWidth: 0, gap: 3 });
 const ProductHeading = styled.span({
+  display: "flex",
+  alignItems: "baseline",
+  justifyContent: "space-between",
+  gap: 8,
   "& strong": {
     display: "-webkit-box",
     minWidth: 0,
@@ -67,10 +70,16 @@ const ProductHeading = styled.span({
     overflow: "hidden",
     WebkitBoxOrient: "vertical",
     WebkitLineClamp: 2,
-    fontSize: "1.08rem",
-    lineHeight: 1.32,
-    fontWeight: 650,
+    fontSize: "var(--type-product)",
+    lineHeight: "20px",
+    fontWeight: 600,
   },
+});
+const ProductPricing = styled.span({
+  display: "flex",
+  alignItems: "baseline",
+  gap: "0 8px",
+  flexWrap: "wrap",
 });
 const ProductPrice = styled.span({
   fontSize: "1rem",
@@ -79,17 +88,16 @@ const ProductPrice = styled.span({
 });
 const ProductMeta = styled.span({
   color: "var(--muted)",
-  fontSize: ".88rem",
+  fontSize: "var(--type-meta)",
   lineHeight: 1.45,
   overflowWrap: "anywhere",
 });
 const ProductQuantity = styled.span({
-  width: "100%",
-  marginTop: 2,
-  color: "var(--accent)",
-  fontSize: ".8rem",
-  fontWeight: 650,
-  textAlign: "right",
+  flex: "none",
+  justifySelf: "start",
+  fontSize: "var(--type-meta)",
+  fontVariantNumeric: "tabular-nums",
+  color: "var(--muted)",
 });
 const Chips = styled.span({
   display: "flex",
@@ -243,12 +251,10 @@ function groceryIllustration(product?: CompleteProduct) {
 export function ProductThumbnail({
   view,
   thumbnailSrc,
-  fillImageToRow = false,
   layout = "row",
 }: {
   view: ProductView;
   thumbnailSrc?: string;
-  fillImageToRow?: boolean;
   layout?: SummaryLayout;
 }) {
   const product = view.status === "complete" ? view.product : undefined;
@@ -260,7 +266,6 @@ export function ProductThumbnail({
       image={image}
       product={product}
       alt={product ? (product.name ?? "Product") : ""}
-      fillImageToRow={fillImageToRow}
       layout={layout}
     />
   );
@@ -270,13 +275,11 @@ function ProductVisualImage({
   image,
   alt,
   product,
-  fillImageToRow,
   layout,
 }: {
   image?: string;
   alt: string;
   product?: CompleteProduct;
-  fillImageToRow: boolean;
   layout: SummaryLayout;
 }) {
   const [failedImage, setFailedImage] = useState<string>();
@@ -285,7 +288,6 @@ function ProductVisualImage({
     !image || imageFailed ? groceryIllustration(product) : undefined;
   return (
     <ProductVisual
-      $fillImageToRow={fillImageToRow}
       $layout={layout}
       data-illustrated={!image || imageFailed || undefined}
       data-photo-failed={imageFailed || undefined}
@@ -352,13 +354,11 @@ function CompleteProductSummary({
   view,
   quantity,
   thumbnailSrc,
-  fillImageToRow,
   layout,
 }: {
   view: CompleteProductView;
   quantity?: number;
   thumbnailSrc?: string;
-  fillImageToRow: boolean;
   layout: SummaryLayout;
 }) {
   const product = view.product;
@@ -367,21 +367,22 @@ function CompleteProductSummary({
       <ProductThumbnail
         view={view}
         thumbnailSrc={thumbnailSrc}
-        fillImageToRow={fillImageToRow}
         layout={layout}
       />
       <ProductCopy>
         <ProductHeading>
           <strong>{productName(view)}</strong>
+          {quantity !== undefined && (
+            <ProductQuantity data-viewer-component="product-quantity">
+              {quantity} ×
+            </ProductQuantity>
+          )}
         </ProductHeading>
-        <ProductLinePrice price={product.price} quantity={quantity} />
         <ProductMeta>{productPackage(product)}</ProductMeta>
-        <ProductMeta>{productUnitPrice(product)}</ProductMeta>
-        {quantity !== undefined && (
-          <ProductQuantity data-viewer-component="product-quantity">
-            {quantity} ×
-          </ProductQuantity>
-        )}
+        <ProductPricing>
+          <ProductLinePrice price={product.price} quantity={quantity} />
+          <ProductMeta>{productUnitPrice(product)}</ProductMeta>
+        </ProductPricing>
         <ProductStatusChips view={view} />
       </ProductCopy>
     </SummaryContent>
@@ -392,23 +393,17 @@ export function ProductSummary({
   view,
   quantity,
   thumbnailSrc,
-  fillImageToRow = false,
   layout = "row",
 }: {
   view: ProductView;
   quantity?: number;
   thumbnailSrc?: string;
-  fillImageToRow?: boolean;
   layout?: SummaryLayout;
 }) {
   if (view.status !== "complete") {
     return (
       <SummaryContent $layout={layout}>
-        <ProductThumbnail
-          view={view}
-          fillImageToRow={fillImageToRow}
-          layout={layout}
-        />
+        <ProductThumbnail view={view} layout={layout} />
         <ProductCopy>
           <span>
             Product {view.product_id ?? "details"} details unavailable.
@@ -428,7 +423,6 @@ export function ProductSummary({
       view={view}
       quantity={quantity}
       thumbnailSrc={thumbnailSrc}
-      fillImageToRow={fillImageToRow}
       layout={layout}
     />
   );

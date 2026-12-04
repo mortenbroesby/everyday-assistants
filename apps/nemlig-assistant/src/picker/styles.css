@@ -2,6 +2,11 @@
 
 :root {
   color-scheme: light dark;
+  --radius-control: 6px;
+  --radius-panel: 12px;
+  --type-product: 15px;
+  --type-meta: 13px;
+  --row-inset: 12px;
   font:
     14px/1.45 Geist,
     ui-sans-serif,
@@ -57,20 +62,6 @@ h2 {
   position: relative;
   flex: none;
 }
-.basket-menu-trigger {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--soft);
-  cursor: pointer;
-  font-size: 1.15rem;
-  letter-spacing: 0.08em;
-  border: 0;
-  color: var(--ink);
-  cursor: pointer;
-}
 .basket-menu-options {
   position: absolute;
   z-index: 5;
@@ -79,7 +70,7 @@ h2 {
   width: min(260px, calc(100vw - 48px));
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   background: var(--surface);
   box-shadow: 0 8px 24px #0002;
 }
@@ -157,7 +148,7 @@ h2 {
   transition: transform 180ms ease;
 }
 .product-action-row[data-actions-open] {
-  min-height: 118px;
+  min-height: 124px;
 }
 .product-action-row[data-swiping] > .product-card {
   transition: none;
@@ -167,7 +158,7 @@ h2 {
   z-index: 0;
   inset: 0;
   overflow: auto;
-  padding: 4px 10px;
+  padding: 8px var(--row-inset);
   border-bottom: 1px solid var(--line);
   background: var(--surface);
   animation: reveal-product-actions 180ms ease;
@@ -177,8 +168,8 @@ h2 {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 0.82rem;
+  gap: 12px;
+  font-size: var(--type-product);
 }
 .product-inline-header strong {
   overflow: hidden;
@@ -205,7 +196,7 @@ h2 {
   }
 }
 .product-action-row [data-viewer-component="product-summary"] {
-  padding: 11px 2px;
+  padding: 12px 0;
   touch-action: pan-y;
   user-select: none;
 }
@@ -377,9 +368,6 @@ h2 {
 .alternatives-scroll {
   padding-bottom: 24px;
 }
-.alternatives-back {
-  margin-bottom: 16px;
-}
 .alternatives-scroll > h2 {
   margin-top: 8px;
 }
@@ -395,14 +383,12 @@ h2 {
   min-height: 44px;
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: inherit;
-  background: transparent;
+  background: var(--surface);
 }
 .alternatives-current {
-  padding: 10px;
-  border-radius: 14px;
-  background: var(--soft);
+  padding: var(--row-inset);
 }
 .alternatives-current .product-card {
   padding-bottom: 0;
@@ -413,8 +399,8 @@ h2 {
 }
 .alternative-options > h2,
 .alternatives-current > h2 {
-  margin: 0 0 6px;
-  font-size: 0.95rem;
+  margin: 0 0 8px;
+  font-size: 14px;
   font-weight: 650;
 }
 .product-comparison-summary {
@@ -521,7 +507,7 @@ h2 {
   z-index: 1;
   background: var(--surface);
   padding: 8px 0 max(8px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line);
+  margin-top: 4px;
 }
 
 .viewer:has(.draft-submit-bar),
@@ -529,11 +515,11 @@ h2 {
   background: var(--lab-paper);
 }
 .viewer:has(.draft-submit-bar) .product-card {
-  padding-inline: 10px;
+  padding-inline: var(--row-inset);
 }
 .viewer:has(.draft-submit-bar) .product-list {
   border: 1px solid var(--lab-line);
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   overflow: clip;
   background: var(--lab-surface);
 }
@@ -550,16 +536,17 @@ h2 {
 }
 .draft-submit-price {
   padding-inline-start: 10px;
-  border-inline-start: 1px solid currentColor;
+  border-inline-start: 1px solid
+    color-mix(in srgb, currentColor 32%, transparent);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .alternatives-current[data-slot="card"] {
   gap: 0;
-  padding: 9px 12px;
+  padding: var(--row-inset);
   background: var(--lab-surface);
   border-color: var(--lab-line);
-  border-radius: 10px;
+  border-radius: var(--radius-panel);
 }
 .alternatives-current
   .product-action-row
@@ -567,13 +554,13 @@ h2 {
 .alternative-options
   .product-action-row
   [data-viewer-component="product-summary"] {
-  padding: 4px 2px;
+  padding: 4px 0;
 }
 .alternatives .product-comparison {
   padding: 0;
 }
 .alternatives .alternative-choice {
-  padding: 6px 8px;
+  padding: 8px var(--row-inset);
   background: var(--lab-surface);
 }
 .alternatives-current [data-viewer-component="product-quantity"] {
@@ -584,6 +571,6 @@ h2 {
 }
 .alternatives .alternative-options > div {
   border: 1px solid var(--lab-line);
-  border-radius: 10px;
+  border-radius: var(--radius-panel);
   overflow: clip;
 }

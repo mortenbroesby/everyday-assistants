@@ -74,6 +74,7 @@ input:where([data-slot="input"]) {
 /* The embedded viewer has a 14px root; retain the Lab default touch target. */
 [data-slot="button"][data-size="default"] {
   min-height: 44px;
+  font-size: 14px;
 }
 
 button[data-slot="button"][data-block] {

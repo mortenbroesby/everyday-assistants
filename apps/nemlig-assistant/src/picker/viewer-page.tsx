@@ -304,7 +304,6 @@ function ProductCard({
       view={view}
       quantity={comparison ? undefined : quantity}
       thumbnailSrc={thumbnailSrc}
-      fillImageToRow={!comparison}
     />
   );
   const detailSummary = (
@@ -750,16 +749,15 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
     (confirmedSubmission && !continueSubmitted);
   const basketMenu = review && (
     <div className="basket-menu">
-      <button
-        type="button"
-        className="basket-menu-trigger"
+      <Button
+        iconOnly
         aria-label="Shopping list options"
         aria-expanded={basketMenuOpen}
         disabled={editsBlocked}
         onClick={() => setBasketMenuOpen((open) => !open)}
       >
-        <Layers3 aria-hidden="true" size={20} />
-      </button>
+        <Layers3 aria-hidden="true" />
+      </Button>
       {basketMenuOpen && (
         <div
           className="basket-menu-options"
