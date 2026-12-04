@@ -1,4 +1,3 @@
-import { Card } from "./lab-ui/card.js";
 import { Label } from "./lab-ui/label.js";
 import { Input } from "./lab-ui/input.js";
 import { summarizeDraft } from "./draft-summary.js";
@@ -337,7 +336,7 @@ function ProductCard({
   );
   const summary = (
     <ProductSummary
-      layout={comparison ? "row" : "list"}
+      layout={comparison && !onChoice ? "row" : "list"}
       view={view}
       quantity={comparison ? undefined : quantity}
       thumbnailSrc={thumbnailSrc}
@@ -404,20 +403,24 @@ function ProductCard({
                     onClick={() => setOverlayOpen(true)}
                   >
                     {summary}
+                  </ProductSummaryButton>
+                  <div className="swap-choice-footer">
                     {priceDifference && (
                       <span className="swap-price-difference">
                         {priceDifference}
                       </span>
                     )}
-                  </ProductSummaryButton>
-                  <Button
-                    aria-label={`Replace with ${productName(view)}`}
-                    aria-description={priceDifference}
-                    disabled={disabled || !isUsable(view)}
-                    onClick={onChoice}
-                  >
-                    Replace
-                  </Button>
+                    <Button
+                      color="primary"
+                      aria-label={`Replace with ${productName(view)}`}
+                      aria-description={priceDifference}
+                      disabled={disabled || !isUsable(view)}
+                      onClick={onChoice}
+                    >
+                      <ArrowLeftRight aria-hidden="true" />
+                      Replace
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <ProductSummaryButton
@@ -1122,7 +1125,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
             <div className="alternatives-scroll">
               <Button
                 className="alternatives-back"
-                color="secondary"
+                variant="ghost"
                 disabled={uncertainSubmission}
                 onClick={() => actions.onNavigate("ready")}
               >
@@ -1131,8 +1134,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   ? "Back to draft"
                   : "Back to shopping list"}
               </Button>
-              <Card
-                role="region"
+              <section
                 className="alternatives-current"
                 aria-labelledby="current-product-title"
               >
@@ -1142,7 +1144,9 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   tabIndex={-1}
                 >
                   Current product
-                  {currentSwapItem && ` · ${currentSwapItem.quantity} ×`}
+                  {currentSwapItem && (
+                    <span>Qty {currentSwapItem.quantity}</span>
+                  )}
                 </h2>
                 {currentSwapItem && (
                   <ProductCard
@@ -1153,7 +1157,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                     {...disclosureProps(currentSwapItem.product_id)}
                   />
                 )}
-              </Card>
+              </section>
               <form
                 key={`${review.alternatives.product_id}:${review.alternatives.query}`}
                 onSubmit={(event) => {
@@ -1189,7 +1193,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                 aria-busy={replacementPendingId !== undefined || undefined}
               >
                 <h2 id="alternative-options-title">
-                  Alternatives ({review.alternatives.views.length})
+                  Alternatives <span>{review.alternatives.views.length}</span>
                 </h2>
                 {review.alternatives.views.length === 0 ? (
                   <p className="alternatives-empty" role="status">
