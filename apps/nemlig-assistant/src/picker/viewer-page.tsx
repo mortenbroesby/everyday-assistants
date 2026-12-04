@@ -1,3 +1,6 @@
+import { Label } from "./lab-ui/label.js";
+import { Input } from "./lab-ui/input.js";
+import { summarizeDraft } from "./draft-summary.js";
 import { useViewerDiagnostics } from "./viewer-diagnostics.js";
 import {
   useEffect,
@@ -9,7 +12,16 @@ import {
 import * as Dialog from "@radix-ui/react-dialog";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useDrag } from "@use-gesture/react";
-import { ArrowLeft, Layers3, LoaderCircle, ShoppingBasket } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  Trash2,
+  X,
+  Layers3,
+  LoaderCircle,
+  Search,
+  ShoppingBasket,
+} from "lucide-react";
 import type { ProductView } from "../product-presentation.js";
 import type { ReviewItem, ViewerReview } from "../review-schema.js";
 import {
@@ -21,6 +33,7 @@ import {
   ProductFacts,
   productName,
   ProductSummary,
+  ProductThumbnail,
   ProductSummaryButton,
   QuantityControl,
   ViewerButton as Button,
@@ -144,6 +157,26 @@ export type ViewerPageProps = {
   actions: ViewerPageActions;
 };
 
+function swapPriceDifference(
+  current: ReviewItem | undefined,
+  candidate: ProductView,
+) {
+  if (current?.view.status !== "complete" || candidate.status !== "complete") {
+    return undefined;
+  }
+  const original = current.view.product.price;
+  const replacement = candidate.product.price;
+  if (original === undefined || replacement === undefined) {
+    return undefined;
+  }
+  const cents =
+    (Math.round(replacement * 100) - Math.round(original * 100)) *
+    current.quantity;
+  return cents === 0
+    ? "Same total price"
+    : `${money(Math.abs(cents) / 100)} ${cents < 0 ? "less" : "more"} for ${current.quantity}`;
+}
+
 // Kept as one component because its swipe gesture, details, and controls share one product row.
 // fallow-ignore-next-line complexity
 function ProductCard({
@@ -157,6 +190,7 @@ function ProductCard({
   onOpenAlternatives,
   expandedFacts,
   onFactExpandedChange,
+  priceDifference,
   comparison = false,
 }: {
   view: ProductView;
@@ -166,9 +200,10 @@ function ProductCard({
   onQuantity?: (quantity: number) => void;
   onRemove?: () => void;
   onChoice?: () => void;
-  onOpenAlternatives?: () => void;
+  onOpenAlternatives?: (trigger: HTMLButtonElement) => void;
   expandedFacts?: ReadonlySet<string>;
   onFactExpandedChange?: (factKey: string, expanded: boolean) => void;
+  priceDifference?: string;
   comparison?: boolean;
 }) {
   const [overlayOpen, setOverlayOpen] = useState(false);
@@ -214,16 +249,29 @@ function ProductCard({
       cancelSwipe.current = down && !canceled ? cancel : undefined;
       const dx = x - startX;
       const dy = Math.abs(y - startY);
-      setSwipeOffset(active ? Math.min(0, dx) : 0);
-      // The library also ends drags on cancellation or lost capture; only release opens actions.
+      const travel = actionsOpen ? dx : -dx;
+      const horizontal = travel > dy * 1.5;
+      const deadZone = (rowRef.current?.clientWidth ?? 0) * 0.2;
+      const beyondDeadZone = travel - deadZone;
+      setSwipeOffset(
+        active && horizontal && beyondDeadZone > 0
+          ? Math.sign(dx) * beyondDeadZone * 0.65
+          : 0,
+      );
+      // The library also ends drags on cancellation or lost capture; only a deliberate release switches sides.
       if (
         last &&
         !canceled &&
         ["pointerup", "touchend", "mouseup"].includes(event.type) &&
-        dx <= -48 &&
-        -dx > dy * 1.5
+        beyondDeadZone > 0 &&
+        travel >= 88 &&
+        horizontal
       ) {
-        openActions(summaryRef.current);
+        if (actionsOpen) {
+          closeActions();
+        } else {
+          openActions(summaryRef.current);
+        }
       }
     },
     {
@@ -235,7 +283,7 @@ function ProductCard({
       // Capture cancellation even before the movement threshold is crossed.
       triggerAllEvents: true,
       tapsThreshold: 10,
-      pointer: { keys: false },
+      pointer: { keys: false, capture: !actionsOpen },
     },
   );
   const quantity =
@@ -258,10 +306,24 @@ function ProductCard({
   );
   const actionControls = (
     <div className="product-action-controls">
-      <button
-        type="button"
-        className="product-action-item product-action-icon"
+      {quantityControl}
+      <Button
+        iconOnly
+        aria-label="Find alternatives"
+        title="Find alternatives"
+        disabled={!onOpenAlternatives || disabled}
+        onClick={(event) => {
+          setActionsOpen(false);
+          setOverlayOpen(false);
+          onOpenAlternatives?.(event.currentTarget);
+        }}
+      >
+        <ArrowLeftRight aria-hidden="true" />
+      </Button>
+      <Button
+        iconOnly
         aria-label="Remove product"
+        title="Remove product"
         disabled={!onRemove || disabled}
         onClick={() => {
           setOverlayOpen(false);
@@ -269,61 +331,22 @@ function ProductCard({
           onRemove?.();
         }}
       >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          width="28"
-          height="28"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        className="product-action-item product-action-icon"
-        aria-label="Find alternatives"
-        title="Find alternatives"
-        disabled={!onOpenAlternatives || disabled}
-        onClick={() => {
-          setActionsOpen(false);
-          setOverlayOpen(false);
-          onOpenAlternatives?.();
-        }}
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          width="28"
-          height="28"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M5 8h14m-4-4 4 4-4 4M19 16H5m4-4-4 4 4 4" />
-        </svg>
-      </button>
-      {quantityControl}
+        <Trash2 aria-hidden="true" />
+      </Button>
     </div>
   );
   const summary = (
     <ProductSummary
+      layout={comparison && !onChoice ? "row" : "list"}
       view={view}
-      quantity={quantity}
+      quantity={comparison ? undefined : quantity}
       thumbnailSrc={thumbnailSrc}
-      fillImageToRow={!comparison}
     />
   );
   const detailSummary = (
     <ProductSummary
       view={view}
-      quantity={quantity}
+      quantity={comparison ? undefined : quantity}
       thumbnailSrc={thumbnailSrc}
       layout="detail"
     />
@@ -364,7 +387,7 @@ function ProductCard({
           className={`product-card${comparison ? " product-comparison" : ""}`}
           inert={actionsOpen}
           style={{
-            transform: `translateX(${actionsOpen ? "-100%" : `${swipeOffset}px`})`,
+            transform: `translateX(${actionsOpen ? `calc(-100% + ${swipeOffset}px)` : `${swipeOffset}px`})`,
           }}
         >
           <div className="product-details">
@@ -382,15 +405,23 @@ function ProductCard({
                   >
                     {summary}
                   </ProductSummaryButton>
-                  <button
-                    type="button"
-                    className="alternative-select-action"
-                    aria-label={`Replace with ${productName(view)}`}
-                    disabled={disabled || !isUsable(view)}
-                    onClick={onChoice}
-                  >
-                    Replace
-                  </button>
+                  <div className="swap-choice-footer">
+                    {priceDifference && (
+                      <span className="swap-price-difference">
+                        {priceDifference}
+                      </span>
+                    )}
+                    <Button
+                      color="primary"
+                      aria-label={`Replace with ${productName(view)}`}
+                      aria-description={priceDifference}
+                      disabled={disabled || !isUsable(view)}
+                      onClick={onChoice}
+                    >
+                      <ArrowLeftRight aria-hidden="true" />
+                      Replace
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <ProductSummaryButton
@@ -438,18 +469,6 @@ function ProductCard({
               </ProductSummaryButton>
             )}
           </div>
-          {item && !comparison && (
-            <button
-              type="button"
-              className="product-edit-action"
-              aria-label={`Edit ${productName(view, item.product_id)}`}
-              aria-expanded={actionsOpen}
-              disabled={disabled}
-              onClick={(event) => openActions(event.currentTarget)}
-            >
-              Edit
-            </button>
-          )}
         </article>
         {actionsOpen && (
           <div
@@ -457,17 +476,23 @@ function ProductCard({
             role="group"
             aria-label={`Actions for ${productName(view, item?.product_id)}`}
             tabIndex={-1}
+            aria-description="Swipe right or press Escape to return to the product"
+            aria-keyshortcuts="Escape"
+            {...bindSwipe()}
+            style={{ transform: `translateX(${swipeOffset}px)` }}
             ref={actionsRef}
           >
             <div className="product-inline-header">
+              <ProductThumbnail view={view} thumbnailSrc={thumbnailSrc} />
               <strong>{productName(view, item?.product_id)}</strong>
-              <button
-                type="button"
+              <Button
+                iconOnly
                 aria-label="Close product actions"
+                title="Close product actions"
                 onClick={closeActions}
               >
-                ×
-              </button>
+                <X aria-hidden="true" />
+              </Button>
             </div>
             {actionControls}
           </div>
@@ -491,16 +516,17 @@ function ProductCard({
                 {productName(view, item?.product_id)}
               </Dialog.Title>
               <Dialog.Close asChild>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   aria-label={
                     comparison
                       ? "Back to alternatives"
                       : "Back to shopping list"
                   }
                 >
-                  <ArrowLeft aria-hidden="true" size={24} />
-                </button>
+                  <ArrowLeft aria-hidden="true" />
+                  Back
+                </Button>
               </Dialog.Close>
             </div>
             <div className="product-overlay-details">
@@ -680,8 +706,13 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
     destination === "alternatives"
       ? "Find an alternative"
       : review?.basketMode === "direct-basket"
-        ? "Temporary basket draft"
+        ? "Your grocery draft"
         : (review?.shoppingListName ?? "Shopping list");
+  const draftSummary =
+    directDraft && review
+      ? summarizeDraft(review.items, pendingQuantities)
+      : undefined;
+  const visibleItems = draftSummary?.items ?? review?.items ?? [];
   const visibleProductCount = review?.items.length ?? 0;
   const preparedProductCount =
     review?.submission?.review.lines?.reduce(
@@ -706,6 +737,9 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
         !review.shoppingListDirty) && review?.updateStatus === undefined,
   );
   const alternatives = review?.alternatives;
+  const currentSwapItem =
+    alternatives &&
+    review?.items.find((item) => item.product_id === alternatives.product_id);
   const showingAlternatives = Boolean(
     review && active && destination === "alternatives" && alternatives,
   );
@@ -718,14 +752,14 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
         opener.focus();
       } else {
         const source = alternativeProductId.current;
-        const sourceSummary =
+        const sourceControl =
           source === undefined
             ? null
             : document.querySelector<HTMLButtonElement>(
                 `.product-list [data-product-id="${source}"] [data-viewer-component="product-summary"]`,
               );
         (
-          sourceSummary ??
+          sourceControl ??
           document.querySelector<HTMLButtonElement>(
             '.product-list [data-viewer-component="product-summary"]',
           )
@@ -770,16 +804,15 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
     (confirmedSubmission && !continueSubmitted);
   const basketMenu = review && (
     <div className="basket-menu">
-      <button
-        type="button"
-        className="basket-menu-trigger"
+      <Button
+        iconOnly
         aria-label="Shopping list options"
         aria-expanded={basketMenuOpen}
         disabled={editsBlocked}
         onClick={() => setBasketMenuOpen((open) => !open)}
       >
-        <Layers3 aria-hidden="true" size={20} />
-      </button>
+        <Layers3 aria-hidden="true" />
+      </Button>
       {basketMenuOpen && (
         <div
           className="basket-menu-options"
@@ -791,6 +824,12 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
               ? "Temporary basket draft"
               : "Shopping list"}
           </p>
+          {directDraft && (
+            <p>
+              Edits stay in this draft until you add them to your basket. The
+              draft can expire after two hours of inactivity or a restart.
+            </p>
+          )}
           <Button
             color="secondary"
             role="menuitem"
@@ -865,10 +904,15 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
       ? review.items.length === 0
         ? "Start a shopping list in conversation."
         : safeTitle === "Find an alternative"
-          ? "Compare available options for this product."
+          ? undefined
           : review.basketMode === "direct-basket"
-            ? "Edits stay in this temporary draft until you explicitly submit. It may expire after two hours of inactivity and cannot be recovered after restart."
-            : "Changes save to this Nemlig shopping list automatically. Tap a product for details or choose Edit for actions."
+            ? [
+                draftSummary?.summary,
+                "Tap for details or swipe left for actions.",
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : "Changes save to this Nemlig shopping list automatically. Tap a product for details or swipe left for actions."
       : basket
         ? "Your current Nemlig basket. This view cannot change it."
         : screen.kind === "picker"
@@ -1082,7 +1126,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
             <div className="alternatives-scroll">
               <Button
                 className="alternatives-back"
-                color="secondary"
+                variant="ghost"
                 disabled={uncertainSubmission}
                 onClick={() => actions.onNavigate("ready")}
               >
@@ -1101,21 +1145,19 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   tabIndex={-1}
                 >
                   Current product
+                  {currentSwapItem && (
+                    <span>Qty {currentSwapItem.quantity}</span>
+                  )}
                 </h2>
-                {review.items
-                  .filter(
-                    (item) =>
-                      item.product_id === review.alternatives?.product_id,
-                  )
-                  .map((item) => (
-                    <ProductCard
-                      key={item.product_id}
-                      view={item.view}
-                      thumbnailSrc={thumbnail(item.view)}
-                      disabled={busy}
-                      {...disclosureProps(item.product_id)}
-                    />
-                  ))}
+                {currentSwapItem && (
+                  <ProductCard
+                    comparison
+                    view={currentSwapItem.view}
+                    thumbnailSrc={thumbnail(currentSwapItem.view)}
+                    disabled={busy}
+                    {...disclosureProps(currentSwapItem.product_id)}
+                  />
+                )}
               </section>
               <form
                 key={`${review.alternatives.product_id}:${review.alternatives.query}`}
@@ -1132,18 +1174,24 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   }
                 }}
               >
-                <label htmlFor="alternative-query">
+                <Label htmlFor="alternative-query">
                   Search for more products
-                </label>
-                <input
+                </Label>
+                <Input
                   id="alternative-query"
                   name="query"
                   type="search"
                   maxLength={200}
                   defaultValue={review.alternatives.query}
                 />
-                <Button color="secondary" type="submit" disabled={editsBlocked}>
-                  Search products
+                <Button
+                  iconOnly
+                  aria-label="Search"
+                  title="Search"
+                  type="submit"
+                  disabled={editsBlocked}
+                >
+                  <Search aria-hidden="true" />
                 </Button>
               </form>
               <section
@@ -1151,10 +1199,13 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                 aria-labelledby="alternative-options-title"
                 aria-busy={replacementPendingId !== undefined || undefined}
               >
-                <h2 id="alternative-options-title">Available products</h2>
+                <h2 id="alternative-options-title">
+                  Alternatives <span>{review.alternatives.views.length}</span>
+                </h2>
                 {review.alternatives.views.length === 0 ? (
                   <p className="alternatives-empty" role="status">
-                    No alternatives were returned. Try another search.
+                    No matches for “{review.alternatives.query}”. Try a
+                    different name or brand.
                   </p>
                 ) : (
                   <div>
@@ -1172,6 +1223,10 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                             editsBlocked || replacementPendingId !== undefined
                           }
                           comparison
+                          priceDifference={swapPriceDifference(
+                            currentSwapItem,
+                            view,
+                          )}
                           {...(id === undefined ? {} : disclosureProps(id))}
                           onChoice={() => {
                             if (id !== undefined) {
@@ -1217,7 +1272,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
         visibleProductCount > 0 &&
         destination !== "alternatives" && (
           <BasketList
-            items={review.items}
+            items={visibleItems}
             renderItem={(item) => {
               const alternativeQuery =
                 item.view.status === "complete"
@@ -1241,23 +1296,20 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   disabled={editsBlocked}
                   onQuantity={(quantity) => actions.onQuantity(item, quantity)}
                   onRemove={() => {
-                    const index = review.items.findIndex(
+                    const index = visibleItems.findIndex(
                       (current) => current.product_id === item.product_id,
                     );
                     const neighbor =
-                      review.items[index + 1] ?? review.items[index - 1];
+                      visibleItems[index + 1] ?? visibleItems[index - 1];
                     removalFocus.current = {
                       removedId: item.product_id,
                       nextId: neighbor?.product_id,
                     };
                     actions.onRemove(item);
                   }}
-                  onOpenAlternatives={() => {
+                  onOpenAlternatives={(trigger) => {
                     alternativeProductId.current = item.product_id;
-                    alternativeOpener.current =
-                      document.activeElement instanceof HTMLElement
-                        ? document.activeElement
-                        : null;
+                    alternativeOpener.current = trigger;
                     actions.onOpenAlternatives(item, alternativeQuery);
                   }}
                 />
@@ -1430,7 +1482,9 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   </Button>
                 </>
               )}
-            <ActionFooter>
+            <ActionFooter
+              sticky={directDraft && review.submission?.status !== "prepared"}
+            >
               {review.submission?.status !== "prepared" && (
                 <Button
                   color="primary"
@@ -1440,7 +1494,13 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                     review.shoppingListDirty === true ||
                     review.updateStatus !== undefined ||
                     editsBlocked ||
-                    hasUnreadyItem
+                    hasUnreadyItem ||
+                    (directDraft && !draftSummary?.units)
+                  }
+                  aria-label={
+                    draftSummary && !submitting
+                      ? `${draftSummary.action} · ${draftSummary.estimate}`
+                      : undefined
                   }
                   onClick={actions.onSubmit}
                 >
@@ -1456,12 +1516,24 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   ) : (
                     <>
                       <ShoppingBasket aria-hidden="true" size={18} />
-                      Add to Nemlig basket
+                      {draftSummary ? (
+                        <>
+                          <span className="draft-submit-label">
+                            {draftSummary.action}
+                          </span>
+                          <span className="draft-submit-price">
+                            <span className="visually-hidden"> · </span>
+                            {draftSummary.estimate}
+                          </span>
+                        </>
+                      ) : (
+                        "Add to Nemlig basket"
+                      )}
                     </>
                   )}
                 </Button>
               )}
-              {review.shoppingListId === undefined && (
+              {!directDraft && review.shoppingListId === undefined && (
                 <p className="status" role="status">
                   Choose products in conversation to add to this temporary
                   basket draft.

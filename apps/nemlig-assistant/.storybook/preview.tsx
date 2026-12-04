@@ -1,4 +1,5 @@
 import type { Decorator, Preview } from "@storybook/react-vite";
+import { catalogCanvas } from "../src/picker/lab-ui/stories/catalog-canvas.js";
 import "../src/picker/styles.css";
 import "./host-preview.css";
 
@@ -33,8 +34,14 @@ export const appTab: Decorator = (Story) => (
 );
 
 const preview: Preview = {
+  decorators: [catalogCanvas],
   parameters: {
     layout: "fullscreen",
+    options: {
+      storySort: {
+        order: ["Component suite", ["Catalog", "Foundations", "*"], "Picker"],
+      },
+    },
     controls: { disable: true },
   },
 };

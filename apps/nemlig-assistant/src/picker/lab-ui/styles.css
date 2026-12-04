@@ -1,0 +1,175 @@
+/* Shared Frontend Lab primitives, themed for Nemlig. */
+@layer theme, components;
+@import "tailwindcss/theme.css" layer(theme);
+/* Older shells have unlayered button rules. Emit the Lab utilities at the
+   same cascade level so their class selectors win over shell tag selectors. */
+@import "tailwindcss/utilities.css" source(none);
+@import "tw-animate-css";
+@import "./theme.css";
+@source "./*.tsx";
+
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:not(:where([data-theme="light"], [data-theme="light"] *)) {
+      @slot;
+    }
+  }
+}
+
+/*! Frontend Lab UI · MIT License
+Copyright (c) 2023 shadcn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+
+@theme inline {
+  --color-background: var(--lab-surface);
+  --color-foreground: var(--lab-ink);
+  --color-card: var(--lab-surface);
+  --color-card-foreground: var(--lab-ink);
+  --color-primary: var(--lab-accent);
+  --color-primary-foreground: var(--lab-accent-foreground);
+  --color-secondary: var(--lab-paper);
+  --color-secondary-foreground: var(--lab-ink);
+  --color-popover: var(--lab-surface);
+  --color-popover-foreground: var(--lab-ink);
+  --color-muted: var(--lab-paper);
+  --color-muted-foreground: var(--lab-muted);
+  --color-border: var(--lab-line);
+  --color-accent: var(--lab-hover);
+  --color-accent-foreground: var(--lab-ink);
+  --color-pressed: var(--lab-selected);
+  --color-primary-hover: var(--lab-accent-hover);
+  --color-input: var(--lab-control-border);
+  --color-ring: var(--lab-focus);
+  --color-destructive: var(--lab-danger);
+}
+
+@layer components {
+  :where([data-slot]) {
+    box-sizing: border-box;
+    border-width: 0;
+    border-style: solid;
+    border-color: var(--lab-line);
+  }
+  :where(button[data-slot], input[data-slot], textarea[data-slot]) {
+    font: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border-radius: 0;
+  }
+  :where(button[data-slot]:hover) {
+    background: transparent;
+  }
+  :where(button[data-slot]) {
+    cursor: pointer;
+  }
+  :where(button[data-slot]:disabled) {
+    cursor: not-allowed;
+  }
+  :where(
+    label[data-slot],
+    h2[data-slot],
+    h3[data-slot],
+    p[data-slot],
+    [data-slot="accordion-header"]
+  ) {
+    margin: 0;
+    line-height: 1.5;
+    letter-spacing: normal;
+  }
+  :where(ol[data-slot], ul[data-slot]) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  :where([data-slot="table"]) {
+    border-collapse: collapse;
+  }
+  :where(
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-content"],
+    [data-slot="sheet-content"],
+    [data-slot="popover-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="select-content"]
+  ) {
+    color: var(--lab-ink);
+    font-family: inherit;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot],
+  [data-slot]::before,
+  [data-slot]::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Restore neutral native defaults on old shells for variants such as ghost,
+   which intentionally supply no idle fill. Utility classes remain stronger. */
+button:where([data-slot="button"]),
+input:where([data-slot="input"]) {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+/* Keep the compact dimensions consistent across viewer shells. */
+[data-slot="button"][data-size="default"] {
+  min-height: var(--button-size);
+  font-size: 13px;
+}
+
+button[data-slot="button"][data-block] {
+  width: 100%;
+  white-space: normal;
+}
+
+button[data-slot="button"][data-size="icon"] {
+  flex: none;
+  position: relative;
+  width: var(--button-size);
+  height: var(--button-size);
+  min-height: var(--button-size);
+  padding: 0;
+}
+button[data-slot="button"][data-size="icon"] > svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+/* Extend the icon hit area into the surrounding gap. */
+button[data-slot="button"][data-size="icon"]::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: calc(11 * var(--spacing));
+  height: calc(11 * var(--spacing));
+  transform: translate(-50%, -50%);
+  border-radius: inherit;
+}

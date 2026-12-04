@@ -82,7 +82,7 @@ this includes existing basket rows and does not clear the basket.
   Default suggestions preserve supported lactose-free, gluten-free and vegan
   labels on the selected product, including combinations. They also retain the
   brand for branded biscuit subcategories. You can search for more products
-  even when no suggested substitute has all the required label evidence.
+  even when no suggested substitute has all the required label evidence. The swap screen shows the current quantity and the total price difference for each priced replacement. In the interactive grocery draft demo, click a product, then the two-arrow button to try a swap.
 - Use one shared product presentation when the host supports it, with a
   structured and plain-text fallback for headless clients.
 
@@ -160,7 +160,7 @@ destinations are omitted.
 
 The shared product viewer edits temporary, process-local drafts with product
 details, alternatives, quantities, removal, and accessible touch/keyboard
-controls. Each editable row has an Edit button. In alternative results, Replace
+controls. Swipe left on an editable row, or focus the product and press Shift+F10, to reveal its controls. Use the close button, swipe right, or press Escape to return to the product. Tapping a product opens its photo, package and pricing together. Tabs show the supplied product facts, with editing controls below. In alternative results, Replace
 applies the selected product to the row. The Add to Nemlig basket button shows
 progress while its submission is pending. Choosing products does not write to Nemlig. A user may load an exact
 saved list as a read-only source; its contents are copied into a new draft, and
@@ -425,8 +425,10 @@ pnpm nemlig:smoke:package
 
 Tests use synthetic HTTP responses and never access a real Nemlig account.
 
-For the connected picker walkthrough, run `pnpm storybook` from this
-directory and open **Picker/Visual contract → AppTabWalkthrough**. It renders
+Run `pnpm storybook` from this directory. The opening catalog shows each
+component in use and links to its interactive examples.
+
+For the connected picker walkthrough, open **Picker/Visual contract → AppTabWalkthrough**. It renders
 the production `ViewerPage` with clearly labeled simulated host and provider
 responses; **AppTabWalkthroughChecks** runs the companion click-through. These
 fixtures demonstrate UI behavior only and do not verify live Nemlig responses.
@@ -552,8 +554,10 @@ This README is the user-facing inventory of shipped feature sets:
 - hosted conversation show/edit actions that advertise the shared review resource
 - owner-scoped durable no-replay fences for uncertain direct writes, with
   bounded retention for completed receipts
-- shared product presentation with tap-to-open details, visible Edit actions, and alternatives
-- product photos from the Nemlig storefront in the shared viewer, with compact text-only rows for unavailable photos and one **Details** link for diagnosing failed loads
+- the grocery viewer uses Frontend Lab’s shared UI components with a green adaptation of [Vercel’s Geist color roles](https://vercel.com/geist/colors) in light and dark mode. Cards and fields use raised surfaces, badges use a quiet tint, and buttons distinguish default, hover, pressed, and focus states
+- direct-draft review puts unavailable or unconfirmed products first, with quantities and line prices visible at rest. The basket button shows the number of currently available units and the estimated product subtotal when prices are known. Basket submission remains an explicit action.
+- shared product presentation with tap-to-open details, one slide-in tray with consistently sized green-themed action buttons
+- product photos from the Nemlig storefront in the shared viewer, with a compact grocery illustration when a photo is unavailable. **Details** explains observed load failures. Phone previews and Storybook use representative fixture photos.
 - copyable card diagnostics for build identity and photo loading, plus hosted version checks from CLI and MCP
 - read-only actual Nemlig basket inspection
 - one-request additive basket Submit with readback and durable no-replay

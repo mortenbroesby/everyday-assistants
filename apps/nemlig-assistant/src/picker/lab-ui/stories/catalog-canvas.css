@@ -1,0 +1,51 @@
+.catalog-canvas {
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: var(--space-4);
+  color: var(--lab-ink);
+}
+
+.catalog-canvas :where(.catalog-stack, .catalog-field, .catalog-log) {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.catalog-canvas .catalog-field {
+  gap: var(--space-2);
+}
+.catalog-canvas .catalog-log {
+  padding: var(--space-4);
+}
+.catalog-canvas :where(.catalog-field, .catalog-stack, .catalog-log) > p {
+  margin: 0;
+}
+
+.catalog-canvas :where(.catalog-label-row, .catalog-divider) {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+.catalog-canvas .catalog-divider {
+  height: 2rem;
+}
+.catalog-canvas .catalog-scrollbox {
+  height: 12rem;
+  border: 1px solid var(--lab-line);
+  border-radius: var(--radius-control);
+}
+.catalog-canvas .catalog-placeholder-title {
+  width: min(12rem, 100%);
+  height: 1.25rem;
+}
+.catalog-canvas .catalog-placeholder-line {
+  width: min(16rem, 100%);
+  height: 1rem;
+}
+.catalog-canvas .catalog-placeholder-image {
+  width: 100%;
+  height: 8rem;
+}
+.catalog-canvas .catalog-error {
+  color: var(--lab-danger);
+  font-size: var(--type-meta);
+}

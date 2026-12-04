@@ -25,7 +25,7 @@ const html = `<!doctype html>
   <style>
     body{font:15px/1.45 system-ui,sans-serif;margin:0;padding:16px;color:#273329;background:#fff}
     #load-error{max-width:36rem;margin:1rem auto;padding:1rem;border:1px solid #d9dfd8;border-radius:12px}
-    button{font:inherit;min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:#426744;color:#fff}
+    #retry{font:inherit;min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:#426744;color:#fff}
     [hidden]{display:none!important}
   </style>
 </head>

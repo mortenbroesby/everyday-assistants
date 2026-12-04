@@ -6,8 +6,8 @@ type Tone = "neutral" | "success" | "warning";
 
 const Surface = styled.section<{ tone: Tone }>(({ tone }) => ({
   display: "grid",
-  gap: 10,
-  padding: 16,
+  gap: "var(--space-3)",
+  padding: "var(--space-4)",
   border: "1px solid var(--line)",
   borderRadius: 16,
   background: tone === "success" ? "var(--soft)" : "var(--surface)",
@@ -22,7 +22,11 @@ const Surface = styled.section<{ tone: Tone }>(({ tone }) => ({
     lineHeight: 1.5,
   },
 }));
-const Actions = styled.div({ display: "grid", gap: 8, marginTop: 2 });
+const Actions = styled.div({
+  display: "grid",
+  gap: "var(--space-2)",
+  marginTop: "var(--space-1)",
+});
 
 /** Compact status, confirmation, and zero-selection composition. It owns no business state. */
 export function OutcomeSurface({

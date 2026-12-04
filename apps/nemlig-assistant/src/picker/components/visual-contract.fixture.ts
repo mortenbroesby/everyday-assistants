@@ -45,7 +45,15 @@ export function alternativesFor(
 ) {
   return {
     ...review,
-    alternatives: { product_id: productId, query, views },
+    alternatives: {
+      product_id: productId,
+      query,
+      views: views.filter(
+        (view) =>
+          view.status === "complete" &&
+          !review.items.some((item) => item.product_id === view.product.id),
+      ),
+    },
   };
 }
 

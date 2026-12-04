@@ -1,59 +1,67 @@
 import styled from "@emotion/styled";
+import {
+  Apple,
+  Banana,
+  Carrot,
+  Fish,
+  Milk,
+  Minus,
+  Plus,
+  ShoppingBasket,
+  type LucideIcon,
+} from "lucide-react";
+import { Badge } from "../lab-ui/badge.js";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
 import type { ProductView } from "../../product-presentation.js";
 import { safeNemligImageUrl } from "../../product-presentation.js";
 import { ViewerButton } from "./button.js";
 import { isUsable, money, productName } from "./format.js";
 
-type SummaryLayout = "row" | "detail";
+type SummaryLayout = "row" | "list" | "detail";
 type CompleteProductView = Extract<ProductView, { status: "complete" }>;
 type CompleteProduct = CompleteProductView["product"];
 
-const SummaryContent = styled.span<{
-  $fillImageToRow: boolean;
-  $layout: SummaryLayout;
-}>(({ $fillImageToRow, $layout }) => ({
-  display: "grid",
-  width: "100%",
-  minWidth: 0,
-  gridTemplateColumns:
-    $layout === "detail"
-      ? "minmax(0, 1fr)"
-      : $fillImageToRow
-        ? "80px minmax(0, 1fr)"
-        : "58px minmax(0, 1fr)",
-  "&:has(> [hidden])": { gridTemplateColumns: "minmax(0, 1fr)" },
-  alignItems:
-    $layout === "detail" ? "start" : $fillImageToRow ? "stretch" : "start",
-  gap: $layout === "detail" ? 16 : 12,
-  "@media (max-width: 360px)": {
+const SummaryContent = styled.span<{ $layout: SummaryLayout }>(
+  ({ $layout }) => ({
+    display: "grid",
+    width: "100%",
+    minWidth: 0,
     gridTemplateColumns:
       $layout === "detail"
-        ? "minmax(0, 1fr)"
-        : $fillImageToRow
-          ? "70px minmax(0, 1fr)"
-          : "52px minmax(0, 1fr)",
-  },
-}));
+        ? "minmax(0, 2fr) minmax(0, 3fr)"
+        : "auto minmax(0, 1fr)",
+    alignItems: $layout === "detail" ? "stretch" : "start",
+    gap: $layout === "detail" ? "0" : "var(--space-3)",
+    ...($layout === "list" && {
+      gridTemplateColumns: "minmax(0, 1fr) minmax(0, 2fr)",
+      alignItems: "stretch",
+      gap: 0,
+    }),
+  }),
+);
 const ProductVisual = styled.span<{
-  $fillImageToRow: boolean;
   $layout: SummaryLayout;
-}>(({ $fillImageToRow, $layout }) => ({
+}>(({ $layout }) => ({
   display: "grid",
-  "&[hidden]": { display: "none" },
+  placeItems: "center",
   position: "relative",
-  minHeight: 58,
-  minWidth: 0,
-  width: $layout === "detail" ? "min(100%, 240px)" : undefined,
-  aspectRatio: $layout === "detail" ? "1" : undefined,
-  justifySelf: $layout === "detail" ? "center" : undefined,
-  alignSelf:
-    $layout === "detail" ? "start" : $fillImageToRow ? "stretch" : "start",
-  background: "var(--soft)",
+  width: $layout === "detail" ? "100%" : 52,
+  minHeight: $layout === "detail" ? "clamp(160px, 48vw, 244px)" : undefined,
+  aspectRatio: $layout === "detail" ? "auto" : "1",
+  justifySelf: $layout === "detail" ? "center" : "start",
+  borderRadius: $layout === "detail" ? 0 : "var(--radius-control)",
+  background: "var(--lab-paper, var(--soft))",
+  color: "var(--lab-muted, var(--muted))",
   overflow: "hidden",
-  "@media (max-width: 360px)": {
-    minHeight: 52,
-  },
+  "&[data-illustrated] svg":
+    $layout === "detail" ? { width: 52, height: 52 } : {},
+  ...($layout === "list" && {
+    width: "100%",
+    aspectRatio: "auto",
+    borderRadius: 0,
+    "& img": { objectFit: "cover" },
+    "& svg": { width: "min(45%, 56px)", height: "auto" },
+  }),
 }));
 const ProductImage = styled.img({
   position: "absolute",
@@ -62,11 +70,34 @@ const ProductImage = styled.img({
   width: "100%",
   height: "100%",
   border: 0,
-  objectFit: "cover",
+  objectFit: "contain",
   fontSize: ".65rem",
 });
-const ProductCopy = styled.span({ display: "grid", minWidth: 0, gap: 3 });
+const ProductCopy = styled.span<{ $layout: SummaryLayout }>(({ $layout }) => ({
+  display: "grid",
+  minWidth: 0,
+  gap: "var(--space-1)",
+  ...($layout === "detail" && {
+    alignContent: "center",
+    gap: "var(--space-2)",
+    padding: "var(--space-4)",
+    "& [data-product-name]": {
+      display: "block",
+      fontSize: "clamp(20px, 4vw, 28px)",
+      lineHeight: 1.12,
+    },
+    '& [data-viewer-component="product-price"]': { fontSize: "1.25rem" },
+  }),
+  ...($layout === "list" && {
+    alignContent: "center",
+    padding: "var(--row-inset)",
+  }),
+}));
 const ProductHeading = styled.span({
+  display: "flex",
+  alignItems: "baseline",
+  justifyContent: "space-between",
+  gap: "var(--space-2)",
   "& strong": {
     display: "-webkit-box",
     minWidth: 0,
@@ -74,49 +105,54 @@ const ProductHeading = styled.span({
     overflow: "hidden",
     WebkitBoxOrient: "vertical",
     WebkitLineClamp: 2,
-    fontSize: ".9rem",
-    lineHeight: 1.35,
-    fontWeight: 650,
+    fontSize: "var(--type-product)",
+    letterSpacing: "var(--tracking-heading)",
+    lineHeight: "20px",
+    fontWeight: 600,
   },
 });
+const ProductPricing = styled.span({
+  display: "flex",
+  alignItems: "baseline",
+  gap: "0 var(--space-2)",
+  flexWrap: "wrap",
+});
 const ProductPrice = styled.span({
-  fontSize: ".9rem",
+  fontSize: "1rem",
   fontWeight: 650,
   fontVariantNumeric: "tabular-nums",
 });
 const ProductMeta = styled.span({
   color: "var(--muted)",
-  fontSize: ".76rem",
-  lineHeight: 1.4,
+  fontSize: "var(--type-meta)",
+  lineHeight: 1.45,
   overflowWrap: "anywhere",
 });
 const ProductQuantity = styled.span({
-  width: "100%",
-  marginTop: 2,
-  color: "var(--accent)",
-  fontSize: ".8rem",
-  fontWeight: 650,
-  textAlign: "right",
+  flex: "none",
+  justifySelf: "start",
+  fontSize: "var(--type-meta)",
+  fontVariantNumeric: "tabular-nums",
+  color: "var(--muted)",
 });
 const Chips = styled.span({
   display: "flex",
   flexWrap: "wrap",
-  gap: 4,
-  marginTop: 2,
+  gap: "var(--space-1)",
 });
 const QuantityControlRoot = styled.div({
   display: "grid",
   width: "100%",
   gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
   alignItems: "center",
-  gap: 8,
-  marginTop: 10,
-  padding: "8px 0",
+  gap: "var(--space-2)",
+  marginTop: "var(--space-3)",
+  padding: "var(--space-2) 0",
   borderTop: "1px solid var(--line)",
   borderBottom: "1px solid var(--line)",
   fontSize: ".82rem",
   "& > :first-child": { gridColumn: "1 / -1" },
-  "& button": { width: "100%", minHeight: 40, padding: 0 },
+  "& button": { width: "100%", padding: 0 },
   "& [aria-live]": {
     width: 28,
     textAlign: "center",
@@ -148,15 +184,19 @@ const FactSummary = styled.summary({
 });
 const FactBody = styled.p({
   margin: 0,
-  padding: "0 0 10px",
+  padding: "0 0 var(--space-3)",
   color: "var(--muted)",
   fontSize: ".8rem",
   lineHeight: 1.45,
 });
-const FactList = styled.dl({ display: "grid", gap: 8, margin: 0 });
+const FactList = styled.dl({
+  display: "grid",
+  gap: "var(--space-2)",
+  margin: 0,
+});
 const FactListItem = styled.div({
   display: "grid",
-  gap: 2,
+  gap: "var(--space-1)",
   "& dt": { color: "var(--muted)", fontSize: ".8rem", fontWeight: 600 },
   "& dd": { margin: 0 },
 });
@@ -167,77 +207,128 @@ export const ProductSummaryButton = styled(ViewerButton)({
   width: "100%",
   minWidth: 0,
   minHeight: 62,
-  padding: "1px 0",
+  padding: "0 0",
   border: 0,
   borderRadius: 12,
   color: "inherit",
   background: "transparent",
   textAlign: "left",
   whiteSpace: "normal",
-  "&:hover:not(:disabled)": { background: "var(--soft)" },
+  "&:hover:not(:active)": { background: "transparent" },
 });
 
-function StatusChip({ children }: { children: string }) {
-  return (
-    <StatusChipVisual data-viewer-component="status-chip">
-      {children}
-    </StatusChipVisual>
-  );
-}
-
-const StatusChipVisual = styled.span({
-  display: "inline-flex",
-  width: "fit-content",
-  alignItems: "center",
+const StatusChip = styled(Badge)({
   minHeight: 20,
-  padding: "2px 6px",
-  borderRadius: 999,
-  color: "var(--accent)",
-  background: "var(--soft)",
-  fontSize: ".7rem",
-  fontWeight: 650,
-  lineHeight: 1,
+  fontSize: ".8rem",
+  "&[data-tone=warning]": {
+    color: "var(--lab-ink, var(--ink))",
+    background: "var(--warm)",
+    borderColor: "currentColor",
+  },
 });
 
-function ProductStatusChips({ view }: { view: ProductView }) {
-  if (view.status !== "complete") {
-    return null;
-  }
+function ProductStatusChips({ view }: { view: CompleteProductView }) {
   const product = view.product;
   const chips = [
     product.is_organic === true && "Organic",
     product.is_frozen === true && "Frozen",
     product.is_on_discount === true && "Offer",
-    product.available === false && "Unavailable",
-    product.available === undefined && "Availability unknown",
   ].filter((chip): chip is string => Boolean(chip));
-  return chips.length ? (
+  if (product.available === true && chips.length === 0) {
+    return null;
+  }
+  return (
     <Chips>
+      {product.available !== true && (
+        <StatusChip
+          variant="outline"
+          data-tone="warning"
+          data-viewer-component="status-chip"
+        >
+          {product.available === false ? "Unavailable" : "Availability unknown"}
+        </StatusChip>
+      )}
       {chips.map((chip) => (
-        <StatusChip key={chip}>{chip}</StatusChip>
+        <StatusChip
+          variant="secondary"
+          data-viewer-component="status-chip"
+          key={chip}
+        >
+          {chip}
+        </StatusChip>
       ))}
     </Chips>
-  ) : null;
+  );
+}
+
+const groceryIllustrations: ReadonlyArray<[RegExp, LucideIcon]> = [
+  [/^(?:bananas?|banan(?:er)?(?: (?:grøn|grønne|små))?)$/u, Banana],
+  [/^(?:apples?|æble|æbler)$/u, Apple],
+  [/^(?:carrots?|gulerod|gulerødder)$/u, Carrot],
+  [/^(?:salmon|laks|lakse(?:filet|portioner)(?: m\. skind)?)$/u, Fish],
+  [/^(?:(?:mini|let|sød|skummet)?mælk|(?:dairy |semi-skimmed )?milk)$/u, Milk],
+];
+
+function groceryIllustration(product?: CompleteProduct) {
+  const name = product?.name?.trim().toLowerCase() ?? "";
+  const brand = product?.brand?.trim().toLowerCase();
+  const unbranded =
+    brand && name.startsWith(`${brand} `) ? name.slice(brand.length + 1) : name;
+  // Match whole grocery names so a flavored or composite product keeps the neutral illustration.
+  const grocery = unbranded
+    .replace(
+      /^(?:organic|øko\.?|økologiske?)\s+|\s+(?:organic|øko\.?|økologiske?)$/gu,
+      "",
+    )
+    .trim();
+  return (
+    groceryIllustrations.find(([names]) => names.test(grocery))?.[1] ??
+    ShoppingBasket
+  );
+}
+
+export function ProductThumbnail({
+  view,
+  thumbnailSrc,
+  layout = "row",
+}: {
+  view: ProductView;
+  thumbnailSrc?: string;
+  layout?: SummaryLayout;
+}) {
+  const product = view.status === "complete" ? view.product : undefined;
+  const image =
+    product && (thumbnailSrc ?? safeNemligImageUrl(product.image_url));
+  return (
+    <ProductVisualImage
+      key={image}
+      image={image}
+      product={product}
+      alt={product ? (product.name ?? "Product") : ""}
+      layout={layout}
+    />
+  );
 }
 
 function ProductVisualImage({
   image,
   alt,
-  fillImageToRow,
+  product,
   layout,
 }: {
   image?: string;
   alt: string;
-  fillImageToRow: boolean;
+  product?: CompleteProduct;
   layout: SummaryLayout;
 }) {
   const [failedImage, setFailedImage] = useState<string>();
   const imageFailed = Boolean(image && failedImage === image);
+  const Illustration =
+    !image || imageFailed ? groceryIllustration(product) : undefined;
   return (
     <ProductVisual
-      $fillImageToRow={fillImageToRow}
       $layout={layout}
-      hidden={!image || imageFailed}
+      data-illustrated={!image || imageFailed || undefined}
       data-photo-failed={imageFailed || undefined}
     >
       {image && (
@@ -250,14 +341,32 @@ function ProductVisualImage({
           onError={() => setFailedImage(image)}
         />
       )}
+      {Illustration && (
+        <Illustration
+          role="img"
+          aria-label="Product illustration"
+          data-viewer-component="product-illustration"
+          size={28}
+          strokeWidth={1.6}
+        />
+      )}
     </ProductVisual>
   );
 }
 
-function lineTotal(price: number | undefined, quantity: number | undefined) {
-  return quantity !== undefined && typeof price === "number"
-    ? quantity * price
-    : price;
+function ProductLinePrice({
+  price,
+  quantity,
+}: {
+  price?: number;
+  quantity?: number;
+}) {
+  const total = price === undefined ? undefined : price * (quantity ?? 1);
+  return (
+    <ProductPrice data-viewer-component="product-price">
+      {money(total)}
+    </ProductPrice>
+  );
 }
 
 function productPackage(product: CompleteProduct) {
@@ -271,48 +380,55 @@ function productUnitPrice(product: CompleteProduct) {
   if (product.unit_price === undefined) {
     return product.unit ?? "Unit price unavailable";
   }
-  return `${money(product.unit_price)}${product.unit ? ` · ${product.unit}` : ""}`;
+  const unit = product.unit
+    ?.trim()
+    .replace(/^(?:[\d.,]+\s*)?(?:kr\.?|dkk)(?:\s*\/|$)\s*/iu, "")
+    .replace(/\.$/u, "")
+    .toLowerCase();
+  const amount = money(product.unit_price);
+  return unit ? `${amount}/${unit === "ltr" ? "l" : unit}` : amount;
 }
 
 function CompleteProductSummary({
   view,
   quantity,
   thumbnailSrc,
-  fillImageToRow,
   layout,
 }: {
   view: CompleteProductView;
   quantity?: number;
   thumbnailSrc?: string;
-  fillImageToRow: boolean;
   layout: SummaryLayout;
 }) {
   const product = view.product;
-  const image = thumbnailSrc ?? safeNemligImageUrl(product.image_url);
-
   return (
-    <SummaryContent $fillImageToRow={fillImageToRow} $layout={layout}>
-      <ProductVisualImage
-        key={image}
-        image={image}
-        alt={product.name ?? "Product"}
-        fillImageToRow={fillImageToRow}
+    <SummaryContent $layout={layout}>
+      <ProductThumbnail
+        view={view}
+        thumbnailSrc={thumbnailSrc}
         layout={layout}
       />
-      <ProductCopy>
+      <ProductCopy $layout={layout}>
         <ProductHeading>
-          <strong>{productName(view)}</strong>
+          <strong data-product-name>{productName(view)}</strong>
+          {quantity !== undefined && layout !== "detail" && (
+            <ProductQuantity data-viewer-component="product-quantity">
+              {quantity} ×
+            </ProductQuantity>
+          )}
         </ProductHeading>
-        <ProductPrice data-viewer-component="product-price">
-          {money(lineTotal(product.price, quantity))}
-        </ProductPrice>
         <ProductMeta>{productPackage(product)}</ProductMeta>
-        <ProductMeta>{productUnitPrice(product)}</ProductMeta>
-        {quantity !== undefined && (
-          <ProductQuantity data-viewer-component="product-quantity">
-            {quantity} ×
-          </ProductQuantity>
-        )}
+        {layout === "detail" &&
+          quantity !== undefined &&
+          product.price !== undefined && (
+            <ProductMeta>
+              {quantity} × {money(product.price)}
+            </ProductMeta>
+          )}
+        <ProductPricing>
+          <ProductLinePrice price={product.price} quantity={quantity} />
+          <ProductMeta>{productUnitPrice(product)}</ProductMeta>
+        </ProductPricing>
         <ProductStatusChips view={view} />
       </ProductCopy>
     </SummaryContent>
@@ -323,18 +439,29 @@ export function ProductSummary({
   view,
   quantity,
   thumbnailSrc,
-  fillImageToRow = false,
   layout = "row",
 }: {
   view: ProductView;
   quantity?: number;
   thumbnailSrc?: string;
-  fillImageToRow?: boolean;
   layout?: SummaryLayout;
 }) {
   if (view.status !== "complete") {
     return (
-      <span>Product {view.product_id ?? "details"} details unavailable.</span>
+      <SummaryContent $layout={layout}>
+        <ProductThumbnail view={view} layout={layout} />
+        <ProductCopy $layout={layout}>
+          <span data-product-name>
+            Product {view.product_id ?? "details"} details unavailable.
+          </span>
+          {quantity !== undefined && <ProductLinePrice />}
+          {quantity !== undefined && (
+            <ProductQuantity data-viewer-component="product-quantity">
+              {quantity} ×
+            </ProductQuantity>
+          )}
+        </ProductCopy>
+      </SummaryContent>
     );
   }
   return (
@@ -342,7 +469,6 @@ export function ProductSummary({
       view={view}
       quantity={quantity}
       thumbnailSrc={thumbnailSrc}
-      fillImageToRow={fillImageToRow}
       layout={layout}
     />
   );
@@ -366,31 +492,34 @@ export function QuantityControl({
     >
       <span className="product-action-quantity-label">Quantity</span>
       <ViewerButton
-        className="product-action-quantity-button"
+        iconOnly
         color="secondary"
         aria-label={`Decrease quantity of ${label}`}
         disabled={disabled || quantity <= 1}
         onClick={() => onQuantity?.(quantity - 1)}
       >
-        −
+        <Minus aria-hidden="true" />
       </ViewerButton>
-      <span className="product-action-quantity-value" aria-live="polite">
+      <span
+        className="product-action-quantity-value"
+        aria-live={disabled ? undefined : "polite"}
+      >
         {quantity}
       </span>
       <ViewerButton
-        className="product-action-quantity-button"
+        iconOnly
         color="secondary"
         aria-label={`Increase quantity of ${label}`}
         disabled={disabled || quantity >= Number.MAX_SAFE_INTEGER}
         onClick={() => onQuantity?.(quantity + 1)}
       >
-        +
+        <Plus aria-hidden="true" />
       </ViewerButton>
     </QuantityControlRoot>
   );
 }
 
-type ProductFact = { key: string; content: ReactNode };
+type ProductFact = { key: string; tabLabel: string; content: ReactNode };
 
 function productFacts(product: CompleteProduct): ProductFact[] {
   const suppliedDetails =
@@ -400,18 +529,21 @@ function productFacts(product: CompleteProduct): ProductFact[] {
   if (product.description) {
     facts.push({
       key: "Varebeskrivelse",
+      tabLabel: "Beskrivelse",
       content: <FactBody>{product.description}</FactBody>,
     });
   }
   if (product.declaration) {
     facts.push({
       key: "Varedeklaration",
+      tabLabel: "Deklaration",
       content: <FactBody>{product.declaration}</FactBody>,
     });
   }
   if (suppliedDetails.length > 0) {
     facts.push({
       key: "Detaljer om varen",
+      tabLabel: "Detaljer",
       content: (
         <FactList>
           {suppliedDetails.map(({ key, value }) => (
@@ -461,7 +593,7 @@ function ProductFactTabs({ facts }: { facts: ProductFact[] }) {
       <div
         className="product-fact-tablist"
         role="tablist"
-        aria-orientation="vertical"
+        aria-orientation="horizontal"
         aria-label="Product information sections"
       >
         {facts.map((fact, index) => {
@@ -481,7 +613,7 @@ function ProductFactTabs({ facts }: { facts: ProductFact[] }) {
                 selectAdjacentFact(event, index, facts, setActiveFact)
               }
             >
-              {fact.key}
+              {fact.tabLabel}
             </button>
           );
         })}

@@ -1,0 +1,4 @@
+- [x] Implement the direct-draft summary, exception ordering, inline controls and explicit basket action.
+- [x] Verify missing prices, pending edits, alternatives and the twelve-product mobile browser journey.
+- [x] Verify green light/dark layouts, product photos and missing/blocked illustrations in phone-width captures.
+- [ ] Capture fresh native iPhone acceptance after deployment.

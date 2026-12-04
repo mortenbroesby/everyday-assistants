@@ -1,0 +1,78 @@
+/* Geist Sans Latin from @fontsource-variable/geist 5.3.0, licensed under OFL. */
+@font-face {
+  font-family: Geist;
+  src: url("./fonts/geist-latin-wght-normal.woff2?inline") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --radius-control: 6px;
+  --radius-panel: 12px;
+  --type-product: 16px;
+  --tracking-heading: -0.025em;
+  --type-meta: 13px;
+  /* Tailwind utilities and viewer components share the same 4px step. */
+  --spacing: 4px;
+  --space-1: var(--spacing);
+  --space-2: calc(2 * var(--spacing));
+  --space-3: calc(3 * var(--spacing));
+  --space-4: calc(4 * var(--spacing));
+  --space-5: calc(5 * var(--spacing));
+  --space-6: calc(6 * var(--spacing));
+  --button-size: calc(9 * var(--spacing));
+  --row-inset: var(--space-3);
+  --product-row-min-height: calc(6 * var(--space-6));
+  font:
+    14px/1.45 Geist,
+    ui-sans-serif,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  --lab-paper: #f8faf8;
+  --lab-surface: #ffffff;
+  --lab-ink: #17211b;
+  --lab-muted: #506358;
+  --lab-line: #e0e6e2;
+  --lab-control-border: #bdcec3;
+  --lab-hover: #eaf4ee;
+  --lab-selected: #d7eadf;
+  --lab-accent: #14633e;
+  --lab-accent-hover: #104e31;
+  --lab-accent-foreground: #fff;
+  --lab-focus: #18764d;
+  --lab-danger: #a73427;
+  --line: var(--lab-line);
+  --accent: var(--lab-accent);
+  --soft: var(--lab-hover);
+  --surface: var(--lab-surface);
+  --ink: var(--lab-ink);
+  --muted: var(--lab-muted);
+  --accent-ink: var(--lab-accent-foreground);
+  --warm: #fff2d6;
+
+  @variant dark {
+    color-scheme: dark;
+    --lab-paper: #0b110e;
+    --lab-surface: #121714;
+    --lab-ink: #edf5ef;
+    --lab-muted: #acbfb2;
+    --lab-line: #303832;
+    --lab-control-border: #52695b;
+    --lab-hover: #203328;
+    --lab-selected: #2b4535;
+    --lab-accent: #9de3af;
+    --lab-accent-hover: #b6eec4;
+    --lab-accent-foreground: #0c2e1b;
+    --lab-focus: #a9eaba;
+    --lab-danger: #ffaba2;
+    --warm: #3d311a;
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}

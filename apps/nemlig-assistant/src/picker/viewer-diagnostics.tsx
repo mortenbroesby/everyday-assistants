@@ -1,3 +1,4 @@
+import { Textarea } from "./lab-ui/textarea.js";
 import { useEffect, useRef, useState } from "react";
 import { readServedDiagnostics } from "../diagnostics.js";
 
@@ -96,7 +97,11 @@ export function useViewerDiagnostics() {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (report && !busy) {
-      reportField.current?.focus();
+      reportField.current?.focus({ preventScroll: true });
+      reportField.current?.scrollIntoView({
+        block: "center",
+        inline: "nearest",
+      });
     }
   }, [busy, report]);
   async function copy() {
@@ -114,7 +119,7 @@ export function useViewerDiagnostics() {
   const panel = report && (
     <section className="viewer-diagnostics" aria-label="Diagnostics">
       <p role="status">{status}</p>
-      <textarea
+      <Textarea
         ref={reportField}
         aria-label="Diagnostics report"
         readOnly

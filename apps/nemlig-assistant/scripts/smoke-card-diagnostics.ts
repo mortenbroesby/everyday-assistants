@@ -39,6 +39,11 @@ export async function verifyCardDiagnostics(
       const response = await route.fetch();
       await route.fulfill({
         response,
+        // A mounted pre-theme shell still carries this unlayered tag rule.
+        body: (await response.text()).replace(
+          "</head>",
+          "<style>button{font:inherit;min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:#426744;color:#fff}</style></head>",
+        ),
         headers: {
           ...response.headers(),
           "content-security-policy": "img-src " + imageSources,
@@ -77,6 +82,37 @@ export async function verifyCardDiagnostics(
           '"]',
       )
       .waitFor({ state: "attached" });
+    const primary = frame.locator(
+      '.draft-submit-bar button[data-variant="default"]',
+    );
+    const firstRow = frame.getByRole("group", {
+      name: "Synthetic milk",
+      exact: true,
+    });
+    await firstRow
+      .locator('[data-viewer-component="product-summary"]')
+      .press("Shift+F10");
+    const outline = firstRow.getByRole("button", {
+      name: "Find alternatives",
+      exact: true,
+    });
+    const primaryFill = await primary.evaluate(
+      (node) => getComputedStyle(node).backgroundColor,
+    );
+    const outlineFill = await outline.evaluate(
+      (node) => getComputedStyle(node).backgroundColor,
+    );
+    assert.notEqual(
+      primaryFill,
+      "rgb(66, 103, 68)",
+      "cached shell overrode the Lab primary button",
+    );
+    assert.notEqual(
+      outlineFill,
+      primaryFill,
+      "cached shell erased the Lab button hierarchy",
+    );
+    await firstRow.locator(".product-inline-actions").press("Escape");
     await page.waitForFunction(() => {
       const photos = document
         .querySelector("iframe")
@@ -100,9 +136,26 @@ export async function verifyCardDiagnostics(
       .waitFor();
     assert.equal(
       await frame
-        .locator(".product-action-row [data-photo-failed]:visible")
+        .locator(
+          ".product-action-row [data-photo-failed] img[data-viewer-photo]:visible",
+        )
         .count(),
       0,
+    );
+    const illustrations = frame.locator(
+      '.product-action-row [data-viewer-component="product-illustration"]:visible',
+    );
+    assert.equal(
+      await frame
+        .locator(
+          '[data-photo-failed] [data-viewer-component="product-illustration"]:visible',
+        )
+        .count(),
+      2,
+    );
+    assert.equal(
+      await illustrations.count(),
+      (await frame.locator(".product-action-row").count()) - 1,
     );
     const warningCopy = warning.getByRole("button", {
       name: "Copy diagnostics",
@@ -126,6 +179,11 @@ export async function verifyCardDiagnostics(
         }
         const bounds = field.getBoundingClientRect();
         return (
+          Boolean(
+            field.compareDocumentPosition(
+              document.querySelector(".product-list")!,
+            ) & Node.DOCUMENT_POSITION_PRECEDING,
+          ) &&
           bounds.top >= 0 &&
           bounds.bottom <= innerHeight &&
           field.selectionStart === 0 &&

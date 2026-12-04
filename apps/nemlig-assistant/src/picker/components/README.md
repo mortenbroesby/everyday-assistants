@@ -11,10 +11,12 @@ for both the production adapter and Storybook; `product-viewer.tsx` retains
 host/MCP orchestration and protected submission authority. Export reusable
 components through `index.ts`.
 
-The suite uses Emotion styles co-located with the components in their TypeScript
-files, plus host CSS variables for theming. Its runtime style injection is
-intentional for this self-contained picker; keep it free of user-supplied CSS
-values and external stylesheet fetches.
+## Using the component suite
 
-It remains inside the picker until a second runtime consumer demonstrates that a
-workspace package would reduce duplication rather than add packaging overhead.
+The general-purpose components live in [lab-ui](../lab-ui). They are adapted from Frontend Lab's shared UI at revision `1f7ac856` and retain its [MIT notice](../lab-ui/LICENSE.md). Import the module you need, for example `import { Button } from "../lab-ui/button.js"`. The catalog also includes overlays, accessible form controls, navigation, tables, feedback and code presentation.
+
+The viewer imports the suite stylesheet once. Reuse its [foundation tokens](../lab-ui/theme.css) in CSS and Emotion. The shared 4px step drives both Tailwind utilities and `--space-1` through `--space-6`. Grocery rows extend to the screen edges. The product photo or illustration fills the left third of the resting row, with square corners and a single divider beneath it. Product text has a 12px inset and 4px line gaps. Headers and footers keep a 16px gutter, and action controls have 8px gaps. Appearance follows the device by default.
+
+Run `pnpm --filter nemlig-assistant storybook` and open **Component suite → Catalog → Overview**. The opening gallery shows a visual example and a short description for every component family. Select a sample to open its interactive story, or filter by name, purpose, or category. Foundations shows the live spacing and color tokens. Picker stories exercise the same primitives in shopping workflows. Examples, developer tools and code highlighting load through their own imports.
+
+The suite is private to the picker. Its production components retain their existing server-owned data and host callbacks.

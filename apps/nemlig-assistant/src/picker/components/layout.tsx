@@ -12,12 +12,12 @@ const Viewer = styled.main({
   margin: "0 auto",
   overflowY: "auto",
   overscrollBehaviorY: "contain",
-  padding: 16,
+  padding: "var(--space-4)",
   background: "var(--surface)",
 });
 const ScreenHeading = styled.h1({
-  margin: "0 4px 5px",
-  fontSize: "1.45rem",
+  margin: 0,
+  fontSize: 20,
   lineHeight: 1.15,
   letterSpacing: "-.035em",
   fontWeight: 650,
@@ -26,19 +26,19 @@ const HeadingRow = styled.div({
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
-  gap: 8,
+  gap: "var(--space-2)",
   "& h1": { minWidth: 0 },
 });
 const ScreenIntro = styled.p({
   maxWidth: "42ch",
-  margin: "0 4px 14px",
+  margin: "var(--space-1) 0 var(--space-4)",
   color: "var(--muted)",
-  fontSize: ".84rem",
+  fontSize: "var(--type-meta)",
 });
 const Footer = styled.footer({
   display: "grid",
-  gap: 8,
-  paddingTop: 12,
+  gap: "var(--space-2)",
+  paddingTop: "var(--space-3)",
   "& > button": { width: "100%" },
 });
 
@@ -83,6 +83,19 @@ export function ViewerShell({
   );
 }
 
-export function ActionFooter({ children }: { children: ReactNode }) {
-  return <Footer data-viewer-component="action-footer">{children}</Footer>;
+export function ActionFooter({
+  children,
+  sticky,
+}: {
+  children: ReactNode;
+  sticky?: boolean;
+}) {
+  return (
+    <Footer
+      className={sticky ? "draft-submit-bar" : undefined}
+      data-viewer-component="action-footer"
+    >
+      {children}
+    </Footer>
+  );
 }

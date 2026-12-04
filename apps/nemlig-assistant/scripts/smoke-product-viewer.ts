@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type FrameLocator, type Page } from "playwright";
 import { readProductViewerArtifact } from "../src/product-viewer.js";
+import { verifyDirectDraftJourney } from "./smoke-direct-draft-journey.js";
 import { verifyCardDiagnostics } from "./smoke-card-diagnostics.js";
 import type { ProductReviewSnapshot } from "../src/product-review.js";
 import { readLocalViewerGeneration } from "./viewer-generation.js";
@@ -65,6 +66,7 @@ declare global {
     cancelPendingTool: () => void;
     rejectDeferredGeneric: () => void;
     getReview: () => ProductReviewSnapshot;
+    getSimulatedBasket: () => Array<{ product_id: number; quantity: number }>;
   }
 }
 
@@ -143,6 +145,69 @@ const directFixture = {
 };
 const directFixtureJson = JSON.stringify(directFixture);
 const nativeFixtureJson = fixtureJson;
+// Only these products have matching local images in the repository.
+const draftPhotoFiles = new Map([
+  ["Organic dairy milk", "storybook-dairy-milk.png"],
+  ["Organic lasagne sheets", "storybook-lasagne-sheets.png"],
+  ["Organic oat drink", "storybook-oat-milk.png"],
+]);
+const photoFixtureOrigin = "https://product-images.nemlig.io/";
+const decisionReview = {
+  ...directFixture,
+  items: [
+    "Salmon",
+    "Organic lasagne sheets",
+    "Lemon",
+    "Broccoli",
+    "Carrots",
+    "Butter",
+    "Potatoes",
+    "Tomatoes",
+    "Onions",
+    "Spinach",
+    "Oats",
+    "Organic dairy milk",
+  ].map((name, index) => {
+    const id = 100 + index;
+    const view = fixtureView(id, name);
+    view.product.brand = "";
+    view.product.unit_size =
+      name === "Organic dairy milk" ? "1 litre" : "500 g";
+    view.product.unit = name === "Organic dairy milk" ? "kr/l" : "kr/kg";
+    view.product.price = name === "Salmon" ? 87.9 : 12;
+    view.product.unit_price =
+      name === "Organic dairy milk"
+        ? view.product.price
+        : view.product.price * 2;
+    view.product.available = name !== "Organic dairy milk";
+    view.product.is_on_discount = false;
+    view.product.is_organic = false;
+    view.product.tags = [];
+    return { product_id: id, quantity: 1, state: "ready", view };
+  }),
+};
+const milkAlternatives = [
+  fixtureView(200, "Organic oat drink"),
+  fixtureView(201, "Semi-skimmed milk"),
+];
+for (const alternative of milkAlternatives) {
+  alternative.product.brand = "";
+  alternative.product.is_on_discount = false;
+  alternative.product.is_organic = alternative.product.id === 200;
+  alternative.product.unit_size = "1 litre";
+  alternative.product.price = alternative.product.id === 200 ? 13.95 : 11.5;
+  alternative.product.unit_price = alternative.product.price;
+  alternative.product.unit = "kr/l";
+}
+for (const view of [
+  ...decisionReview.items.map((item) => item.view),
+  ...milkAlternatives,
+]) {
+  const file = draftPhotoFiles.get(view.product.name);
+  if (file) {
+    view.product.image_url = photoFixtureOrigin + file;
+  }
+}
 const partialFixtureJson = JSON.stringify({
   ...initialReview,
   shoppingListId: 46,
@@ -186,6 +251,7 @@ const parentDocument = (
     | "unavailable"
     | "delayed"
     | "partial-create" = "normal",
+  alternatives = [fixtureView(6, "Synthetic alternative")],
 ) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>synthetic MCP host</title>
 <style>body{margin:0}</style><iframe title="viewer" src="/resource" style="display:block;width:100%;height:100vh;border:0"></iframe>
 <script>
@@ -193,7 +259,7 @@ window.calls=[]; window.messages=[]; window.providerWrites=0; window.hostErrors=
 const mode=${JSON.stringify(mode)}; const basketIds=${JSON.stringify(basketIds)}; let selectedBasketId; let delayedShowPending=mode==='delayed'; let unavailableShowPending=mode==='unavailable';
 const hostSnapshot=JSON.parse(${JSON.stringify(reviewJson)}); let review=JSON.parse(JSON.stringify(hostSnapshot)); if(mode==='restored') review={...review,shoppingListId:Number(basketIds[0]),shoppingListName:'Synthetic saved list',reviewContextId:'12345678-1234-4234-8234-123456789def',saveStatus:'saved'}; if(mode==='partial-create') review={...review,saveStatus:'saved',actionNotice:undefined,saveProgress:undefined}; if(mode==='idless'){delete review.shoppingListId;delete review.reviewContextId;delete review.revision;delete review.submissionAttempted}
 const inventoryIds=mode==='partial-create'?[...basketIds,'46']:basketIds; const inventory=inventoryIds.map((id,index)=>({id:Number(id),name:'Synthetic saved list '+(index+1),productCount:index+2}));
-const alternativeView=${JSON.stringify(fixtureView(6, "Synthetic alternative"))};
+const alternativeViews=${JSON.stringify(alternatives)};
 const frame=document.querySelector('iframe');
 const post=(event,message)=>event.source.postMessage(message,location.origin);
 const result=(review)=>({structuredContent:{review,...(mode==='normal'?{}:{shoppingLists:inventory,selectedShoppingListId:selectedBasketId?Number(selectedBasketId):null})}});
@@ -206,11 +272,12 @@ const apply=(action,args)=>{
  if(action.kind==='navigate') review.destination=action.destination;
  if(action.kind==='quantity'){review.items.find(item=>item.product_id===action.product_id).quantity=action.quantity;window.providerWrites++}
  if(action.kind==='remove'){review.items=review.items.filter(item=>!action.product_ids.includes(item.product_id));window.providerWrites++}
- if(action.kind==='alternatives'){ review.destination='alternatives'; review.alternatives={product_id:action.product_id,query:action.query,views:[alternativeView]}; }
- if(action.kind==='replace'){ const target=review.items.find(item=>item.product_id===action.product_id); target.view={...alternativeView,product:{...alternativeView.product,id:action.replacement_id,name:'Synthetic replacement'}}; target.product_id=action.replacement_id; target.state='ready'; review.destination='ready'; review.alternatives=undefined; window.providerWrites++ }
+ if(action.kind==='alternatives'){ review.destination='alternatives'; review.alternatives={product_id:action.product_id,query:action.query,views:alternativeViews}; }
+ if(action.kind==='replace'){ const target=review.items.find(item=>item.product_id===action.product_id); target.view=alternativeViews.find(view=>view.product.id===action.replacement_id);if(!target.view)throw Error('Unknown synthetic replacement'); target.product_id=action.replacement_id; target.state='ready'; review.destination='ready'; review.alternatives=undefined; window.providerWrites++ }
  if(action.kind!=='navigate' && action.kind!=='alternatives') delete review.submission;
  return result(review);
 };
+const simulatedBasket=new Map();window.getSimulatedBasket=()=>Array.from(simulatedBasket,([product_id,quantity])=>({product_id,quantity}));
 window.getReview=()=>JSON.parse(JSON.stringify(review)); window.getBasketState=()=>({selected:selectedBasketId,ids:inventory.map(list=>String(list.id))});
 window.sendPassive=()=>frame.contentWindow.postMessage({jsonrpc:'2.0',method:'ui/notifications/tool-result',params:result(hostSnapshot)},location.origin);
 window.sendPassivePicker=()=>frame.contentWindow.postMessage({jsonrpc:'2.0',method:'ui/notifications/tool-result',params:payload({shoppingLists:inventory,selectedShoppingListId:null,selectionRequired:true})},location.origin);
@@ -231,6 +298,7 @@ window.addEventListener('message',event=>{
    if(window.deferSubmitNext){window.deferSubmitNext=false;deferredSubmit=()=>post(event,{jsonrpc:'2.0',id:message.id,result:result({...review,submissionAttempted:true,submission:{submission_id:args.submission_id,status:'submitted',review:{}}})});return}
    if(window.failNoWriteNext){window.failNoWriteNext=false;return post(event,{jsonrpc:'2.0',id:message.id,error:{code:-32000,message:'Could not verify the saved list. No basket write was sent.'}})}
    if(window.failNext){window.failNext=false;review.submission={submission_id:args.submission_id,status:'uncertain',review:{}};return post(event,{jsonrpc:'2.0',id:message.id,error:{code:-32000,message:'Write outcome uncertain'}})}
+   for(const item of args.reviewed_list.items)simulatedBasket.set(item.product_id,(simulatedBasket.get(item.product_id)??0)+item.quantity);
    return post(event,{jsonrpc:'2.0',id:message.id,result:result({...review,submissionAttempted:true,submission:{submission_id:args.submission_id,status:'submitted',review:{}}})});
   }
   if(name==='update_product_review' && window.nextReviewResponse){
@@ -258,6 +326,10 @@ window.addEventListener('message',event=>{
 const hostDocuments = new Map([
   ["/host", parentDocument(fixtureJson)],
   ["/host-direct", parentDocument(directFixtureJson)],
+  [
+    "/host-decision-first",
+    parentDocument(JSON.stringify(decisionReview), "normal", milkAlternatives),
+  ],
   ["/host-native", parentDocument(nativeFixtureJson)],
   ["/host-native-cached", parentDocument(fixtureJson)],
   ["/host-unavailable", parentDocument(fixtureJson, "unavailable")],
@@ -541,10 +613,20 @@ try {
     console.log(`Synthetic viewer mockup: ${path}`);
   };
 
+  for (const file of draftPhotoFiles.values()) {
+    await page.route(photoFixtureOrigin + file, (route) =>
+      route.fulfill({
+        path: fileURLToPath(
+          new URL("../src/picker/fixtures/" + file, import.meta.url),
+        ),
+      }),
+    );
+  }
+  await verifyDirectDraftJourney(page, base, capture);
   // A failed direct edit keeps its exact target through failed and successful reads.
   const directFrame = await open("/host-direct");
   await directFrame
-    .getByRole("button", { name: "Add to Nemlig basket", exact: true })
+    .getByRole("button", { name: /^Add .* to Nemlig basket/u })
     .waitFor();
   await directFrame.locator('main:not([aria-busy="true"])').waitFor();
   await page.evaluate(() => {
@@ -567,7 +649,7 @@ try {
   await page.evaluate(() => window.sendPassive());
   assert.equal(
     await directFrame
-      .getByRole("button", { name: "Add to Nemlig basket" })
+      .getByRole("button", { name: /^Add .* to Nemlig basket/u })
       .count(),
     0,
     "passive payload re-enabled a failed direct draft",
@@ -610,7 +692,8 @@ try {
   );
   assert.equal(await countActionCalls("quantity"), 1);
   assert.equal(await page.evaluate(() => window.providerWrites), 0);
-  await incrementQuantity(directFrame, 1, "Synthetic milk", 2);
+  await clickQuantityIncrease(directFrame, 1, "Synthetic milk");
+  await page.waitForFunction(() => window.getReview().items[0]?.quantity === 2);
   assert.equal(await countActionCalls("quantity"), 2);
   assert.equal(await page.evaluate(() => window.submissionAttempts), 0);
 
@@ -675,15 +758,15 @@ try {
   await page.waitForFunction(() => window.getReview().items.length === 4);
   await page.setViewportSize({ width: 320, height: 860 });
   row = activeFrame.locator('.product-action-row[data-product-id="4"]');
-  const edit = row.getByRole("button", { name: /^Edit / });
+  const summary = row.locator('[data-viewer-component="product-summary"]');
   const callsBeforeEdit = await page.evaluate(() => window.calls.length);
-  assert.equal(await edit.innerText(), "Edit");
-  await edit.click();
+  assert.equal(await row.getByRole("button").count(), 1);
+  await summary.press("Shift+F10");
   const alternatives = row.getByRole("button", { name: "Find alternatives" });
   await alternatives.press("Escape");
-  await edit.and(row.locator(":focus")).waitFor();
+  await summary.and(row.locator(":focus")).waitFor();
   assert.equal(await page.evaluate(() => window.calls.length), callsBeforeEdit);
-  await edit.click();
+  await summary.press("Shift+F10");
   await row.getByRole("button", { name: "Find alternatives" }).click();
   await activeFrame
     .getByRole("heading", { name: "Find an alternative", level: 1 })
@@ -1257,13 +1340,13 @@ try {
   // NEM-CHATGPT-004: the real iframe sends the exact operation for read-only recovery.
   const directSubmitFrame = await open("/host-direct");
   await directSubmitFrame
-    .getByRole("button", { name: "Add to Nemlig basket", exact: true })
+    .getByRole("button", { name: /^Add .* to Nemlig basket/u })
     .waitFor();
   await page.evaluate(() => {
     window.failNext = true;
   });
   await directSubmitFrame
-    .getByRole("button", { name: "Add to Nemlig basket" })
+    .getByRole("button", { name: /^Add .* to Nemlig basket/u })
     .click();
   const directSubmitDialog = directSubmitFrame.getByRole("dialog", {
     name: "Check your Nemlig basket",
