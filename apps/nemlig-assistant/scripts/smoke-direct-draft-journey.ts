@@ -190,9 +190,20 @@ export async function verifyDirectDraftJourney(
   await capture("direct-draft-first-screen");
 
   const salmon = frame.locator('.product-action-row[data-product-id="100"]');
+  const restingHeight = await salmon.evaluate(
+    (row) => row.getBoundingClientRect().height,
+  );
+  assert.ok(restingHeight >= 144);
   await swipeLeft(page, salmon);
   const tray = salmon.getByRole("group", { name: "Actions for Salmon" });
   await tray.waitFor();
+  assert.equal(
+    await salmon.evaluate((row) => row.getBoundingClientRect().height),
+    restingHeight,
+  );
+  assert.ok(
+    await tray.evaluate((panel) => panel.scrollHeight <= panel.clientHeight),
+  );
   for (const label of [
     "Close product actions",
     "Remove product",

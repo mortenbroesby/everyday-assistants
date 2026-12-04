@@ -110,8 +110,12 @@ h2 {
   background: var(--surface);
   transition: transform 180ms ease;
 }
-.product-action-row[data-actions-open] {
-  min-height: calc(52px + 44px + 2 * var(--row-inset) + var(--space-2) + 1px);
+.product-card:not(.product-comparison) {
+  min-block-size: var(--product-row-min-height);
+  align-items: stretch;
+}
+.product-card:not(.product-comparison) > .product-details {
+  display: grid;
 }
 .product-action-row[data-swiping] > .product-card {
   transition: none;
@@ -120,6 +124,9 @@ h2 {
   position: absolute;
   z-index: 0;
   inset: 0;
+  display: grid;
+  align-content: safe center;
+  gap: var(--space-2);
   overflow: auto;
   padding: var(--row-inset);
   border-bottom: 1px solid var(--line);
@@ -128,7 +135,6 @@ h2 {
 }
 .product-inline-actions > .product-action-controls {
   padding: 0;
-  margin-top: var(--space-2);
 }
 .product-inline-header {
   display: grid;
@@ -163,7 +169,7 @@ h2 {
   }
 }
 .product-action-row [data-viewer-component="product-summary"] {
-  padding: var(--space-3) 0;
+  padding: var(--space-5) 0;
   touch-action: pan-y;
   user-select: none;
 }
@@ -510,7 +516,7 @@ h2 {
   padding: 0;
 }
 .alternatives .alternative-choice {
-  padding: var(--space-2) var(--row-inset);
+  padding: var(--space-3) var(--row-inset);
   background: var(--lab-surface);
 }
 .alternatives-current [data-viewer-component="product-quantity"] {
