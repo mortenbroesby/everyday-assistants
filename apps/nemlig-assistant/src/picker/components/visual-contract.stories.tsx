@@ -1640,13 +1640,14 @@ export const Alternatives: Story = {
 };
 export const FactualDetails: Story = {
   decorators: [embeddedConversation],
-  render: () => <ShoppingListWalkthroughStory />,
-  play: ({ canvasElement }) => {
-    canvasElement
-      .querySelector<HTMLButtonElement>(
-        '[data-viewer-component="product-summary"]',
-      )
-      ?.click();
+  render: () => (
+    <DirectBasketWalkthrough initialItems={savedSourceItems} cardOnly />
+  ),
+  play: async ({ canvasElement }) => {
+    const product = await within(canvasElement).findByRole("button", {
+      name: "Show details for Arla ØKO Minimælk",
+    });
+    await userEvent.click(product);
   },
 };
 export const Unavailable: Story = {
