@@ -160,7 +160,7 @@ destinations are omitted.
 
 The shared product viewer edits temporary, process-local drafts with product
 details, alternatives, quantities, removal, and accessible touch/keyboard
-controls. Swipe left on an editable row, or focus the product and press Shift+F10, to reveal its controls. Use the close button, swipe right, or press Escape to return to the product. Tapping the product opens details with the same editing actions. In alternative results, Replace
+controls. Swipe left on an editable row, or focus the product and press Shift+F10, to reveal its controls. Use the close button, swipe right, or press Escape to return to the product. Tapping a product opens its photo, package and pricing together. Tabs show the supplied product facts, with editing controls below. In alternative results, Replace
 applies the selected product to the row. The Add to Nemlig basket button shows
 progress while its submission is pending. Choosing products does not write to Nemlig. A user may load an exact
 saved list as a read-only source; its contents are copied into a new draft, and

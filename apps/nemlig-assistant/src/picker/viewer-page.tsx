@@ -517,7 +517,7 @@ function ProductCard({
               </Dialog.Title>
               <Dialog.Close asChild>
                 <Button
-                  iconOnly
+                  variant="ghost"
                   aria-label={
                     comparison
                       ? "Back to alternatives"
@@ -525,6 +525,7 @@ function ProductCard({
                   }
                 >
                   <ArrowLeft aria-hidden="true" />
+                  Back
                 </Button>
               </Dialog.Close>
             </div>

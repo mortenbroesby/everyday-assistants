@@ -217,7 +217,7 @@ h2 {
   top: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  width: 100%;
+  width: min(100%, 620px);
   height: 100dvh;
   max-height: none;
   overflow: hidden;
@@ -258,8 +258,8 @@ h2 {
 .product-overlay-header {
   display: flex;
   align-items: center;
-  min-height: 64px;
-  padding: var(--space-3) var(--space-4);
+  min-height: var(--space-6);
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--line);
 }
 .product-action-controls {
@@ -297,9 +297,8 @@ h2 {
 .product-overlay-scroll {
   display: grid;
   align-content: start;
-  gap: var(--space-4);
   overflow-y: auto;
-  padding: var(--space-5) var(--space-4);
+  padding-bottom: var(--space-5);
 }
 .product-overlay-details > .product-action-controls {
   margin: 0;
@@ -308,29 +307,42 @@ h2 {
   border-top: 1px solid var(--line);
   background: var(--surface);
 }
+.product-fact-tabs {
+  padding: var(--space-4);
+  border-top: 1px solid var(--line);
+}
 .product-fact-tablist {
-  display: grid;
-  gap: var(--space-1);
+  display: flex;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--line);
 }
 .product-fact-tab {
-  width: 100%;
   min-height: var(--button-size);
   padding: var(--space-2) 0;
   border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
+  border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--muted);
-  font-weight: 650;
-  text-align: left;
-  white-space: normal;
+  font-size: var(--type-meta);
+  font-weight: 600;
   cursor: pointer;
 }
 .product-fact-tab[aria-selected="true"] {
+  border-color: var(--accent);
   color: var(--accent);
 }
 .product-fact-panel {
   padding-top: var(--space-4);
+}
+.product-fact-panel p {
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.product-fact-panel dl > div {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--line);
 }
 .visually-hidden {
   position: absolute;
@@ -405,7 +417,6 @@ h2 {
 .alternatives-current {
   padding: var(--row-inset);
   background: var(--lab-surface);
-  border-inline-start: var(--space-1) solid var(--lab-accent);
 }
 .alternatives-current > h2 {
   display: flex;
@@ -413,6 +424,9 @@ h2 {
   align-items: baseline;
   color: var(--lab-muted);
   font-size: var(--type-meta);
+}
+.alternatives-current > h2:focus {
+  outline: none;
 }
 .alternatives-current > h2 span {
   font-weight: 500;

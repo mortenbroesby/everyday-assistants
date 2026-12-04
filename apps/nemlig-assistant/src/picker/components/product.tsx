@@ -27,9 +27,11 @@ const SummaryContent = styled.span<{ $layout: SummaryLayout }>(
     width: "100%",
     minWidth: 0,
     gridTemplateColumns:
-      $layout === "detail" ? "minmax(0, 1fr)" : "auto minmax(0, 1fr)",
-    alignItems: "start",
-    gap: $layout === "detail" ? "var(--space-4)" : "var(--space-3)",
+      $layout === "detail"
+        ? "minmax(0, 2fr) minmax(0, 3fr)"
+        : "auto minmax(0, 1fr)",
+    alignItems: $layout === "detail" ? "stretch" : "start",
+    gap: $layout === "detail" ? "0" : "var(--space-3)",
     ...($layout === "list" && {
       gridTemplateColumns: "minmax(0, 1fr) minmax(0, 2fr)",
       alignItems: "stretch",
@@ -43,14 +45,16 @@ const ProductVisual = styled.span<{
   display: "grid",
   placeItems: "center",
   position: "relative",
-  width: $layout === "detail" ? "min(100%, 240px)" : 52,
-  aspectRatio: "1",
+  width: $layout === "detail" ? "100%" : 52,
+  minHeight: $layout === "detail" ? "clamp(160px, 48vw, 244px)" : undefined,
+  aspectRatio: $layout === "detail" ? "auto" : "1",
   justifySelf: $layout === "detail" ? "center" : "start",
-  borderRadius: "var(--radius-control)",
+  borderRadius: $layout === "detail" ? 0 : "var(--radius-control)",
   background: "var(--lab-paper, var(--soft))",
   color: "var(--lab-muted, var(--muted))",
   overflow: "hidden",
-  "&[data-illustrated]": $layout === "detail" ? { width: 72 } : {},
+  "&[data-illustrated] svg":
+    $layout === "detail" ? { width: 52, height: 52 } : {},
   ...($layout === "list" && {
     width: "100%",
     aspectRatio: "auto",
@@ -73,6 +77,17 @@ const ProductCopy = styled.span<{ $layout: SummaryLayout }>(({ $layout }) => ({
   display: "grid",
   minWidth: 0,
   gap: "var(--space-1)",
+  ...($layout === "detail" && {
+    alignContent: "center",
+    gap: "var(--space-2)",
+    padding: "var(--space-4)",
+    "& [data-product-name]": {
+      display: "block",
+      fontSize: "clamp(20px, 4vw, 28px)",
+      lineHeight: 1.12,
+    },
+    '& [data-viewer-component="product-price"]': { fontSize: "1.25rem" },
+  }),
   ...($layout === "list" && {
     alignContent: "center",
     padding: "var(--row-inset)",
@@ -396,13 +411,20 @@ function CompleteProductSummary({
       <ProductCopy $layout={layout}>
         <ProductHeading>
           <strong data-product-name>{productName(view)}</strong>
-          {quantity !== undefined && (
+          {quantity !== undefined && layout !== "detail" && (
             <ProductQuantity data-viewer-component="product-quantity">
               {quantity} ×
             </ProductQuantity>
           )}
         </ProductHeading>
         <ProductMeta>{productPackage(product)}</ProductMeta>
+        {layout === "detail" &&
+          quantity !== undefined &&
+          product.price !== undefined && (
+            <ProductMeta>
+              {quantity} × {money(product.price)}
+            </ProductMeta>
+          )}
         <ProductPricing>
           <ProductLinePrice price={product.price} quantity={quantity} />
           <ProductMeta>{productUnitPrice(product)}</ProductMeta>
@@ -497,7 +519,7 @@ export function QuantityControl({
   );
 }
 
-type ProductFact = { key: string; content: ReactNode };
+type ProductFact = { key: string; tabLabel: string; content: ReactNode };
 
 function productFacts(product: CompleteProduct): ProductFact[] {
   const suppliedDetails =
@@ -507,18 +529,21 @@ function productFacts(product: CompleteProduct): ProductFact[] {
   if (product.description) {
     facts.push({
       key: "Varebeskrivelse",
+      tabLabel: "Beskrivelse",
       content: <FactBody>{product.description}</FactBody>,
     });
   }
   if (product.declaration) {
     facts.push({
       key: "Varedeklaration",
+      tabLabel: "Deklaration",
       content: <FactBody>{product.declaration}</FactBody>,
     });
   }
   if (suppliedDetails.length > 0) {
     facts.push({
       key: "Detaljer om varen",
+      tabLabel: "Detaljer",
       content: (
         <FactList>
           {suppliedDetails.map(({ key, value }) => (
@@ -568,7 +593,7 @@ function ProductFactTabs({ facts }: { facts: ProductFact[] }) {
       <div
         className="product-fact-tablist"
         role="tablist"
-        aria-orientation="vertical"
+        aria-orientation="horizontal"
         aria-label="Product information sections"
       >
         {facts.map((fact, index) => {
@@ -588,7 +613,7 @@ function ProductFactTabs({ facts }: { facts: ProductFact[] }) {
                 selectAdjacentFact(event, index, facts, setActiveFact)
               }
             >
-              {fact.key}
+              {fact.tabLabel}
             </button>
           );
         })}

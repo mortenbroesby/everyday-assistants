@@ -669,7 +669,7 @@ test("shared viewer page keeps thumbnails attached to their individual views", (
   assert.match(markup, /data-viewer-component="product-price"/u);
   assert.match(
     markup,
-    /<button[^>]*aria-label="Replace with Alternative yoghurt"[^>]*>Replace<\/button>/u,
+    /<button[^>]*aria-label="Replace with Alternative yoghurt"[^>]*>/u,
   );
   assert.doesNotMatch(
     markup,
@@ -719,7 +719,7 @@ test("full-screen product facts use one visible Nemlig-style information tab", (
     createElement(ProductFacts, { view: detailedProduct, variant: "tabs" }),
   );
   assert.match(markup, /role="tablist"/u);
-  assert.match(markup, /aria-orientation="vertical"/u);
+  assert.match(markup, /aria-orientation="horizontal"/u);
   assert.match(markup, /aria-selected="true"/u);
   assert.match(markup, /A creamy fixture yoghurt./u);
   assert.doesNotMatch(markup, /<details/u);

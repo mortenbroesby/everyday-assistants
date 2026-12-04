@@ -38,8 +38,6 @@
   width: min(100%, 620px);
   margin: 0 auto;
   overflow: clip;
-  border: 1px solid var(--line);
-  border-radius: 28px;
   background: var(--surface);
 }
 
@@ -57,7 +55,6 @@
   grid-template-rows: auto 1fr;
   overflow: clip;
   background: #fff;
-  border-radius: 0 0 16px 16px;
 }
 
 .storybook-chatgpt-host__tab-title {
@@ -102,9 +99,5 @@
 
   .storybook-chatgpt-host__identity {
     margin: 0 8px 16px;
-  }
-
-  .storybook-chatgpt-host__card {
-    border-radius: 22px;
   }
 }
