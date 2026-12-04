@@ -179,6 +179,11 @@ export async function verifyCardDiagnostics(
         }
         const bounds = field.getBoundingClientRect();
         return (
+          Boolean(
+            field.compareDocumentPosition(
+              document.querySelector(".product-list")!,
+            ) & Node.DOCUMENT_POSITION_PRECEDING,
+          ) &&
           bounds.top >= 0 &&
           bounds.bottom <= innerHeight &&
           field.selectionStart === 0 &&
