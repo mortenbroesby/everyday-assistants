@@ -600,7 +600,8 @@ test("shared viewer page uses its supplied fixture thumbnail and keeps unsafe in
   const withoutFixture = renderToStaticMarkup(
     createElement(ViewerPage, props()),
   );
-  assert.match(withoutFixture, /data-viewer-component="image-fallback"/u);
+  assert.match(withoutFixture, /<span hidden=""/u);
+  assert.doesNotMatch(withoutFixture, /No image/u);
   assert.doesNotMatch(withoutFixture, /example\.invalid\/untrusted\.png/u);
 });
 

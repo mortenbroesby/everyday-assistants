@@ -2254,6 +2254,15 @@ test("MCP distinguishes the Local basket from the actual Nemlig basket", async (
       const viewer = await mcp.readResource({
         uri: PRODUCT_VIEWER_RESOURCE_URI,
       });
+      assert.deepEqual(viewer.contents[0]?._meta?.["openai/widgetCSP"], {
+        connect_domains: ["https://nemlig-mcp.broesby.dk"],
+        resource_domains: [
+          "https://nemlig-mcp.broesby.dk",
+          "https://nemlig.com",
+          "https://www.nemlig.com",
+          "https://product-images.nemlig.io",
+        ],
+      });
       assert.equal(viewer.contents[0]?.mimeType, "text/html;profile=mcp-app");
       assert.ok(viewer.contents[0] && "text" in viewer.contents[0]);
       if (viewer.contents[0] && "text" in viewer.contents[0]) {

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { PRODUCT_VIEWER_RESOURCE_DOMAINS } from "../src/product-viewer.js";
 import type { Browser } from "playwright";
 import {
   VIEWER_MANIFEST_PATH,
@@ -33,29 +34,35 @@ export async function verifyCardDiagnostics(
     await page.route(base + "/diagnostics", (route) =>
       route.fulfill({ contentType: "text/html", body: host }),
     );
+    let imageSources = "https://www.nemlig.com";
     await page.route(base + "/resource", async (route) => {
       const response = await route.fetch();
       await route.fulfill({
         response,
         headers: {
           ...response.headers(),
-          "content-security-policy": "img-src https://www.nemlig.com",
+          "content-security-policy": "img-src " + imageSources,
         },
       });
     });
-    await page.route("https://www.nemlig.com/*.png", (route) => {
-      const ok = route.request().url().endsWith("/ok.png");
-      return route.fulfill({
-        status: ok ? 200 : 404,
-        contentType: "image/png",
-        body: ok
-          ? Buffer.from(
-              "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==",
-              "base64",
-            )
-          : "",
-      });
-    });
+    await page.route(
+      /^https:\/\/(?:www\.nemlig\.com|product-images\.nemlig\.io)\/.*\.png$/u,
+      (route) => {
+        const ok =
+          imageSources === PRODUCT_VIEWER_RESOURCE_DOMAINS.join(" ") ||
+          route.request().url().endsWith("/ok.png");
+        return route.fulfill({
+          status: ok ? 200 : 404,
+          contentType: "image/png",
+          body: ok
+            ? Buffer.from(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==",
+                "base64",
+              )
+            : "",
+        });
+      },
+    );
     await page.goto(base + "/diagnostics");
     const frame = page.frameLocator("iframe");
     const menu = frame.getByRole("button", { name: "Shopping list options" });
@@ -84,8 +91,23 @@ export async function verifyCardDiagnostics(
     overrides.set(VIEWER_MANIFEST_PATH, {
       body: JSON.stringify({ build: served }),
     });
-    await menu.click();
-    await button.evaluate(() => {
+    const warning = frame.getByRole("complementary", {
+      name: "Product photos",
+    });
+    await warning.getByText("Details", { exact: true }).click();
+    await warning
+      .getByText("The card’s security policy blocked a product photo.")
+      .waitFor();
+    assert.equal(
+      await frame
+        .locator(".product-action-row [data-photo-failed]:visible")
+        .count(),
+      0,
+    );
+    const warningCopy = warning.getByRole("button", {
+      name: "Copy diagnostics",
+    });
+    await warningCopy.evaluate(() => {
       Object.defineProperty(navigator, "clipboard", {
         configurable: true,
         value: undefined,
@@ -93,7 +115,7 @@ export async function verifyCardDiagnostics(
     });
     const rendered = await frame.locator(".product-action-row").count();
     const calls = await page.evaluate(() => window.calls.length);
-    await button.click();
+    await warningCopy.click();
     await frame.getByText("Select and copy the diagnostics below.").waitFor();
     const report = frame.getByRole("textbox", { name: "Diagnostics report" });
     await report.and(frame.locator(":focus")).waitFor();
@@ -146,6 +168,21 @@ export async function verifyCardDiagnostics(
     );
     assert.match(await report.inputValue(), /Viewer build match: unknown\n/u);
     assert.equal(await page.evaluate(() => window.calls.length), calls);
+    imageSources = PRODUCT_VIEWER_RESOURCE_DOMAINS.join(" ");
+    overrides.delete(VIEWER_MANIFEST_PATH);
+    await page.reload();
+    const storefrontPhoto = frame.locator(
+      '.product-action-row img[src^="https://product-images.nemlig.io"]',
+    );
+    await storefrontPhoto.waitFor();
+    assert.ok(
+      await storefrontPhoto.evaluate(async (element) => {
+        const photo = element as HTMLImageElement;
+        await photo.decode();
+        return photo.naturalWidth > 0;
+      }),
+    );
+    assert.equal(await warning.isVisible(), false);
     assert.deepEqual(external, []);
     console.log(
       "Synthetic card diagnostics passed build comparison, photo outcomes, clipboard readback and manual copying.",
