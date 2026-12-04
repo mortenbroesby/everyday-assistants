@@ -1419,9 +1419,21 @@ export const AppTabWalkthroughChecks: Story = {
     );
 
     const milkRow = canvas.getByRole("group", { name: "Arla ØKO Minimælk" });
+    const milkSummary = within(milkRow).getByRole("button", {
+      name: "Show details for Arla ØKO Minimælk",
+    });
+    await fireEvent.keyDown(milkSummary, { key: "F10", shiftKey: true });
+    const milkActions = await canvas.findByRole("group", {
+      name: "Actions for Arla ØKO Minimælk",
+    });
     await userEvent.click(
-      within(milkRow).getByRole("button", {
+      within(milkActions).getByRole("button", {
         name: "Increase quantity of Arla ØKO Minimælk",
+      }),
+    );
+    await userEvent.click(
+      within(milkActions).getByRole("button", {
+        name: "Close product actions",
       }),
     );
 
@@ -1436,8 +1448,13 @@ export const AppTabWalkthroughChecks: Story = {
       within(butterActions).getByRole("button", { name: "Remove product" }),
     );
 
+    await fireEvent.keyDown(milkSummary, { key: "F10", shiftKey: true });
     await userEvent.click(
-      within(milkRow).getByRole("button", { name: "Swap Arla ØKO Minimælk" }),
+      within(
+        await canvas.findByRole("group", {
+          name: "Actions for Arla ØKO Minimælk",
+        }),
+      ).getByRole("button", { name: "Find alternatives" }),
     );
     await canvas.findByRole("heading", { name: "Find an alternative" });
     await userEvent.click(

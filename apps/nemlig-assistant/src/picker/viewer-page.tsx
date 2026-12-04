@@ -15,7 +15,8 @@ import { useDrag } from "@use-gesture/react";
 import {
   ArrowLeft,
   ArrowLeftRight,
-  Pencil,
+  Trash2,
+  X,
   Layers3,
   LoaderCircle,
   ShoppingBasket,
@@ -29,9 +30,9 @@ import {
   money,
   OutcomeSurface,
   ProductFacts,
-  ProductLinePrice,
   productName,
   ProductSummary,
+  ProductThumbnail,
   ProductSummaryButton,
   QuantityControl,
   ViewerButton as Button,
@@ -169,7 +170,6 @@ function ProductCard({
   expandedFacts,
   onFactExpandedChange,
   comparison = false,
-  inlineDraftControls = false,
 }: {
   view: ProductView;
   item?: ReviewItem;
@@ -182,7 +182,6 @@ function ProductCard({
   expandedFacts?: ReadonlySet<string>;
   onFactExpandedChange?: (factKey: string, expanded: boolean) => void;
   comparison?: boolean;
-  inlineDraftControls?: boolean;
 }) {
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -271,10 +270,10 @@ function ProductCard({
   );
   const actionControls = (
     <div className="product-action-controls">
-      <button
-        type="button"
-        className="product-action-item product-action-icon"
+      <Button
+        iconOnly
         aria-label="Remove product"
+        title="Remove product"
         disabled={!onRemove || disabled}
         onClick={() => {
           setOverlayOpen(false);
@@ -282,23 +281,10 @@ function ProductCard({
           onRemove?.();
         }}
       >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          width="28"
-          height="28"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        className="product-action-item product-action-icon"
+        <Trash2 aria-hidden="true" />
+      </Button>
+      <Button
+        iconOnly
         aria-label="Find alternatives"
         title="Find alternatives"
         disabled={!onOpenAlternatives || disabled}
@@ -308,20 +294,8 @@ function ProductCard({
           onOpenAlternatives?.(event.currentTarget);
         }}
       >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          width="28"
-          height="28"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M5 8h14m-4-4 4 4-4 4M19 16H5m4-4-4 4 4 4" />
-        </svg>
-      </button>
+        <ArrowLeftRight aria-hidden="true" />
+      </Button>
       {quantityControl}
     </div>
   );
@@ -331,7 +305,6 @@ function ProductCard({
       quantity={comparison ? undefined : quantity}
       thumbnailSrc={thumbnailSrc}
       fillImageToRow={!comparison}
-      inlineDraftControls={inlineDraftControls}
     />
   );
   const detailSummary = (
@@ -376,7 +349,6 @@ function ProductCard({
       <Dialog.Root open={overlayOpen} onOpenChange={setOverlayOpen}>
         <article
           className={`product-card${comparison ? " product-comparison" : ""}`}
-          data-inline-draft-controls={inlineDraftControls || undefined}
           inert={actionsOpen}
           style={{
             transform: `translateX(${actionsOpen ? "-100%" : `${swipeOffset}px`})`,
@@ -397,15 +369,13 @@ function ProductCard({
                   >
                     {summary}
                   </ProductSummaryButton>
-                  <button
-                    type="button"
-                    className="alternative-select-action"
+                  <Button
                     aria-label={`Replace with ${productName(view)}`}
                     disabled={disabled || !isUsable(view)}
                     onClick={onChoice}
                   >
                     Replace
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <ProductSummaryButton
@@ -453,40 +423,6 @@ function ProductCard({
               </ProductSummaryButton>
             )}
           </div>
-          {item && !comparison && (
-            <Button
-              color="secondary"
-              title="Edit product"
-              className="product-row-icon"
-              aria-label={`Edit ${productName(view, item.product_id)}`}
-              aria-expanded={actionsOpen}
-              disabled={disabled}
-              onClick={(event) => openActions(event.currentTarget)}
-            >
-              <Pencil aria-hidden="true" size={18} />
-            </Button>
-          )}
-          {inlineDraftControls && item && (
-            <div className="draft-row-controls">
-              <ProductLinePrice
-                price={
-                  view.status === "complete" ? view.product.price : undefined
-                }
-                quantity={quantity}
-              />
-              {quantityControl}
-              <Button
-                color={isUsable(view) ? "secondary" : "primary"}
-                className="product-row-icon draft-swap-action"
-                title="Swap product"
-                aria-label={`Swap ${productName(view, item.product_id)}`}
-                disabled={disabled || !onOpenAlternatives}
-                onClick={(event) => onOpenAlternatives?.(event.currentTarget)}
-              >
-                <ArrowLeftRight aria-hidden="true" size={18} />
-              </Button>
-            </div>
-          )}
         </article>
         {actionsOpen && (
           <div
@@ -497,14 +433,16 @@ function ProductCard({
             ref={actionsRef}
           >
             <div className="product-inline-header">
+              <ProductThumbnail view={view} thumbnailSrc={thumbnailSrc} />
               <strong>{productName(view, item?.product_id)}</strong>
-              <button
-                type="button"
+              <Button
+                iconOnly
+                title="Close product actions"
                 aria-label="Close product actions"
                 onClick={closeActions}
               >
-                ×
-              </button>
+                <X aria-hidden="true" />
+              </Button>
             </div>
             {actionControls}
           </div>
@@ -528,16 +466,16 @@ function ProductCard({
                 {productName(view, item?.product_id)}
               </Dialog.Title>
               <Dialog.Close asChild>
-                <button
-                  type="button"
+                <Button
+                  iconOnly
                   aria-label={
                     comparison
                       ? "Back to alternatives"
                       : "Back to shopping list"
                   }
                 >
-                  <ArrowLeft aria-hidden="true" size={24} />
-                </button>
+                  <ArrowLeft aria-hidden="true" />
+                </Button>
               </Dialog.Close>
             </div>
             <div className="product-overlay-details">
@@ -760,14 +698,11 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
         opener.focus();
       } else {
         const source = alternativeProductId.current;
-        const control = opener?.matches(".draft-swap-action")
-          ? ".draft-swap-action"
-          : '[data-viewer-component="product-summary"]';
         const sourceControl =
           source === undefined
             ? null
             : document.querySelector<HTMLButtonElement>(
-                `.product-list [data-product-id="${source}"] ${control}`,
+                `.product-list [data-product-id="${source}"] [data-viewer-component="product-summary"]`,
               );
         (
           sourceControl ??
@@ -918,8 +853,13 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
         : safeTitle === "Find an alternative"
           ? undefined
           : review.basketMode === "direct-basket"
-            ? draftSummary?.summary
-            : "Changes save to this Nemlig shopping list automatically. Tap a product for details or use the pencil for actions."
+            ? [
+                draftSummary?.summary,
+                "Tap for details or swipe left for actions.",
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : "Changes save to this Nemlig shopping list automatically. Tap a product for details or swipe left for actions."
       : basket
         ? "Your current Nemlig basket. This view cannot change it."
         : screen.kind === "picker"
@@ -1282,7 +1222,6 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
               return (
                 <ProductCard
                   key={item.product_id}
-                  inlineDraftControls={directDraft}
                   view={item.view}
                   thumbnailSrc={thumbnail(item.view)}
                   {...disclosureProps(item.product_id)}

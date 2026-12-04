@@ -85,9 +85,17 @@ export async function verifyCardDiagnostics(
     const primary = frame.locator(
       '.draft-submit-bar button[data-variant="default"]',
     );
-    const outline = frame
-      .locator('.draft-swap-action[data-variant="outline"]')
-      .first();
+    const firstRow = frame.getByRole("group", {
+      name: "Synthetic milk",
+      exact: true,
+    });
+    await firstRow
+      .locator('[data-viewer-component="product-summary"]')
+      .press("Shift+F10");
+    const outline = firstRow.getByRole("button", {
+      name: "Find alternatives",
+      exact: true,
+    });
     const primaryFill = await primary.evaluate(
       (node) => getComputedStyle(node).backgroundColor,
     );
@@ -104,6 +112,9 @@ export async function verifyCardDiagnostics(
       primaryFill,
       "cached shell erased the Lab button hierarchy",
     );
+    await firstRow
+      .getByRole("button", { name: "Close product actions" })
+      .click();
     await page.waitForFunction(() => {
       const photos = document
         .querySelector("iframe")

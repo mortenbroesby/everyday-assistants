@@ -395,7 +395,7 @@ document.getElementById('cached').onclick = async () => {
  const run=document.getElementById('cached'); run.disabled=true;
  const doc=()=>frame.contentDocument, title=()=>doc()?.querySelector('#title')?.textContent;
  const check=(ok,message)=>{if(!ok)throw new Error(message);};
- const quantityText=id=>doc()?.querySelector('.product-action-row[data-product-id="'+id+'"] .draft-row-controls .product-action-quantity-value')?.textContent?.trim();
+ const quantityText=id=>doc()?.querySelector('.product-action-row[data-product-id="'+id+'"] [data-viewer-component="product-quantity"]')?.textContent?.trim();
  const wait=async predicate=>{const until=Date.now()+15000;while(!predicate()){if(Date.now()>until)throw new Error('Timed out: '+(doc()?.querySelector('main')?.innerText||'no viewer main'));await new Promise(r=>setTimeout(r,25));}};
  try {
   await fetch('/reset',{method:'POST'}); widgetCalls.length=0; widgetResults.length=0; initialized=false;
@@ -408,7 +408,7 @@ document.getElementById('cached').onclick = async () => {
   check(!transcript.isError&&transcript.structuredContent?.review?.draftId===exact.draftId&&transcript.structuredContent.review.reviewContextId===exact.reviewContextId,'Cached display did not preserve the exact draft');
   frame.src='/viewer'; await wait(()=>initialized); publish();
   await wait(()=>widgetResults.some(result=>result.name==='update_product_review'&&!result.isError&&result.structuredContent?.review?.draftId===exact.draftId&&result.structuredContent.review.reviewContextId===exact.reviewContextId));
-  await wait(()=>title()==='Your grocery draft'&&quantityText(1)==='2');
+  await wait(()=>title()==='Your grocery draft'&&quantityText(1)==='2 ×');
   const wrong=await call({name:'update_product_review',arguments:{action:{kind:'show'},draft_id:'00000000-0000-4000-8000-000000000099',review_context_id:exact.reviewContextId}});
   check(wrong.isError===true,'Wrong cached draft target was accepted');
   const after=await fetch('/stats').then(r=>r.json());
@@ -443,6 +443,7 @@ document.getElementById('run').onclick = async () => {
   const row=[...doc().querySelectorAll('.product-action-row')].find(item=>item.textContent.includes('Smoke product 2'));
   const summary=row?.querySelector('[data-viewer-component="product-summary"]');
   check(summary,'Loaded source product row missing');
+  check(row.querySelectorAll('button').length===1,'Draft row exposed edit actions before opening the tray');
   summary.dispatchEvent(new KeyboardEvent('keydown',{key:'F10',shiftKey:true,bubbles:true,cancelable:true}));
   await wait(()=>row.querySelector('.product-inline-actions'));
   await wait(()=>doc().activeElement===row.querySelector('.product-inline-actions'));
@@ -470,7 +471,7 @@ document.getElementById('flow').onclick = async () => {
  const doc=()=>frame.contentDocument, title=()=>doc()?.querySelector('#title')?.textContent;
  const buttons=()=>[...doc().querySelectorAll('button')], button=label=>buttons().find(b=>b.textContent.trim()===label);
  const check=(ok,message)=>{if(!ok)throw new Error(message);};
- const quantityText=id=>doc()?.querySelector('.product-action-row[data-product-id="'+id+'"] .draft-row-controls .product-action-quantity-value')?.textContent?.trim();
+ const quantityText=id=>doc()?.querySelector('.product-action-row[data-product-id="'+id+'"] [data-viewer-component="product-quantity"]')?.textContent?.trim();
  const wait=async predicate=>{const until=Date.now()+15000;while(!predicate()){if(Date.now()>until)throw new Error('Timed out: '+(doc()?.querySelector('main')?.innerText||'no viewer main'));await new Promise(r=>setTimeout(r,25));}};
  const click=label=>{const b=button(label);check(b&&!b.disabled,'Missing enabled control: '+label);b.click();};
  try {
@@ -482,7 +483,7 @@ document.getElementById('flow').onclick = async () => {
   check(!redisplayed.isError&&redisplayed.structuredContent?.review?.draftId===draft.draftId&&redisplayed.structuredContent.review.reviewContextId===draft.reviewContextId,'Exact conversation draft could not be shown again');
   transcript=redisplayed; initialized=false; frame.src='/viewer'; await wait(()=>initialized); publish();
   await wait(()=>widgetResults.some(result=>result.name==='update_product_review'&&!result.isError&&result.structuredContent?.review?.items?.some(item=>item.product_id===1&&item.quantity===2)));
-  await wait(()=>quantityText(1)==='2');
+  await wait(()=>quantityText(1)==='2 ×');
   const before=await fetch('/stats').then(r=>r.json());
   click('Add 5 items to Nemlig basket · 40.00 kr');
   await wait(()=>widgetResults.some(result=>result.name==='submit_product_review'&&result.structuredContent?.result?.status==='completed'));

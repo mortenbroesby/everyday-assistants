@@ -5,6 +5,8 @@ import {
   Carrot,
   Fish,
   Milk,
+  Minus,
+  Plus,
   ShoppingBasket,
   type LucideIcon,
 } from "lucide-react";
@@ -238,6 +240,32 @@ function groceryIllustration(product?: CompleteProduct) {
   );
 }
 
+export function ProductThumbnail({
+  view,
+  thumbnailSrc,
+  fillImageToRow = false,
+  layout = "row",
+}: {
+  view: ProductView;
+  thumbnailSrc?: string;
+  fillImageToRow?: boolean;
+  layout?: SummaryLayout;
+}) {
+  const product = view.status === "complete" ? view.product : undefined;
+  const image =
+    product && (thumbnailSrc ?? safeNemligImageUrl(product.image_url));
+  return (
+    <ProductVisualImage
+      key={image}
+      image={image}
+      product={product}
+      alt={product ? (product.name ?? "Product") : ""}
+      fillImageToRow={fillImageToRow}
+      layout={layout}
+    />
+  );
+}
+
 function ProductVisualImage({
   image,
   alt,
@@ -285,7 +313,7 @@ function ProductVisualImage({
   );
 }
 
-export function ProductLinePrice({
+function ProductLinePrice({
   price,
   quantity,
 }: {
@@ -324,27 +352,21 @@ function CompleteProductSummary({
   view,
   quantity,
   thumbnailSrc,
-  inlineDraftControls,
   fillImageToRow,
   layout,
 }: {
   view: CompleteProductView;
   quantity?: number;
   thumbnailSrc?: string;
-  inlineDraftControls: boolean;
   fillImageToRow: boolean;
   layout: SummaryLayout;
 }) {
   const product = view.product;
-  const image = thumbnailSrc ?? safeNemligImageUrl(product.image_url);
-
   return (
     <SummaryContent $layout={layout}>
-      <ProductVisualImage
-        key={image}
-        image={image}
-        alt={product.name ?? "Product"}
-        product={product}
+      <ProductThumbnail
+        view={view}
+        thumbnailSrc={thumbnailSrc}
         fillImageToRow={fillImageToRow}
         layout={layout}
       />
@@ -352,12 +374,10 @@ function CompleteProductSummary({
         <ProductHeading>
           <strong>{productName(view)}</strong>
         </ProductHeading>
-        {!inlineDraftControls && (
-          <ProductLinePrice price={product.price} quantity={quantity} />
-        )}
+        <ProductLinePrice price={product.price} quantity={quantity} />
         <ProductMeta>{productPackage(product)}</ProductMeta>
         <ProductMeta>{productUnitPrice(product)}</ProductMeta>
-        {!inlineDraftControls && quantity !== undefined && (
+        {quantity !== undefined && (
           <ProductQuantity data-viewer-component="product-quantity">
             {quantity} ×
           </ProductQuantity>
@@ -372,33 +392,40 @@ export function ProductSummary({
   view,
   quantity,
   thumbnailSrc,
-  inlineDraftControls = false,
   fillImageToRow = false,
   layout = "row",
 }: {
   view: ProductView;
   quantity?: number;
   thumbnailSrc?: string;
-  inlineDraftControls?: boolean;
   fillImageToRow?: boolean;
   layout?: SummaryLayout;
 }) {
   if (view.status !== "complete") {
     return (
       <SummaryContent $layout={layout}>
-        <ProductVisualImage
-          alt=""
+        <ProductThumbnail
+          view={view}
           fillImageToRow={fillImageToRow}
           layout={layout}
         />
-        <span>Product {view.product_id ?? "details"} details unavailable.</span>
+        <ProductCopy>
+          <span>
+            Product {view.product_id ?? "details"} details unavailable.
+          </span>
+          {quantity !== undefined && <ProductLinePrice />}
+          {quantity !== undefined && (
+            <ProductQuantity data-viewer-component="product-quantity">
+              {quantity} ×
+            </ProductQuantity>
+          )}
+        </ProductCopy>
       </SummaryContent>
     );
   }
   return (
     <CompleteProductSummary
       view={view}
-      inlineDraftControls={inlineDraftControls}
       quantity={quantity}
       thumbnailSrc={thumbnailSrc}
       fillImageToRow={fillImageToRow}
@@ -425,13 +452,13 @@ export function QuantityControl({
     >
       <span className="product-action-quantity-label">Quantity</span>
       <ViewerButton
-        className="product-action-quantity-button"
+        iconOnly
         color="secondary"
         aria-label={`Decrease quantity of ${label}`}
         disabled={disabled || quantity <= 1}
         onClick={() => onQuantity?.(quantity - 1)}
       >
-        −
+        <Minus aria-hidden="true" />
       </ViewerButton>
       <span
         className="product-action-quantity-value"
@@ -440,13 +467,13 @@ export function QuantityControl({
         {quantity}
       </span>
       <ViewerButton
-        className="product-action-quantity-button"
+        iconOnly
         color="secondary"
         aria-label={`Increase quantity of ${label}`}
         disabled={disabled || quantity >= Number.MAX_SAFE_INTEGER}
         onClick={() => onQuantity?.(quantity + 1)}
       >
-        +
+        <Plus aria-hidden="true" />
       </ViewerButton>
     </QuantityControlRoot>
   );

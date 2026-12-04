@@ -3,6 +3,7 @@ import type { FrameLocator, Locator, Page } from "playwright";
 
 async function assertOnPhoneScreen(control: Locator) {
   await control.waitFor();
+  await (await control.elementHandle())!.waitForElementState("stable");
   const inside = await control.evaluate((element) => {
     const rect = element.getBoundingClientRect();
     const card = element.closest("main")!.getBoundingClientRect();
@@ -21,7 +22,8 @@ async function assertOnPhoneScreen(control: Locator) {
   assert.equal(
     inside,
     true,
-    (await control.textContent()) + " was clipped, offscreen or covered",
+    ((await control.getAttribute("aria-label")) ??
+      (await control.textContent())) + " was clipped, offscreen or covered",
   );
 }
 
@@ -99,6 +101,36 @@ async function assertStickyAction(frame: FrameLocator, action: Locator) {
   await card.evaluate((element) => (element.scrollTop = 0));
 }
 
+async function swipeLeft(page: Page, row: Locator) {
+  const summary = row.locator('[data-viewer-component="product-summary"]');
+  await summary.scrollIntoViewIfNeeded();
+  const bounds = await summary.boundingBox();
+  assert.ok(bounds);
+  const x = bounds.x + bounds.width * 0.75;
+  const y = bounds.y + bounds.height / 2;
+  const touch = await page.context().newCDPSession(page);
+  try {
+    await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y }],
+    });
+    for (const distance of [16, 40, 72, 96]) {
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x - distance, y }],
+      });
+    }
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  } finally {
+    await touch.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+    await touch.detach();
+  }
+}
+
 export async function verifyDirectDraftJourney(
   page: Page,
   base: string,
@@ -109,25 +141,20 @@ export async function verifyDirectDraftJourney(
   await page.goto(base + "/host-decision-first");
   const frame = page.frameLocator('iframe[title="viewer"]');
   await frame.getByRole("heading", { name: "Your grocery draft" }).waitFor();
-  await assertOnPhoneScreen(
-    frame.getByText("11 ready · 1 needs a choice", { exact: true }),
-  );
+  await assertOnPhoneScreen(frame.getByText(/^11 ready · 1 needs a choice\b/u));
   // Organic dairy milk is the last product in the server's original 12-line order.
-  const swap = frame.getByRole("button", {
-    name: "Swap Organic dairy milk",
+  const milkRow = frame.getByRole("group", {
+    name: "Organic dairy milk",
     exact: true,
   });
-  await assertOnPhoneScreen(swap);
-  const edit = frame.getByRole("button", {
-    name: "Edit Organic dairy milk",
-    exact: true,
-  });
-  for (const control of [edit, swap]) {
-    const bounds = await control.boundingBox();
-    assert.deepEqual([bounds?.width, bounds?.height], [44, 44]);
-    assert.equal(await control.innerText(), "");
-    await control.locator('svg[aria-hidden="true"]').waitFor();
-  }
+  await assertOnPhoneScreen(
+    milkRow.locator('[data-viewer-component="product-summary"]'),
+  );
+  assert.equal(
+    await milkRow.getByRole("button").count(),
+    1,
+    "edit controls leaked onto the resting row",
+  );
   const milkPhoto = frame.getByRole("img", {
     name: "Organic dairy milk",
     exact: true,
@@ -148,12 +175,34 @@ export async function verifyDirectDraftJourney(
   await capture("direct-draft-first-screen");
 
   const salmon = frame.locator('.product-action-row[data-product-id="100"]');
-  const increase = salmon.getByRole("button", {
+  await swipeLeft(page, salmon);
+  const tray = salmon.getByRole("group", { name: "Actions for Salmon" });
+  await tray.waitFor();
+  for (const label of [
+    "Close product actions",
+    "Remove product",
+    "Find alternatives",
+    "Decrease quantity of Salmon",
+    "Increase quantity of Salmon",
+  ]) {
+    const icon = tray.getByRole("button", { name: label, exact: true });
+    if (await icon.isEnabled()) {
+      await assertOnPhoneScreen(icon);
+    }
+    assert.equal(await icon.getAttribute("data-slot"), "button");
+    assert.equal(await icon.getAttribute("data-size"), "icon");
+    const bounds = await icon.boundingBox();
+    assert.deepEqual([bounds?.width, bounds?.height], [44, 44]);
+    assert.equal((await icon.innerText()).trim(), "");
+    await icon.locator('svg[aria-hidden="true"]').waitFor();
+  }
+  await capture("direct-draft-swipe-actions");
+  const increase = tray.getByRole("button", {
     name: "Increase quantity of Salmon",
   });
   await assertTextContrast(increase);
   await increase.click();
-  await salmon.getByText("175.80 kr", { exact: true }).waitFor();
+
   const changedAction = frame.getByRole("button", {
     name: /^Add 12 available items to Nemlig basket.*295\.80 kr/u,
   });
@@ -164,7 +213,18 @@ export async function verifyDirectDraftJourney(
         ?.quantity === 2,
   );
 
-  await swap.click();
+  await tray.getByRole("button", { name: "Close product actions" }).click();
+  await salmon.getByText("175.80 kr", { exact: true }).waitFor();
+  assert.match(
+    await salmon
+      .locator('[data-viewer-component="product-quantity"]')
+      .innerText(),
+    /^2 ×$/u,
+  );
+  await milkRow
+    .locator('[data-viewer-component="product-summary"]')
+    .press("Shift+F10");
+  await milkRow.getByRole("button", { name: "Find alternatives" }).click();
   const replace = frame.getByRole("button", {
     name: "Replace with Organic oat drink",
   });

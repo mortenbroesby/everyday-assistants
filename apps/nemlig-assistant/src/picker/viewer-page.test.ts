@@ -332,7 +332,7 @@ test("an in-progress direct draft blocks conflicting controls but keeps exact re
         : /being added in another card/u,
     );
     const edit = buttons.find((button) =>
-      button.includes('aria-label="Edit Fixture yoghurt"'),
+      button.includes('aria-label="Show details for Fixture yoghurt"'),
     );
     assert.ok(edit);
     assert.match(edit, /\sdisabled(?:="")?(?=[\s>])/u);
@@ -615,16 +615,9 @@ test("shared viewer page uses its supplied fixture thumbnail and keeps unsafe in
   assert.match(withFixture, /aria-labelledby="title"/u);
   assert.match(withFixture, /<h1[^>]*id="title"[^>]*>Shopping list<\/h1>/u);
   assert.match(withFixture, /Show details for Fixture yoghurt/u);
-  assert.match(
-    withFixture,
-    /<button[^>]*aria-label="Edit Fixture yoghurt"[^>]*><svg[^>]*lucide-pencil/u,
-  );
-  assert.match(
-    withFixture,
-    /Tap a product for details or use the pencil for actions/u,
-  );
+  assert.doesNotMatch(withFixture, /aria-label="Edit Fixture yoghurt"/u);
+  assert.match(withFixture, /swipe left for actions/u);
   assert.doesNotMatch(withFixture, /Actions for Fixture yoghurt/u);
-  assert.match(withFixture, /aria-expanded="false"/u);
   assert.doesNotMatch(
     withFixture,
     /data-viewer-component="product-summary"[^>]*aria-expanded/u,
@@ -1029,65 +1022,21 @@ test("a submitted basket names skipped products without claiming they were added
   assert.doesNotMatch(html, /Continue with shopping list/u);
 });
 
-test("direct draft quantity and swap controls are available on the row, guarded during updates", () => {
+test("resting draft rows show the quantity and line total with edits behind the summary", () => {
   const page = props();
   if (page.model.screen.kind !== "review") {
     throw new Error("Expected review fixture");
   }
-  const render = () => renderToStaticMarkup(createElement(ViewerPage, page));
-  assert.doesNotMatch(render(), /class="draft-row-controls"/u);
-  const review = page.model.screen.review;
-  review.basketMode = "direct-basket";
-  review.draftId = "11111111-1111-4111-8111-111111111111";
-  const initial = render();
-  assert.match(initial, /class="draft-row-controls"/u);
-  assert.match(
-    initial,
-    /aria-label="Decrease quantity of Fixture yoghurt"[^>]*disabled/u,
-  );
-  assert.match(initial, /aria-label="Swap Fixture yoghurt"/u);
+  page.model.screen.review.basketMode = "direct-basket";
   page.model.pendingQuantities = new Map([[7, 2]]);
-  const edited = render();
-  assert.match(edited, /data-viewer-component="product-price"[^>]*>20.00 kr</u);
+  const html = renderToStaticMarkup(createElement(ViewerPage, page));
+  assert.match(html, /data-viewer-component="product-price"[^>]*>20.00 kr</u);
+  assert.match(html, /data-viewer-component="product-quantity"[^>]*>2 ×</u);
+  assert.match(html, /aria-keyshortcuts="Shift\+F10"/u);
   assert.doesNotMatch(
-    edited,
-    /aria-label="Decrease quantity of Fixture yoghurt"[^>]*disabled/u,
+    html,
+    /aria-label="(?:Edit |Swap |Increase quantity of |Decrease quantity of )Fixture yoghurt"/u,
   );
-  assert.match(
-    edited,
-    /data-viewer-tone="secondary"[^>]*aria-label="Swap Fixture yoghurt"/u,
-  );
-  const item = review.items[0]!;
-  if (item.view.status !== "complete") {
-    throw new Error("Expected complete product fixture");
-  }
-  item.view = {
-    ...item.view,
-    product: { ...item.view.product, available: false },
-  };
-  const unavailable = render();
-  assert.match(unavailable, />Unavailable</u);
-  assert.match(
-    unavailable,
-    /data-viewer-tone="primary"[^>]*aria-label="Swap Fixture yoghurt"/u,
-  );
-  item.view = {
-    ...item.view,
-    product: { ...item.view.product, available: undefined },
-  };
-  assert.match(render(), />Availability unknown</u);
-  page.model.busy = true;
-  const busy = render();
-  for (const action of [
-    "Increase quantity of",
-    "Decrease quantity of",
-    "Swap",
-  ]) {
-    assert.match(
-      busy,
-      new RegExp(`aria-label="${action} Fixture yoghurt"[^>]*disabled`, "u"),
-    );
-  }
 });
 
 test("product summaries render provider unit prices with a single currency and unit", () => {

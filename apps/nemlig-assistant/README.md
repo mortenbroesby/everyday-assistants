@@ -160,7 +160,7 @@ destinations are omitted.
 
 The shared product viewer edits temporary, process-local drafts with product
 details, alternatives, quantities, removal, and accessible touch/keyboard
-controls. Each editable row has an Edit button. In alternative results, Replace
+controls. Swipe left on an editable row, or focus the product and press Shift+F10, to reveal its controls. Tapping the product opens details with the same editing actions. In alternative results, Replace
 applies the selected product to the row. The Add to Nemlig basket button shows
 progress while its submission is pending. Choosing products does not write to Nemlig. A user may load an exact
 saved list as a read-only source; its contents are copied into a new draft, and
@@ -553,8 +553,8 @@ This README is the user-facing inventory of shipped feature sets:
 - owner-scoped durable no-replay fences for uncertain direct writes, with
   bounded retention for completed receipts
 - the grocery viewer uses Frontend Lab’s shared UI components with a green adaptation of [Vercel’s Geist color roles](https://vercel.com/geist/colors) in light and dark mode. Cards and fields use raised surfaces, badges use a quiet tint, and buttons distinguish default, hover, pressed, and focus states
-- direct-draft review puts unavailable or unconfirmed products first, with one-tap quantity edits, Swap and line prices. The basket button shows the number of currently available units and the estimated product subtotal when prices are known. Basket submission remains an explicit action.
-- shared product presentation with tap-to-open details, a pencil for Edit and matching arrow icons for Swap in direct drafts
+- direct-draft review puts unavailable or unconfirmed products first, with quantities and line prices visible at rest. The basket button shows the number of currently available units and the estimated product subtotal when prices are known. Basket submission remains an explicit action.
+- shared product presentation with tap-to-open details, one slide-in tray with consistently sized green-themed action buttons
 - product photos from the Nemlig storefront in the shared viewer, with a compact grocery illustration when a photo is unavailable. **Details** explains observed load failures. Phone previews and Storybook use representative fixture photos.
 - copyable card diagnostics for build identity and photo loading, plus hosted version checks from CLI and MCP
 - read-only actual Nemlig basket inspection

@@ -6,7 +6,7 @@ export {
   money,
   productName,
   ProductFacts,
-  ProductLinePrice,
+  ProductThumbnail,
   ProductSummary,
   ProductSummaryButton,
   QuantityControl,

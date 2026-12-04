@@ -634,9 +634,7 @@ try {
     window.failMessageNext =
       "This direct basket draft is unavailable. token=synthetic-private-value";
   });
-  await directFrame
-    .getByRole("button", { name: "Increase quantity of Synthetic milk" })
-    .click();
+  await clickQuantityIncrease(directFrame, 1, "Synthetic milk");
   const directRecovery = directFrame.getByRole("dialog", {
     name: "Temporary draft needs review",
   });
@@ -694,9 +692,7 @@ try {
   );
   assert.equal(await countActionCalls("quantity"), 1);
   assert.equal(await page.evaluate(() => window.providerWrites), 0);
-  await directFrame
-    .getByRole("button", { name: "Increase quantity of Synthetic milk" })
-    .click();
+  await clickQuantityIncrease(directFrame, 1, "Synthetic milk");
   await page.waitForFunction(() => window.getReview().items[0]?.quantity === 2);
   assert.equal(await countActionCalls("quantity"), 2);
   assert.equal(await page.evaluate(() => window.submissionAttempts), 0);
@@ -762,16 +758,15 @@ try {
   await page.waitForFunction(() => window.getReview().items.length === 4);
   await page.setViewportSize({ width: 320, height: 860 });
   row = activeFrame.locator('.product-action-row[data-product-id="4"]');
-  const edit = row.getByRole("button", { name: /^Edit / });
+  const summary = row.locator('[data-viewer-component="product-summary"]');
   const callsBeforeEdit = await page.evaluate(() => window.calls.length);
-  assert.equal(await edit.innerText(), "");
-  await edit.locator("svg.lucide-pencil").waitFor();
-  await edit.click();
+  assert.equal(await row.getByRole("button").count(), 1);
+  await summary.press("Shift+F10");
   const alternatives = row.getByRole("button", { name: "Find alternatives" });
   await alternatives.press("Escape");
-  await edit.and(row.locator(":focus")).waitFor();
+  await summary.and(row.locator(":focus")).waitFor();
   assert.equal(await page.evaluate(() => window.calls.length), callsBeforeEdit);
-  await edit.click();
+  await summary.press("Shift+F10");
   await row.getByRole("button", { name: "Find alternatives" }).click();
   await activeFrame
     .getByRole("heading", { name: "Find an alternative", level: 1 })

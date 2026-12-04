@@ -96,7 +96,11 @@ export function useViewerDiagnostics() {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (report && !busy) {
-      reportField.current?.focus();
+      reportField.current?.focus({ preventScroll: true });
+      reportField.current?.scrollIntoView({
+        block: "center",
+        inline: "nearest",
+      });
     }
   }, [busy, report]);
   async function copy() {

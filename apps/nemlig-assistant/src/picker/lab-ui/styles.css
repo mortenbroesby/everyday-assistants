@@ -80,3 +80,15 @@ button[data-slot="button"][data-block] {
   width: 100%;
   white-space: normal;
 }
+
+button[data-slot="button"][data-size="icon"] {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+button[data-slot="button"][data-size="icon"] > svg {
+  width: 18px;
+  height: 18px;
+}

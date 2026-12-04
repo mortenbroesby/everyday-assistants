@@ -2,7 +2,7 @@
 
 ### Requirement: Decision-first temporary draft review
 
-The viewer SHALL present availability exceptions first in editable direct drafts, expose row-level quantity and swap controls and show an explicit basket action with a quantity-aware price estimate. Unknown prices SHALL remain distinguishable from zero.
+The viewer SHALL present availability exceptions first in editable direct drafts, show quantities and line prices at rest and reveal editing controls on a left swipe, Shift+F10, or in product details and show an explicit basket action with a quantity-aware price estimate. Unknown prices SHALL remain distinguishable from zero.
 
 #### Scenario: Mixed availability at phone width
 
@@ -12,7 +12,7 @@ The viewer SHALL present availability exceptions first in editable direct drafts
 
 #### Scenario: An inline quantity changes
 
-- **WHEN** a shopper increases an editable product quantity in the row
+- **WHEN** a shopper increases an editable product quantity in the revealed controls
 - **THEN** the row reflects the quantity and line price and the basket action reflects the eligible units and estimated total
 - **AND** the actual basket changes only after the shopper explicitly activates the basket action and the existing submission checks succeed
 
