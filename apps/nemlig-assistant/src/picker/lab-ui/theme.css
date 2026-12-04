@@ -1,0 +1,66 @@
+:root {
+  color-scheme: light dark;
+  --radius-control: 6px;
+  --radius-panel: 12px;
+  --type-product: 15px;
+  --type-meta: 13px;
+  /* Tailwind utilities and viewer components share the same 4px step. */
+  --spacing: 4px;
+  --space-1: var(--spacing);
+  --space-2: calc(2 * var(--spacing));
+  --space-3: calc(3 * var(--spacing));
+  --space-4: calc(4 * var(--spacing));
+  --space-5: calc(5 * var(--spacing));
+  --space-6: calc(6 * var(--spacing));
+  --row-inset: var(--space-3);
+  font:
+    14px/1.45 Geist,
+    ui-sans-serif,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  --lab-paper: #f5f8f6;
+  --lab-surface: #ffffff;
+  --lab-ink: #11241a;
+  --lab-muted: #506358;
+  --lab-line: #dce5df;
+  --lab-control-border: #bdcec3;
+  --lab-hover: #eaf4ee;
+  --lab-selected: #d7eadf;
+  --lab-accent: #14633e;
+  --lab-accent-hover: #104e31;
+  --lab-accent-foreground: #fff;
+  --lab-focus: #18764d;
+  --lab-danger: #a73427;
+  --line: var(--lab-line);
+  --accent: var(--lab-accent);
+  --soft: var(--lab-hover);
+  --surface: var(--lab-surface);
+  --ink: var(--lab-ink);
+  --muted: var(--lab-muted);
+  --accent-ink: var(--lab-accent-foreground);
+  --warm: #fff2d6;
+
+  @variant dark {
+    color-scheme: dark;
+    --lab-paper: #0b110e;
+    --lab-surface: #131c17;
+    --lab-ink: #edf5ef;
+    --lab-muted: #acbfb2;
+    --lab-line: #2c3a31;
+    --lab-control-border: #52695b;
+    --lab-hover: #203328;
+    --lab-selected: #2b4535;
+    --lab-accent: #9de3af;
+    --lab-accent-hover: #b6eec4;
+    --lab-accent-foreground: #0c2e1b;
+    --lab-focus: #a9eaba;
+    --lab-danger: #ffaba2;
+    --warm: #3d311a;
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}

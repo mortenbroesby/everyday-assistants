@@ -27,3 +27,10 @@ The viewer SHALL present availability exceptions first in editable direct drafts
 
 - **WHEN** the viewer renders in light or dark mode
 - **THEN** its Frontend Lab components use the corresponding green-tinted theme while preserving visible focus and readable status and action labels
+
+
+#### Scenario: Consistent component spacing
+
+- **WHEN** a shopper moves between product rows, their action trays and replacement options
+- **THEN** the screens share spacing tokens for product text, control gaps, row insets and screen gutters
+- **AND** the component catalog demonstrates the same primitives and tokens used in the grocery viewer

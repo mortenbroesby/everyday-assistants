@@ -12,7 +12,7 @@ const Viewer = styled.main({
   margin: "0 auto",
   overflowY: "auto",
   overscrollBehaviorY: "contain",
-  padding: 16,
+  padding: "var(--space-4)",
   background: "var(--surface)",
 });
 const ScreenHeading = styled.h1({
@@ -26,19 +26,19 @@ const HeadingRow = styled.div({
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
-  gap: 8,
+  gap: "var(--space-2)",
   "& h1": { minWidth: 0 },
 });
 const ScreenIntro = styled.p({
   maxWidth: "42ch",
-  margin: "4px 0 16px",
+  margin: "var(--space-1) 0 var(--space-4)",
   color: "var(--muted)",
   fontSize: "var(--type-meta)",
 });
 const Footer = styled.footer({
   display: "grid",
-  gap: 8,
-  paddingTop: 12,
+  gap: "var(--space-2)",
+  paddingTop: "var(--space-3)",
   "& > button": { width: "100%" },
 });
 

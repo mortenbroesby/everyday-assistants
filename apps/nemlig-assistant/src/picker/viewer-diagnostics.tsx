@@ -1,3 +1,4 @@
+import { Textarea } from "./lab-ui/textarea.js";
 import { useEffect, useRef, useState } from "react";
 import { readServedDiagnostics } from "../diagnostics.js";
 
@@ -118,7 +119,7 @@ export function useViewerDiagnostics() {
   const panel = report && (
     <section className="viewer-diagnostics" aria-label="Diagnostics">
       <p role="status">{status}</p>
-      <textarea
+      <Textarea
         ref={reportField}
         aria-label="Diagnostics report"
         readOnly

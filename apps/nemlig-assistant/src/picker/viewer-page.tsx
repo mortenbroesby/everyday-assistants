@@ -1,4 +1,5 @@
 import { Card } from "./lab-ui/card.js";
+import { Label } from "./lab-ui/label.js";
 import { Input } from "./lab-ui/input.js";
 import { summarizeDraft } from "./draft-summary.js";
 import { useViewerDiagnostics } from "./viewer-diagnostics.js";
@@ -1161,9 +1162,9 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   }
                 }}
               >
-                <label htmlFor="alternative-query">
+                <Label htmlFor="alternative-query">
                   Search for more products
-                </label>
+                </Label>
                 <Input
                   id="alternative-query"
                   name="query"

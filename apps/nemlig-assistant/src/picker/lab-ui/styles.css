@@ -1,10 +1,23 @@
-/* Frontend Lab shared/ui utility entry, scoped to the adopted components. */
+/* Shared Frontend Lab primitives, themed for Nemlig. */
 @layer theme, components;
 @import "tailwindcss/theme.css" layer(theme);
 /* Older shells have unlayered button rules. Emit the Lab utilities at the
    same cascade level so their class selectors win over shell tag selectors. */
 @import "tailwindcss/utilities.css" source(none);
+@import "tw-animate-css";
+@import "./theme.css";
 @source "./*.tsx";
+
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:not(:where([data-theme="light"], [data-theme="light"] *)) {
+      @slot;
+    }
+  }
+}
 
 /*! Frontend Lab UI · MIT License
 Copyright (c) 2023 shadcn
@@ -37,6 +50,9 @@ SOFTWARE.
   --color-primary-foreground: var(--lab-accent-foreground);
   --color-secondary: var(--lab-paper);
   --color-secondary-foreground: var(--lab-ink);
+  --color-popover: var(--lab-surface);
+  --color-popover-foreground: var(--lab-ink);
+  --color-muted: var(--lab-paper);
   --color-muted-foreground: var(--lab-muted);
   --color-border: var(--lab-line);
   --color-accent: var(--lab-hover);
@@ -49,16 +65,68 @@ SOFTWARE.
 }
 
 @layer components {
-  :where(
-    [data-slot="button"],
-    [data-slot="badge"],
-    [data-slot="card"],
-    [data-slot="input"]
-  ) {
+  :where([data-slot]) {
     box-sizing: border-box;
     border-width: 0;
     border-style: solid;
     border-color: var(--lab-line);
+  }
+  :where(button[data-slot], input[data-slot], textarea[data-slot]) {
+    font: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border-radius: 0;
+  }
+  :where(button[data-slot]:hover) {
+    background: transparent;
+  }
+  :where(button[data-slot]) {
+    cursor: pointer;
+  }
+  :where(button[data-slot]:disabled) {
+    cursor: not-allowed;
+  }
+  :where(
+    label[data-slot],
+    h2[data-slot],
+    h3[data-slot],
+    p[data-slot],
+    [data-slot="accordion-header"]
+  ) {
+    margin: 0;
+    line-height: 1.5;
+    letter-spacing: normal;
+  }
+  :where(ol[data-slot], ul[data-slot]) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  :where([data-slot="table"]) {
+    border-collapse: collapse;
+  }
+  :where(
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-content"],
+    [data-slot="sheet-content"],
+    [data-slot="popover-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="select-content"]
+  ) {
+    color: var(--lab-ink);
+    font-family: inherit;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot],
+  [data-slot]::before,
+  [data-slot]::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }
 

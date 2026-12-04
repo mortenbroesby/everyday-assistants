@@ -29,7 +29,7 @@ const SummaryContent = styled.span<{ $layout: SummaryLayout }>(
     gridTemplateColumns:
       $layout === "detail" ? "minmax(0, 1fr)" : "auto minmax(0, 1fr)",
     alignItems: "start",
-    gap: $layout === "detail" ? 16 : 12,
+    gap: $layout === "detail" ? "var(--space-4)" : "var(--space-3)",
   }),
 );
 const ProductVisual = styled.span<{
@@ -57,12 +57,16 @@ const ProductImage = styled.img({
   objectFit: "contain",
   fontSize: ".65rem",
 });
-const ProductCopy = styled.span({ display: "grid", minWidth: 0, gap: 3 });
+const ProductCopy = styled.span({
+  display: "grid",
+  minWidth: 0,
+  gap: "var(--space-1)",
+});
 const ProductHeading = styled.span({
   display: "flex",
   alignItems: "baseline",
   justifyContent: "space-between",
-  gap: 8,
+  gap: "var(--space-2)",
   "& strong": {
     display: "-webkit-box",
     minWidth: 0,
@@ -78,7 +82,7 @@ const ProductHeading = styled.span({
 const ProductPricing = styled.span({
   display: "flex",
   alignItems: "baseline",
-  gap: "0 8px",
+  gap: "0 var(--space-2)",
   flexWrap: "wrap",
 });
 const ProductPrice = styled.span({
@@ -102,17 +106,16 @@ const ProductQuantity = styled.span({
 const Chips = styled.span({
   display: "flex",
   flexWrap: "wrap",
-  gap: 4,
-  marginTop: 2,
+  gap: "var(--space-1)",
 });
 const QuantityControlRoot = styled.div({
   display: "grid",
   width: "100%",
   gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
   alignItems: "center",
-  gap: 8,
-  marginTop: 10,
-  padding: "8px 0",
+  gap: "var(--space-2)",
+  marginTop: "var(--space-3)",
+  padding: "var(--space-2) 0",
   borderTop: "1px solid var(--line)",
   borderBottom: "1px solid var(--line)",
   fontSize: ".82rem",
@@ -149,15 +152,19 @@ const FactSummary = styled.summary({
 });
 const FactBody = styled.p({
   margin: 0,
-  padding: "0 0 10px",
+  padding: "0 0 var(--space-3)",
   color: "var(--muted)",
   fontSize: ".8rem",
   lineHeight: 1.45,
 });
-const FactList = styled.dl({ display: "grid", gap: 8, margin: 0 });
+const FactList = styled.dl({
+  display: "grid",
+  gap: "var(--space-2)",
+  margin: 0,
+});
 const FactListItem = styled.div({
   display: "grid",
-  gap: 2,
+  gap: "var(--space-1)",
   "& dt": { color: "var(--muted)", fontSize: ".8rem", fontWeight: 600 },
   "& dd": { margin: 0 },
 });
@@ -168,7 +175,7 @@ export const ProductSummaryButton = styled(ViewerButton)({
   width: "100%",
   minWidth: 0,
   minHeight: 62,
-  padding: "1px 0",
+  padding: "0 0",
   border: 0,
   borderRadius: 12,
   color: "inherit",

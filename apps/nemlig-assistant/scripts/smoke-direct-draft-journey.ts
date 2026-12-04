@@ -167,6 +167,21 @@ export async function verifyDirectDraftJourney(
       return photo.naturalWidth > 0 && photo.getBoundingClientRect().width > 0;
     }),
   );
+  const spacing = await milkRow.evaluate((row) => {
+    const viewer = row.closest(".viewer");
+    const photo = row.querySelector("img");
+    const name = row.querySelector("strong");
+    if (!viewer || !photo || !name) {
+      throw new Error("Missing draft row layout");
+    }
+    const image = photo.getBoundingClientRect();
+    return {
+      gutter: getComputedStyle(viewer).paddingInlineStart,
+      photoInset: Math.round(image.left - row.getBoundingClientRect().left),
+      nameGap: Math.round(name.getBoundingClientRect().left - image.right),
+    };
+  });
+  assert.deepEqual(spacing, { gutter: "16px", photoInset: 12, nameGap: 12 });
   const initialAction = frame.getByRole("button", {
     name: /^Add 11 available items to Nemlig basket.*207\.90 kr/u,
   });

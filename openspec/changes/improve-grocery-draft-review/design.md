@@ -14,4 +14,4 @@ Exercise a twelve-product draft at phone width with a stock exception, a salmon 
 
 ## Visual system and imagery
 
-Use the relevant primitives from Frontend Lab's shared UI workspace with its attribution and local color tokens. Bundle the styles with the card. Show an allowed product photo first; an inline illustration keeps the product recognizable as a row when no photo is available. Preserve the observed photo outcome for diagnostics. Storybook photography exercises the actual image path in synthetic mobile captures.
+Keep the Frontend Lab primitive suite, license and interactive component catalog alongside the grocery viewer. Import individual primitives in production. Share green color roles, a 4px spacing scale and appearance settings across the catalog and grocery compositions. Bundle the styles with the card. Show an allowed product photo first; an inline illustration keeps the product recognizable as a row when no photo is available. Preserve the observed photo outcome for diagnostics. Storybook photography exercises the actual image path in synthetic mobile captures.

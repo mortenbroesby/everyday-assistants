@@ -1,0 +1,44 @@
+.suite-directory {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-2);
+}
+.suite-directory h1,
+.suite-directory h2 {
+  margin: 0;
+  letter-spacing: -0.025em;
+}
+.suite-directory h1 {
+  font-size: 24px;
+}
+.suite-directory h2 {
+  font-size: 16px;
+}
+.suite-directory nav,
+.suite-directory ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.suite-directory a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--radius-control);
+  background: var(--lab-surface);
+  color: var(--lab-ink);
+  text-decoration: none;
+}
+.suite-directory a:hover,
+.suite-directory a:focus-visible {
+  border-color: var(--lab-control-border);
+  background: var(--lab-hover);
+}
+.suite-directory header a {
+  color: var(--lab-accent);
+}
