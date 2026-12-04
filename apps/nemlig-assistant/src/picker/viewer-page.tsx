@@ -1481,8 +1481,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                     review.updateStatus !== undefined ||
                     editsBlocked ||
                     hasUnreadyItem ||
-                    (directDraft &&
-                      (pendingQuantities.size > 0 || !draftSummary?.units))
+                    (directDraft && !draftSummary?.units)
                   }
                   onClick={actions.onSubmit}
                 >
