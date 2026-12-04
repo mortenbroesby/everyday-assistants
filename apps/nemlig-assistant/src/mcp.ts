@@ -640,6 +640,10 @@ Only explicit Submit may add to the actual basket. Verify additive basket readba
           mimeType: PRODUCT_VIEWER_MIME_TYPE,
           text: renderProductViewerHtml(),
           _meta: {
+            "openai/widgetCSP": {
+              connect_domains: [...PRODUCT_VIEWER_CONNECT_DOMAINS],
+              resource_domains: [...PRODUCT_VIEWER_RESOURCE_DOMAINS],
+            },
             ui: {
               csp: {
                 connectDomains: [...PRODUCT_VIEWER_CONNECT_DOMAINS],

@@ -917,6 +917,22 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
       headerActions={basketMenu}
       busy={busy || screen.kind === "loading"}
     >
+      <aside className="photo-warning" aria-label="Product photos">
+        <p>Some product photos couldn’t load.</p>
+        <details>
+          <summary>Details</summary>
+          <p className="photo-policy-reason">
+            The card’s security policy blocked a product photo.
+          </p>
+          <Button
+            color="secondary"
+            disabled={diagnostics.busy}
+            onClick={() => void diagnostics.copy()}
+          >
+            {diagnostics.label}
+          </Button>
+        </details>
+      </aside>
       {busy && message && (
         <ProgressStatus message={message} visuallyHidden={submitting} />
       )}

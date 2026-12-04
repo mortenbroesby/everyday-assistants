@@ -22,6 +22,7 @@ const SummaryContent = styled.span<{
       : $fillImageToRow
         ? "80px minmax(0, 1fr)"
         : "58px minmax(0, 1fr)",
+  "&:has(> [hidden])": { gridTemplateColumns: "minmax(0, 1fr)" },
   alignItems:
     $layout === "detail" ? "start" : $fillImageToRow ? "stretch" : "start",
   gap: $layout === "detail" ? 16 : 12,
@@ -39,6 +40,7 @@ const ProductVisual = styled.span<{
   $layout: SummaryLayout;
 }>(({ $fillImageToRow, $layout }) => ({
   display: "grid",
+  "&[hidden]": { display: "none" },
   position: "relative",
   minHeight: 58,
   minWidth: 0,
@@ -61,17 +63,6 @@ const ProductImage = styled.img({
   height: "100%",
   border: 0,
   objectFit: "cover",
-  fontSize: ".65rem",
-});
-const ImageFallback = styled.span({
-  position: "absolute",
-  inset: 0,
-  display: "grid",
-  width: "100%",
-  height: "100%",
-  placeItems: "center",
-  color: "var(--muted)",
-  textAlign: "center",
   fontSize: ".65rem",
 });
 const ProductCopy = styled.span({ display: "grid", minWidth: 0, gap: 3 });
@@ -243,7 +234,12 @@ function ProductVisualImage({
   const [failedImage, setFailedImage] = useState<string>();
   const imageFailed = Boolean(image && failedImage === image);
   return (
-    <ProductVisual $fillImageToRow={fillImageToRow} $layout={layout}>
+    <ProductVisual
+      $fillImageToRow={fillImageToRow}
+      $layout={layout}
+      hidden={!image || imageFailed}
+      data-photo-failed={imageFailed || undefined}
+    >
       {image && (
         <ProductImage
           src={image}
@@ -253,14 +249,6 @@ function ProductVisualImage({
           data-viewer-photo=""
           onError={() => setFailedImage(image)}
         />
-      )}
-      {(!image || imageFailed) && (
-        <ImageFallback
-          data-viewer-component="image-fallback"
-          aria-hidden="true"
-        >
-          No image
-        </ImageFallback>
       )}
     </ProductVisual>
   );
