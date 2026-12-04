@@ -764,7 +764,8 @@ try {
   row = activeFrame.locator('.product-action-row[data-product-id="4"]');
   const edit = row.getByRole("button", { name: /^Edit / });
   const callsBeforeEdit = await page.evaluate(() => window.calls.length);
-  assert.equal(await edit.innerText(), "Edit");
+  assert.equal(await edit.innerText(), "");
+  await edit.locator("svg.lucide-pencil").waitFor();
   await edit.click();
   const alternatives = row.getByRole("button", { name: "Find alternatives" });
   await alternatives.press("Escape");

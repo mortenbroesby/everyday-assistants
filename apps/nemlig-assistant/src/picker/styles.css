@@ -532,7 +532,6 @@ h2 {
 .product-comparison {
   border-bottom: 0;
 }
-.product-edit-action,
 .alternative-select-action {
   flex: none;
   align-self: center;
@@ -546,11 +545,9 @@ h2 {
   font-weight: 600;
   cursor: pointer;
 }
-.product-edit-action:hover:not(:disabled),
 .alternative-select-action:hover:not(:disabled) {
   background: var(--soft);
 }
-.product-edit-action:disabled,
 .alternative-select-action:disabled {
   cursor: default;
   opacity: 0.55;
@@ -711,4 +708,16 @@ h2 {
   border: 1px solid var(--lab-line);
   border-radius: 10px;
   overflow: clip;
+}
+
+button.product-row-icon {
+  align-self: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+button.product-row-icon > svg {
+  width: 18px;
+  height: 18px;
 }

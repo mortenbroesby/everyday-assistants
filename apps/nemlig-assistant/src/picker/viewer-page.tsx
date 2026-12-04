@@ -12,7 +12,14 @@ import {
 import * as Dialog from "@radix-ui/react-dialog";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useDrag } from "@use-gesture/react";
-import { ArrowLeft, Layers3, LoaderCircle, ShoppingBasket } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  Pencil,
+  Layers3,
+  LoaderCircle,
+  ShoppingBasket,
+} from "lucide-react";
 import type { ProductView } from "../product-presentation.js";
 import type { ReviewItem, ViewerReview } from "../review-schema.js";
 import {
@@ -447,16 +454,17 @@ function ProductCard({
             )}
           </div>
           {item && !comparison && (
-            <button
-              type="button"
-              className="product-edit-action"
+            <Button
+              color="secondary"
+              title="Edit product"
+              className="product-row-icon"
               aria-label={`Edit ${productName(view, item.product_id)}`}
               aria-expanded={actionsOpen}
               disabled={disabled}
               onClick={(event) => openActions(event.currentTarget)}
             >
-              Edit
-            </button>
+              <Pencil aria-hidden="true" size={18} />
+            </Button>
           )}
           {inlineDraftControls && item && (
             <div className="draft-row-controls">
@@ -469,12 +477,13 @@ function ProductCard({
               {quantityControl}
               <Button
                 color={isUsable(view) ? "secondary" : "primary"}
-                className="draft-swap-action"
+                className="product-row-icon draft-swap-action"
+                title="Swap product"
                 aria-label={`Swap ${productName(view, item.product_id)}`}
                 disabled={disabled || !onOpenAlternatives}
                 onClick={(event) => onOpenAlternatives?.(event.currentTarget)}
               >
-                Swap
+                <ArrowLeftRight aria-hidden="true" size={18} />
               </Button>
             </div>
           )}
@@ -910,7 +919,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
           ? undefined
           : review.basketMode === "direct-basket"
             ? draftSummary?.summary
-            : "Changes save to this Nemlig shopping list automatically. Tap a product for details or choose Edit for actions."
+            : "Changes save to this Nemlig shopping list automatically. Tap a product for details or use the pencil for actions."
       : basket
         ? "Your current Nemlig basket. This view cannot change it."
         : screen.kind === "picker"

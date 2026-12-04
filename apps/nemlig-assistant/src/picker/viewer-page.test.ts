@@ -617,11 +617,11 @@ test("shared viewer page uses its supplied fixture thumbnail and keeps unsafe in
   assert.match(withFixture, /Show details for Fixture yoghurt/u);
   assert.match(
     withFixture,
-    /<button[^>]*aria-label="Edit Fixture yoghurt"[^>]*>Edit<\/button>/u,
+    /<button[^>]*aria-label="Edit Fixture yoghurt"[^>]*><svg[^>]*lucide-pencil/u,
   );
   assert.match(
     withFixture,
-    /Tap a product for details or choose Edit for actions/u,
+    /Tap a product for details or use the pencil for actions/u,
   );
   assert.doesNotMatch(withFixture, /Actions for Fixture yoghurt/u);
   assert.match(withFixture, /aria-expanded="false"/u);

@@ -118,6 +118,16 @@ export async function verifyDirectDraftJourney(
     exact: true,
   });
   await assertOnPhoneScreen(swap);
+  const edit = frame.getByRole("button", {
+    name: "Edit Organic dairy milk",
+    exact: true,
+  });
+  for (const control of [edit, swap]) {
+    const bounds = await control.boundingBox();
+    assert.deepEqual([bounds?.width, bounds?.height], [44, 44]);
+    assert.equal(await control.innerText(), "");
+    await control.locator('svg[aria-hidden="true"]').waitFor();
+  }
   const milkPhoto = frame.getByRole("img", {
     name: "Organic dairy milk",
     exact: true,
