@@ -33,5 +33,6 @@ The viewer SHALL present availability exceptions first in editable direct drafts
 
 - **WHEN** a shopper moves between product rows, their action trays and replacement options
 - **THEN** the screens share spacing tokens for product text, control gaps, row insets and screen gutters
+- **AND** the resting product list spans the viewer width, with a square-cornered photo or fallback filling the left third from the top edge to the bottom divider
 - **AND** a draft row reserves at least 144px of height and preserves its resting height when its action tray opens or closes
 - **AND** the component catalog demonstrates the same primitives and tokens used in the grocery viewer

@@ -17,7 +17,7 @@ import { safeNemligImageUrl } from "../../product-presentation.js";
 import { ViewerButton } from "./button.js";
 import { isUsable, money, productName } from "./format.js";
 
-type SummaryLayout = "row" | "detail";
+type SummaryLayout = "row" | "list" | "detail";
 type CompleteProductView = Extract<ProductView, { status: "complete" }>;
 type CompleteProduct = CompleteProductView["product"];
 
@@ -30,6 +30,11 @@ const SummaryContent = styled.span<{ $layout: SummaryLayout }>(
       $layout === "detail" ? "minmax(0, 1fr)" : "auto minmax(0, 1fr)",
     alignItems: "start",
     gap: $layout === "detail" ? "var(--space-4)" : "var(--space-3)",
+    ...($layout === "list" && {
+      gridTemplateColumns: "minmax(0, 1fr) minmax(0, 2fr)",
+      alignItems: "stretch",
+      gap: 0,
+    }),
   }),
 );
 const ProductVisual = styled.span<{
@@ -45,7 +50,14 @@ const ProductVisual = styled.span<{
   background: "var(--lab-paper, var(--soft))",
   color: "var(--lab-muted, var(--muted))",
   overflow: "hidden",
-  "&[data-illustrated]": { width: $layout === "detail" ? 72 : 52 },
+  "&[data-illustrated]": $layout === "detail" ? { width: 72 } : {},
+  ...($layout === "list" && {
+    width: "100%",
+    aspectRatio: "auto",
+    borderRadius: 0,
+    "& img": { objectFit: "cover" },
+    "& svg": { width: "min(45%, 56px)", height: "auto" },
+  }),
 }));
 const ProductImage = styled.img({
   position: "absolute",
@@ -57,11 +69,15 @@ const ProductImage = styled.img({
   objectFit: "contain",
   fontSize: ".65rem",
 });
-const ProductCopy = styled.span({
+const ProductCopy = styled.span<{ $layout: SummaryLayout }>(({ $layout }) => ({
   display: "grid",
   minWidth: 0,
   gap: "var(--space-1)",
-});
+  ...($layout === "list" && {
+    alignContent: "center",
+    padding: "var(--row-inset)",
+  }),
+}));
 const ProductHeading = styled.span({
   display: "flex",
   alignItems: "baseline",
@@ -376,7 +392,7 @@ function CompleteProductSummary({
         thumbnailSrc={thumbnailSrc}
         layout={layout}
       />
-      <ProductCopy>
+      <ProductCopy $layout={layout}>
         <ProductHeading>
           <strong>{productName(view)}</strong>
           {quantity !== undefined && (
@@ -411,7 +427,7 @@ export function ProductSummary({
     return (
       <SummaryContent $layout={layout}>
         <ProductThumbnail view={view} layout={layout} />
-        <ProductCopy>
+        <ProductCopy $layout={layout}>
           <span>
             Product {view.product_id ?? "details"} details unavailable.
           </span>

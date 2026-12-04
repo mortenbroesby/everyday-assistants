@@ -302,6 +302,7 @@ function ProductCard({
   );
   const summary = (
     <ProductSummary
+      layout={comparison ? "row" : "list"}
       view={view}
       quantity={comparison ? undefined : quantity}
       thumbnailSrc={thumbnailSrc}

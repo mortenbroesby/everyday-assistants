@@ -37,6 +37,11 @@ const preview: Preview = {
   decorators: [catalogCanvas],
   parameters: {
     layout: "fullscreen",
+    options: {
+      storySort: {
+        order: ["Component suite", ["Catalog", "Foundations", "*"], "Picker"],
+      },
+    },
     controls: { disable: true },
   },
 };

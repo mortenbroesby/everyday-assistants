@@ -425,8 +425,10 @@ pnpm nemlig:smoke:package
 
 Tests use synthetic HTTP responses and never access a real Nemlig account.
 
-For the connected picker walkthrough, run `pnpm storybook` from this
-directory and open **Picker/Visual contract → AppTabWalkthrough**. It renders
+Run `pnpm storybook` from this directory. The opening catalog shows each
+component in use and links to its interactive examples.
+
+For the connected picker walkthrough, open **Picker/Visual contract → AppTabWalkthrough**. It renders
 the production `ViewerPage` with clearly labeled simulated host and provider
 responses; **AppTabWalkthroughChecks** runs the companion click-through. These
 fixtures demonstrate UI behavior only and do not verify live Nemlig responses.

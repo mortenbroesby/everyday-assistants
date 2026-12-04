@@ -1,50 +1,25 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { ArrowUpRight, Search } from "lucide-react";
+import { Input } from "../input.js";
+import { samples } from "./catalog-samples.js";
 import "./catalog-index.css";
 
-type StoryEntry = { id: string; title: string; type: string };
-type Section = Map<string, Map<string, string>>;
-
-function componentLinks(entries: StoryEntry[]): Section {
-  const groups: Section = new Map();
-  for (const { id, title, type } of entries) {
-    const [library, category, component] = title.split("/");
-    if (type !== "story" || library !== "Component suite" || !component) {
-      continue;
-    }
-    const group = groups.get(category!) ?? new Map<string, string>();
-    if (!group.has(component)) {
-      group.set(component, id);
-    }
-    groups.set(category!, group);
-  }
-  return groups;
-}
+const categories = [
+  ...new Set(samples.map((sample) => sample.category)),
+].sort();
 
 function Catalog() {
-  const [sections, setSections] = useState<Section>();
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    async function readIndex() {
-      const response = await fetch("./index.json", {
-        signal: controller.signal,
-      });
-      if (!response.ok) {
-        throw new Error("Cannot read the Storybook index");
-      }
-      const { entries } = (await response.json()) as {
-        entries: Record<string, StoryEntry>;
-      };
-      setSections(componentLinks(Object.values(entries)));
-    }
-    void readIndex().catch(() => {
-      if (!controller.signal.aborted) {
-        setFailed(true);
-      }
-    });
-    return () => controller.abort();
-  }, []);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const terms = query.trim().toLowerCase();
+  const matches = samples.filter(
+    (sample) =>
+      (!category || category === sample.category) &&
+      `${sample.name.replace(/([a-z])([A-Z])/g, "$1 $2")} ${sample.description} ${sample.category}`
+        .toLowerCase()
+        .includes(terms),
+  );
   return (
     <article className="suite-directory">
       <header>
@@ -66,33 +41,67 @@ function Catalog() {
             target="_top"
             href="./?path=/story/picker-visual-contract--grocery-draft-with-photos"
           >
-            Grocery draft
+            Grocery draft <ArrowUpRight />
           </a>
         </nav>
       </header>
-      {failed && (
-        <p role="status">Open a component from the Storybook sidebar.</p>
-      )}
-      {!failed && !sections && <p role="status">Loading components…</p>}
-      {sections &&
-        Array.from(sections)
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([group, components]) => (
-            <section key={group}>
-              <h2>{group}</h2>
-              <ul>
-                {Array.from(components)
-                  .sort(([a], [b]) => a.localeCompare(b))
-                  .map(([name, id]) => (
-                    <li key={id}>
-                      <a target="_top" href={`./?path=/story/${id}`}>
-                        {name.replace(/([a-z])([A-Z])/g, "$1 $2")}
-                      </a>
-                    </li>
-                  ))}
-              </ul>
-            </section>
+      <div className="suite-filters">
+        <label>
+          <Search aria-hidden="true" />
+          <Input
+            type="search"
+            aria-label="Search components"
+            placeholder="Search components"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+        <select
+          aria-label="Component category"
+          value={category}
+          onChange={(event) => setCategory(event.target.value)}
+        >
+          <option value="">All categories</option>
+          {categories.map((group) => (
+            <option key={group}>{group}</option>
           ))}
+        </select>
+        <span role="status">
+          {matches.length} {matches.length === 1 ? "component" : "components"}
+        </span>
+      </div>
+      <ul className="suite-grid">
+        {matches.map(({ name, category, preview, description }) => {
+          const displayName = name.replace(/([a-z])([A-Z])/g, "$1 $2");
+          const slug = name.toLowerCase().replaceAll(" ", "-");
+          return (
+            <li key={name}>
+              <div className="suite-specimen" inert aria-hidden="true">
+                <div className="specimen-inner" data-sample={slug}>
+                  {preview}
+                </div>
+              </div>
+              <div className="suite-caption">
+                <h2>
+                  <a
+                    href={`./?path=/story/component-suite-${category.toLowerCase()}-${slug}--default`}
+                    target="_top"
+                  >
+                    {displayName}
+                    <ArrowUpRight aria-hidden="true" />
+                  </a>
+                </h2>
+                <p>{description}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {matches.length === 0 && (
+        <p className="suite-no-results">
+          Try another name or choose a different category.
+        </p>
+      )}
     </article>
   );
 }

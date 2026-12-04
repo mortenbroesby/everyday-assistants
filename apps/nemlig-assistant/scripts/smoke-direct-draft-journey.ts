@@ -175,13 +175,26 @@ export async function verifyDirectDraftJourney(
       throw new Error("Missing draft row layout");
     }
     const image = photo.getBoundingClientRect();
+    const bounds = row.getBoundingClientRect();
     return {
-      gutter: getComputedStyle(viewer).paddingInlineStart,
+      edgeInset: Math.round(bounds.left - viewer.getBoundingClientRect().left),
+      topInset: Math.round(image.top - bounds.top),
+      bottomInset: Math.round(bounds.bottom - image.bottom),
+      widthShare: Math.round((100 * image.width) / bounds.width),
+      radius: getComputedStyle(photo.parentElement!).borderRadius,
       photoInset: Math.round(image.left - row.getBoundingClientRect().left),
       nameGap: Math.round(name.getBoundingClientRect().left - image.right),
     };
   });
-  assert.deepEqual(spacing, { gutter: "16px", photoInset: 12, nameGap: 12 });
+  assert.deepEqual(spacing, {
+    edgeInset: 0,
+    topInset: 0,
+    bottomInset: 1,
+    widthShare: 33,
+    radius: "0px",
+    photoInset: 0,
+    nameGap: 12,
+  });
   const initialAction = frame.getByRole("button", {
     name: /^Add 11 available items to Nemlig basket.*207\.90 kr/u,
   });
