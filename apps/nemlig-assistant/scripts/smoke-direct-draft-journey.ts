@@ -126,7 +126,7 @@ async function swipe(
       });
       if (checkTracking) {
         const distance = Math.abs(delta * fraction);
-        const expected =
+        const expected: number =
           Math.sign(delta) * Math.max(0, distance - bounds.width * 0.2) * 0.65;
         await target.evaluate(
           () =>

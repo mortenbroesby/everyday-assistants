@@ -82,7 +82,7 @@ this includes existing basket rows and does not clear the basket.
   Default suggestions preserve supported lactose-free, gluten-free and vegan
   labels on the selected product, including combinations. They also retain the
   brand for branded biscuit subcategories. You can search for more products
-  even when no suggested substitute has all the required label evidence.
+  even when no suggested substitute has all the required label evidence. The swap screen shows the current quantity and the total price difference for each priced replacement. In the interactive grocery draft demo, click a product, then the two-arrow button to try a swap.
 - Use one shared product presentation when the host supports it, with a
   structured and plain-text fallback for headless clients.
 

@@ -543,3 +543,15 @@ h2 {
   border-radius: var(--radius-panel);
   overflow: clip;
 }
+
+.alternative-choice .swap-price-difference {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--lab-muted);
+  font-size: var(--type-meta);
+  font-variant-numeric: tabular-nums;
+}
+.alternatives .alternatives-current .product-comparison-summary {
+  min-height: 0;
+  padding: 0;
+}

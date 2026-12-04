@@ -157,6 +157,26 @@ export type ViewerPageProps = {
   actions: ViewerPageActions;
 };
 
+function swapPriceDifference(
+  current: ReviewItem | undefined,
+  candidate: ProductView,
+) {
+  if (current?.view.status !== "complete" || candidate.status !== "complete") {
+    return undefined;
+  }
+  const original = current.view.product.price;
+  const replacement = candidate.product.price;
+  if (original === undefined || replacement === undefined) {
+    return undefined;
+  }
+  const cents =
+    (Math.round(replacement * 100) - Math.round(original * 100)) *
+    current.quantity;
+  return cents === 0
+    ? "Same total price"
+    : `${money(Math.abs(cents) / 100)} ${cents < 0 ? "less" : "more"} for ${current.quantity}`;
+}
+
 // Kept as one component because its swipe gesture, details, and controls share one product row.
 // fallow-ignore-next-line complexity
 function ProductCard({
@@ -170,6 +190,7 @@ function ProductCard({
   onOpenAlternatives,
   expandedFacts,
   onFactExpandedChange,
+  priceDifference,
   comparison = false,
 }: {
   view: ProductView;
@@ -182,6 +203,7 @@ function ProductCard({
   onOpenAlternatives?: (trigger: HTMLButtonElement) => void;
   expandedFacts?: ReadonlySet<string>;
   onFactExpandedChange?: (factKey: string, expanded: boolean) => void;
+  priceDifference?: string;
   comparison?: boolean;
 }) {
   const [overlayOpen, setOverlayOpen] = useState(false);
@@ -382,9 +404,15 @@ function ProductCard({
                     onClick={() => setOverlayOpen(true)}
                   >
                     {summary}
+                    {priceDifference && (
+                      <span className="swap-price-difference">
+                        {priceDifference}
+                      </span>
+                    )}
                   </ProductSummaryButton>
                   <Button
                     aria-label={`Replace with ${productName(view)}`}
+                    aria-description={priceDifference}
                     disabled={disabled || !isUsable(view)}
                     onClick={onChoice}
                   >
@@ -704,6 +732,9 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
         !review.shoppingListDirty) && review?.updateStatus === undefined,
   );
   const alternatives = review?.alternatives;
+  const currentSwapItem =
+    alternatives &&
+    review?.items.find((item) => item.product_id === alternatives.product_id);
   const showingAlternatives = Boolean(
     review && active && destination === "alternatives" && alternatives,
   );
@@ -1111,60 +1142,18 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   tabIndex={-1}
                 >
                   Current product
+                  {currentSwapItem && ` · ${currentSwapItem.quantity} ×`}
                 </h2>
-                {review.items
-                  .filter(
-                    (item) =>
-                      item.product_id === review.alternatives?.product_id,
-                  )
-                  .map((item) => (
-                    <ProductCard
-                      key={item.product_id}
-                      view={item.view}
-                      thumbnailSrc={thumbnail(item.view)}
-                      disabled={busy}
-                      {...disclosureProps(item.product_id)}
-                    />
-                  ))}
-              </Card>
-              <section
-                className="alternative-options"
-                aria-labelledby="alternative-options-title"
-                aria-busy={replacementPendingId !== undefined || undefined}
-              >
-                <h2 id="alternative-options-title">Available products</h2>
-                {review.alternatives.views.length === 0 ? (
-                  <p className="alternatives-empty" role="status">
-                    No alternatives were returned. Try another search.
-                  </p>
-                ) : (
-                  <div>
-                    {review.alternatives.views.map((view, index) => {
-                      const id =
-                        view.status === "complete"
-                          ? view.product.id
-                          : view.product_id;
-                      return (
-                        <ProductCard
-                          key={`${id}:${index}`}
-                          view={view}
-                          thumbnailSrc={thumbnail(view)}
-                          disabled={
-                            editsBlocked || replacementPendingId !== undefined
-                          }
-                          comparison
-                          {...(id === undefined ? {} : disclosureProps(id))}
-                          onChoice={() => {
-                            if (id !== undefined) {
-                              replaceAlternative(id);
-                            }
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
+                {currentSwapItem && (
+                  <ProductCard
+                    comparison
+                    view={currentSwapItem.view}
+                    thumbnailSrc={thumbnail(currentSwapItem.view)}
+                    disabled={busy}
+                    {...disclosureProps(currentSwapItem.product_id)}
+                  />
                 )}
-              </section>
+              </Card>
               <form
                 key={`${review.alternatives.product_id}:${review.alternatives.query}`}
                 onSubmit={(event) => {
@@ -1191,9 +1180,54 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   defaultValue={review.alternatives.query}
                 />
                 <Button color="secondary" type="submit" disabled={editsBlocked}>
-                  Search products
+                  Search
                 </Button>
               </form>
+              <section
+                className="alternative-options"
+                aria-labelledby="alternative-options-title"
+                aria-busy={replacementPendingId !== undefined || undefined}
+              >
+                <h2 id="alternative-options-title">
+                  Alternatives ({review.alternatives.views.length})
+                </h2>
+                {review.alternatives.views.length === 0 ? (
+                  <p className="alternatives-empty" role="status">
+                    No matches for “{review.alternatives.query}”. Try a
+                    different name or brand.
+                  </p>
+                ) : (
+                  <div>
+                    {review.alternatives.views.map((view, index) => {
+                      const id =
+                        view.status === "complete"
+                          ? view.product.id
+                          : view.product_id;
+                      return (
+                        <ProductCard
+                          key={`${id}:${index}`}
+                          view={view}
+                          thumbnailSrc={thumbnail(view)}
+                          disabled={
+                            editsBlocked || replacementPendingId !== undefined
+                          }
+                          comparison
+                          priceDifference={swapPriceDifference(
+                            currentSwapItem,
+                            view,
+                          )}
+                          {...(id === undefined ? {} : disclosureProps(id))}
+                          onChoice={() => {
+                            if (id !== undefined) {
+                              replaceAlternative(id);
+                            }
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
             </div>
           </section>
         )}

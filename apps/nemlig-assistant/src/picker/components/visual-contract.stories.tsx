@@ -171,6 +171,30 @@ const tomatoes: ProductView = {
   },
   review: { kind: "review", quantity: 2, line_total: 23.9, approved: false },
 };
+// Same product in a different pack size, using the same illustrated unit.
+function twinPack(
+  single: Extract<ProductView, { status: "complete" }>,
+  id: number,
+  price: number,
+  unitPrice: number,
+): ProductView {
+  return {
+    ...single,
+    product: {
+      ...single.product,
+      id,
+      name: `${single.product.name} (2-pack)`,
+      unit_size: `2 × ${single.product.unit_size}`,
+      price,
+      unit_price: unitPrice,
+    },
+    review: undefined,
+  };
+}
+const milkTwin = twinPack(milk, 6, 24, 12);
+const butterTwin = twinPack(butter, 7, 45, 112.5);
+const pastaTwin = twinPack(pasta, 8, 44, 44);
+const tomatoTwin = twinPack(tomatoes, 9, 22, 27.5);
 const review: Review = {
   destination: "ready",
   items: [
@@ -180,7 +204,11 @@ const review: Review = {
     { product_id: 4, quantity: 1, state: "ready", view: butter },
     { product_id: 5, quantity: 2, state: "ready", view: tomatoes },
   ],
-  alternatives: { product_id: 1, query: "minimælk", views: [milk, pasta] },
+  alternatives: {
+    product_id: 1,
+    query: "minimælk",
+    views: [milkTwin, oatMilk],
+  },
 };
 const longBasket: Review = {
   ...review,
@@ -198,8 +226,15 @@ const legacyMixedReview: Review = {
   items: [review.items[0]!, { ...review.items[1]!, state: "needs-review" }],
 };
 const walkthroughAlternatives = new Map<number, ProductView[]>([
-  [1, [oatMilk, pasta]],
-  [3, [milk, pasta]],
+  [1, [milkTwin, oatMilk]],
+  [2, [pastaTwin]],
+  [3, [milk, milkTwin]],
+  [4, [butterTwin]],
+  [5, [tomatoTwin]],
+  [6, [milk, oatMilk]],
+  [7, [butter]],
+  [8, [pasta]],
+  [9, [tomatoes]],
 ]);
 const preparedReview: Review = {
   ...review,
@@ -252,6 +287,10 @@ const baseProps = (
     pendingQuantities: new Map(),
     thumbnails: new Map([
       [milk, dairyMilk],
+      [milkTwin, dairyMilk],
+      [butterTwin, butterPackage],
+      [pastaTwin, lasagneSheets],
+      [tomatoTwin, tomatoesCan],
       [pasta, lasagneSheets],
       [oatMilk, oatMilkCarton],
       [butter, butterPackage],
@@ -474,12 +513,22 @@ function alternativeActions(
 > {
   const alternatives = (productId: number) =>
     walkthroughAlternatives.get(productId) ?? [];
-  const searchedAlternatives = (productId: number, query: string) => {
+  const searchedAlternatives = (query: string) => {
     const normalizedQuery = query.trim().toLocaleLowerCase("da-DK");
     if (!normalizedQuery) {
       return [];
     }
-    return alternatives(productId).filter((view) => {
+    return [
+      milk,
+      milkTwin,
+      oatMilk,
+      butter,
+      butterTwin,
+      pasta,
+      pastaTwin,
+      tomatoes,
+      tomatoTwin,
+    ].filter((view) => {
       if (view.status !== "complete") {
         return false;
       }
@@ -508,7 +557,7 @@ function alternativeActions(
           previous,
           productId,
           query,
-          searchedAlternatives(productId, query),
+          searchedAlternatives(query),
         ),
       ),
     onReplace: (productId, replacementId) => {
@@ -673,17 +722,6 @@ function starterProductIds(prompt: string): number[] {
     return [2, 4, 5];
   }
   return [1];
-}
-
-function findWalkthroughAlternatives(productId: number, query: string) {
-  const normalizedQuery = query.trim().toLocaleLowerCase("da-DK");
-  return (walkthroughAlternatives.get(productId) ?? []).filter(
-    (candidate) =>
-      candidate.status === "complete" &&
-      (candidate.product.name ?? "")
-        .toLocaleLowerCase("da-DK")
-        .includes(normalizedQuery),
-  );
 }
 
 function walkthroughProductName(item: Review["items"][number]): string {
@@ -1200,13 +1238,6 @@ function DirectBasketWalkthrough({
       baskets: savedLists,
       selectedBasketId: undefined,
       reviewDisclosures,
-      thumbnails: new Map([
-        [milk, dairyMilk],
-        [pasta, lasagneSheets],
-        [oatMilk, oatMilkCarton],
-        [butter, butterPackage],
-        [tomatoes, tomatoesCan],
-      ]),
     },
     actions: {
       onNavigate: setDestination,
@@ -1223,32 +1254,7 @@ function DirectBasketWalkthrough({
       onSaveCurrentBasketAsShoppingList: saveCurrentBasket,
       onSelectBasket: selectSavedList,
       ...reviewActions(setCurrentReview),
-      onOpenAlternatives: (item, query) => {
-        setCurrentReview((previous) =>
-          alternativesFor(
-            previous,
-            item.product_id,
-            query,
-            walkthroughAlternatives.get(item.product_id) ?? [],
-          ),
-        );
-        setDestination("alternatives");
-      },
-      onSearchAlternatives: (productId, query) =>
-        setCurrentReview((previous) =>
-          alternativesFor(
-            previous,
-            productId,
-            query,
-            findWalkthroughAlternatives(productId, query),
-          ),
-        ),
-      onReplace: (productId, replacementId) => {
-        setCurrentReview((previous) =>
-          replaceWithAlternative(previous, productId, replacementId),
-        );
-        setDestination("ready");
-      },
+      ...alternativeActions(setCurrentReview, setDestination),
       onDiscardPendingUpdate: noop,
       onUseConfirmedProducts: noop,
       onSubmit: submit,
@@ -1444,21 +1450,25 @@ export const AppTabWalkthroughChecks: Story = {
       within(butterActions).getByRole("button", { name: "Remove product" }),
     );
 
-    await fireEvent.keyDown(milkSummary, { key: "F10", shiftKey: true });
+    await userEvent.click(milkSummary);
+    const details = await within(canvasElement.ownerDocument.body).findByRole(
+      "dialog",
+      { name: "Arla ØKO Minimælk" },
+    );
     await userEvent.click(
-      within(
-        await canvas.findByRole("group", {
-          name: "Actions for Arla ØKO Minimælk",
-        }),
-      ).getByRole("button", { name: "Find alternatives" }),
+      within(details).getByRole("button", { name: "Find alternatives" }),
     );
     await canvas.findByRole("heading", { name: "Find an alternative" });
+    const search = canvas.getByRole("searchbox");
+    await userEvent.clear(search);
+    await userEvent.type(search, "2-pack");
+    await userEvent.click(canvas.getByRole("button", { name: "Search" }));
     await userEvent.click(
       canvas.getByRole("button", {
-        name: "Replace with Lasagneplader øko.",
+        name: "Replace with Arla ØKO Minimælk (2-pack)",
       }),
     );
-    await canvas.findByRole("group", { name: "Lasagneplader øko." });
+    await canvas.findByRole("group", { name: "Arla ØKO Minimælk (2-pack)" });
 
     await userEvent.click(
       canvas.getByRole("button", {
@@ -1538,7 +1548,7 @@ export const AppTabWalkthroughChecks: Story = {
       "current-basket-rows",
     ).textContent;
     expect(finalBasketRows).toContain("Hakkede tomater");
-    expect(finalBasketRows).toContain("Lasagneplader øko.");
+    expect(finalBasketRows).toContain("Arla ØKO Minimælk (2-pack)");
     expect(finalBasketRows).toContain("Havredrik øko.");
 
     await userEvent.click(
@@ -1552,7 +1562,7 @@ export const AppTabWalkthroughChecks: Story = {
     );
     expect(
       canvas.getByTestId("saved-basket-snapshot-46").textContent,
-    ).toContain("Lasagneplader øko.");
+    ).toContain("Arla ØKO Minimælk (2-pack)");
 
     await userEvent.click(
       canvas.getByRole("button", { name: "Choose saved shopping lists" }),
@@ -1563,7 +1573,7 @@ export const AppTabWalkthroughChecks: Story = {
       }),
     );
     await canvas.findByRole("group", { name: "Hakkede tomater" });
-    await canvas.findByRole("group", { name: "Lasagneplader øko." });
+    await canvas.findByRole("group", { name: "Arla ØKO Minimælk (2-pack)" });
 
     await userEvent.click(
       canvas.getByRole("button", { name: "Start a new temporary draft" }),
@@ -1615,7 +1625,17 @@ export const LegacyMixedShoppingList: Story = {
 export const Alternatives: Story = {
   decorators: [embeddedConversation],
   render: () => (
-    <ShoppingListWalkthroughStory initialDestination="alternatives" />
+    <ShoppingListWalkthroughStory
+      initialReview={{
+        ...directDraft(savedSourceItems, 1),
+        alternatives: {
+          product_id: 1,
+          query: "mælk",
+          views: [milkTwin, oatMilk],
+        },
+      }}
+      initialDestination="alternatives"
+    />
   ),
 };
 export const FactualDetails: Story = {
