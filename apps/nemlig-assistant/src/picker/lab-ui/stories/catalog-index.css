@@ -111,12 +111,9 @@
   background: var(--lab-surface);
   overflow: clip;
 }
-.suite-grid > li:hover,
 .suite-grid > li:focus-within {
   border-color: var(--lab-control-border);
   box-shadow: 0 2px 6px color-mix(in srgb, var(--lab-ink) 8%, transparent);
-}
-.suite-grid > li:focus-within {
   outline: 2px solid var(--lab-focus);
   outline-offset: 2px;
 }

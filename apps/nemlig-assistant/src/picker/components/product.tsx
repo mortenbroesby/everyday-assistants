@@ -199,7 +199,7 @@ export const ProductSummaryButton = styled(ViewerButton)({
   background: "transparent",
   textAlign: "left",
   whiteSpace: "normal",
-  "&:hover:not(:disabled)": { background: "var(--soft)" },
+  "&:hover:not(:active)": { background: "transparent" },
 });
 
 const StatusChip = styled(Badge)({
