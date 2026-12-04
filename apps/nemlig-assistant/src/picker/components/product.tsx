@@ -395,7 +395,7 @@ function CompleteProductSummary({
       />
       <ProductCopy $layout={layout}>
         <ProductHeading>
-          <strong>{productName(view)}</strong>
+          <strong data-product-name>{productName(view)}</strong>
           {quantity !== undefined && (
             <ProductQuantity data-viewer-component="product-quantity">
               {quantity} ×
@@ -429,7 +429,7 @@ export function ProductSummary({
       <SummaryContent $layout={layout}>
         <ProductThumbnail view={view} layout={layout} />
         <ProductCopy $layout={layout}>
-          <span>
+          <span data-product-name>
             Product {view.product_id ?? "details"} details unavailable.
           </span>
           {quantity !== undefined && <ProductLinePrice />}

@@ -127,7 +127,7 @@ async function swipe(
       if (checkTracking) {
         const distance = Math.abs(delta * fraction);
         const expected =
-          Math.sign(delta) * Math.max(0, distance - bounds.width * 0.1) * 0.65;
+          Math.sign(delta) * Math.max(0, distance - bounds.width * 0.2) * 0.65;
         await target.evaluate(
           () =>
             new Promise<void>((resolve) =>
@@ -230,7 +230,7 @@ export async function verifyDirectDraftJourney(
   );
   assert.ok(restingHeight >= 144);
   const summary = salmon.locator('[data-viewer-component="product-summary"]');
-  await swipe(page, summary, -64, true);
+  await swipe(page, summary, -84, true);
   assert.equal(await salmon.locator(".product-inline-actions").count(), 0);
   await swipe(page, summary, -112);
   const tray = salmon.getByRole("group", { name: "Actions for Salmon" });
@@ -303,7 +303,7 @@ export async function verifyDirectDraftJourney(
         ?.quantity === 2,
   );
 
-  await swipe(page, tray, 64, true);
+  await swipe(page, tray, 84, true);
   assert.ok(await tray.isVisible());
   await swipe(page, tray, 112);
   await tray.waitFor({ state: "detached" });

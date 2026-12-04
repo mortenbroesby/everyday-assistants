@@ -228,7 +228,7 @@ function ProductCard({
       const dy = Math.abs(y - startY);
       const travel = actionsOpen ? dx : -dx;
       const horizontal = travel > dy * 1.5;
-      const deadZone = (rowRef.current?.clientWidth ?? 0) * 0.1;
+      const deadZone = (rowRef.current?.clientWidth ?? 0) * 0.2;
       const beyondDeadZone = travel - deadZone;
       setSwipeOffset(
         active && horizontal && beyondDeadZone > 0
