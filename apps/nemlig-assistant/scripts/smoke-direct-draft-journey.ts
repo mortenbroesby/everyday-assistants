@@ -217,6 +217,24 @@ export async function verifyDirectDraftJourney(
   assert.ok(
     await tray.evaluate((panel) => panel.scrollHeight <= panel.clientHeight),
   );
+  const actionGaps = await tray
+    .locator(".product-action-controls")
+    .evaluate((controls) => {
+      const [remove, swap, quantity] = Array.from(
+        controls.children,
+        (element) => element.getBoundingClientRect(),
+      );
+      return [
+        swap!.left - remove!.right,
+        quantity!.left - swap!.right,
+        controls.getBoundingClientRect().right - quantity!.right,
+      ].map(Math.round);
+    });
+  assert.deepEqual(
+    actionGaps,
+    [8, 8, 0],
+    "Right-align Remove, Swap and the quantity stepper",
+  );
   for (const label of [
     "Close product actions",
     "Remove product",

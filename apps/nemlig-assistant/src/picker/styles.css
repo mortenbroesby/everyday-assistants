@@ -138,6 +138,8 @@ h2 {
   animation: reveal-product-actions 180ms ease;
 }
 .product-inline-actions > .product-action-controls {
+  grid-template-columns: repeat(3, max-content);
+  justify-content: end;
   padding: 0;
 }
 .product-inline-header {
