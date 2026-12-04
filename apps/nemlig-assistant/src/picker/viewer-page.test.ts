@@ -113,14 +113,49 @@ test("direct basket review offers explicit submit and describes its temporary dr
     reviewContextId: "22222222-2222-4222-8222-222222222222",
   };
   const markup = renderToStaticMarkup(createElement(ViewerPage, direct));
-  assert.match(markup, /Temporary basket draft/u);
-  assert.match(
-    markup,
-    /Edits stay in this temporary draft until you explicitly submit/u,
-  );
-  assert.match(markup, />Add to Nemlig basket<\/button>/u);
+  assert.match(markup, /Your grocery draft/u);
+  assert.match(markup, /1 ready/u);
+  assert.match(markup, /Add 1 item to Nemlig basket · 10.00 kr/u);
+  assert.doesNotMatch(markup, /needs a choice|two hours of inactivity/u);
   assert.doesNotMatch(markup, /Choose another shopping list/u);
   assert.doesNotMatch(markup, /Save current basket as shopping list/u);
+});
+
+test("direct draft estimates eligible units and never prices an unknown item at zero", () => {
+  const page = props();
+  if (page.model.screen.kind !== "review") {
+    throw new Error("Missing draft fixture");
+  }
+  const review = page.model.screen.review;
+  const item = review.items[0]!;
+  review.basketMode = "direct-basket";
+  review.items.push({
+    ...item,
+    product_id: 8,
+    view: {
+      ...product,
+      product: {
+        ...product.product,
+        id: 8,
+        name: "Unavailable milk",
+        available: false,
+      },
+    },
+  });
+  page.model.pendingQuantities = new Map([[7, 3]]);
+  const render = () => renderToStaticMarkup(createElement(ViewerPage, page));
+  const markup = render();
+  assert.match(markup, /1 ready · 1 needs a choice/u);
+  assert.ok(
+    markup.indexOf('data-product-id="8"') <
+      markup.indexOf('data-product-id="7"'),
+  );
+  assert.match(markup, /Add 3 available items to Nemlig basket · 30.00 kr/u);
+  item.view = { ...product, product: { ...product.product, price: undefined } };
+  assert.match(
+    render(),
+    /Add 3 available items to Nemlig basket · Total unavailable/u,
+  );
 });
 
 test("a confirmed direct addition offers saving the whole current basket separately", () => {
@@ -287,7 +322,7 @@ test("an in-progress direct draft blocks conflicting controls but keeps exact re
       button.includes("Refresh this draft"),
     );
     const submit = buttons.find((button) =>
-      button.includes("Add to Nemlig basket"),
+      button.includes("Add 1 item to Nemlig basket"),
     );
 
     assert.match(
@@ -427,7 +462,7 @@ test("the pending direct basket action shows progress at its button and keeps on
   pageProps.model.message = "Refreshing your temporary basket draft…";
   const refresh = renderToStaticMarkup(createElement(ViewerPage, pageProps));
   assert.doesNotMatch(refresh, /Adding to Nemlig basket…/u);
-  assert.match(refresh, />Add to Nemlig basket<\/button>/u);
+  assert.match(refresh, /Add 1 item to Nemlig basket · 10.00 kr/u);
 });
 
 test("partial native creation offers an exact-list review and blocks basket addition", () => {
@@ -992,4 +1027,65 @@ test("a submitted basket names skipped products without claiming they were added
   assert.match(html, /Choose saved shopping lists/u);
   assert.doesNotMatch(html, /Save current basket as shopping list/u);
   assert.doesNotMatch(html, /Continue with shopping list/u);
+});
+
+test("direct draft quantity and swap controls are available on the row, guarded during updates", () => {
+  const page = props();
+  if (page.model.screen.kind !== "review") {
+    throw new Error("Expected review fixture");
+  }
+  const render = () => renderToStaticMarkup(createElement(ViewerPage, page));
+  assert.doesNotMatch(render(), /class="draft-row-controls"/u);
+  const review = page.model.screen.review;
+  review.basketMode = "direct-basket";
+  review.draftId = "11111111-1111-4111-8111-111111111111";
+  const initial = render();
+  assert.match(initial, /class="draft-row-controls"/u);
+  assert.match(
+    initial,
+    /aria-label="Decrease quantity of Fixture yoghurt"[^>]*disabled/u,
+  );
+  assert.match(initial, /aria-label="Swap Fixture yoghurt"/u);
+  page.model.pendingQuantities = new Map([[7, 2]]);
+  const edited = render();
+  assert.match(edited, /data-viewer-component="product-price"[^>]*>20.00 kr</u);
+  assert.doesNotMatch(
+    edited,
+    /aria-label="Decrease quantity of Fixture yoghurt"[^>]*disabled/u,
+  );
+  assert.match(
+    edited,
+    /data-viewer-tone="secondary"[^>]*aria-label="Swap Fixture yoghurt"/u,
+  );
+  const item = review.items[0]!;
+  if (item.view.status !== "complete") {
+    throw new Error("Expected complete product fixture");
+  }
+  item.view = {
+    ...item.view,
+    product: { ...item.view.product, available: false },
+  };
+  const unavailable = render();
+  assert.match(unavailable, />Unavailable</u);
+  assert.match(
+    unavailable,
+    /data-viewer-tone="primary"[^>]*aria-label="Swap Fixture yoghurt"/u,
+  );
+  item.view = {
+    ...item.view,
+    product: { ...item.view.product, available: undefined },
+  };
+  assert.match(render(), />Availability unknown</u);
+  page.model.busy = true;
+  const busy = render();
+  for (const action of [
+    "Increase quantity of",
+    "Decrease quantity of",
+    "Swap",
+  ]) {
+    assert.match(
+      busy,
+      new RegExp(`aria-label="${action} Fixture yoghurt"[^>]*disabled`, "u"),
+    );
+  }
 });

@@ -254,10 +254,19 @@ function ProductVisualImage({
   );
 }
 
-function lineTotal(price: number | undefined, quantity: number | undefined) {
-  return quantity !== undefined && typeof price === "number"
-    ? quantity * price
-    : price;
+export function ProductLinePrice({
+  price,
+  quantity,
+}: {
+  price?: number;
+  quantity?: number;
+}) {
+  const total = price === undefined ? undefined : price * (quantity ?? 1);
+  return (
+    <ProductPrice data-viewer-component="product-price">
+      {money(total)}
+    </ProductPrice>
+  );
 }
 
 function productPackage(product: CompleteProduct) {
@@ -278,12 +287,14 @@ function CompleteProductSummary({
   view,
   quantity,
   thumbnailSrc,
+  inlineDraftControls,
   fillImageToRow,
   layout,
 }: {
   view: CompleteProductView;
   quantity?: number;
   thumbnailSrc?: string;
+  inlineDraftControls: boolean;
   fillImageToRow: boolean;
   layout: SummaryLayout;
 }) {
@@ -303,12 +314,12 @@ function CompleteProductSummary({
         <ProductHeading>
           <strong>{productName(view)}</strong>
         </ProductHeading>
-        <ProductPrice data-viewer-component="product-price">
-          {money(lineTotal(product.price, quantity))}
-        </ProductPrice>
+        {!inlineDraftControls && (
+          <ProductLinePrice price={product.price} quantity={quantity} />
+        )}
         <ProductMeta>{productPackage(product)}</ProductMeta>
         <ProductMeta>{productUnitPrice(product)}</ProductMeta>
-        {quantity !== undefined && (
+        {!inlineDraftControls && quantity !== undefined && (
           <ProductQuantity data-viewer-component="product-quantity">
             {quantity} ×
           </ProductQuantity>
@@ -323,12 +334,14 @@ export function ProductSummary({
   view,
   quantity,
   thumbnailSrc,
+  inlineDraftControls = false,
   fillImageToRow = false,
   layout = "row",
 }: {
   view: ProductView;
   quantity?: number;
   thumbnailSrc?: string;
+  inlineDraftControls?: boolean;
   fillImageToRow?: boolean;
   layout?: SummaryLayout;
 }) {
@@ -340,6 +353,7 @@ export function ProductSummary({
   return (
     <CompleteProductSummary
       view={view}
+      inlineDraftControls={inlineDraftControls}
       quantity={quantity}
       thumbnailSrc={thumbnailSrc}
       fillImageToRow={fillImageToRow}
@@ -374,7 +388,10 @@ export function QuantityControl({
       >
         −
       </ViewerButton>
-      <span className="product-action-quantity-value" aria-live="polite">
+      <span
+        className="product-action-quantity-value"
+        aria-live={disabled ? undefined : "polite"}
+      >
         {quantity}
       </span>
       <ViewerButton

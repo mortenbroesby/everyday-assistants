@@ -1393,7 +1393,7 @@ export const AppTabWalkthroughChecks: Story = {
         name: "Open shopping list Synthetic weekly shop",
       }),
     );
-    await canvas.findByRole("heading", { name: "Temporary basket draft" });
+    await canvas.findByRole("heading", { name: "Your grocery draft" });
     await userEvent.click(
       canvas.getByRole("button", {
         name: "Simulate conversation selection: add Havredrik øko.",
@@ -1403,19 +1403,7 @@ export const AppTabWalkthroughChecks: Story = {
     const milkRow = canvas.getByRole("group", { name: "Arla ØKO Minimælk" });
     await userEvent.click(
       within(milkRow).getByRole("button", {
-        name: "Show details for Arla ØKO Minimælk",
-      }),
-    );
-    const documentCanvas = within(canvasElement.ownerDocument.body);
-    const milkDetails = await documentCanvas.findByRole("dialog");
-    await userEvent.click(
-      within(milkDetails).getByRole("button", {
         name: "Increase quantity of Arla ØKO Minimælk",
-      }),
-    );
-    await userEvent.click(
-      within(milkDetails).getByRole("button", {
-        name: "Back to shopping list",
       }),
     );
 
@@ -1430,15 +1418,8 @@ export const AppTabWalkthroughChecks: Story = {
       within(butterActions).getByRole("button", { name: "Remove product" }),
     );
 
-    const milkSummary = canvas.getByRole("button", {
-      name: "Show details for Arla ØKO Minimælk",
-    });
-    await fireEvent.keyDown(milkSummary, { key: "F10", shiftKey: true });
-    const milkActions = await canvas.findByRole("group", {
-      name: "Actions for Arla ØKO Minimælk",
-    });
     await userEvent.click(
-      within(milkActions).getByRole("button", { name: "Find alternatives" }),
+      within(milkRow).getByRole("button", { name: "Swap Arla ØKO Minimælk" }),
     );
     await canvas.findByRole("heading", { name: "Find an alternative" });
     await userEvent.click(
@@ -1449,7 +1430,9 @@ export const AppTabWalkthroughChecks: Story = {
     await canvas.findByRole("group", { name: "Lasagneplader øko." });
 
     await userEvent.click(
-      canvas.getByRole("button", { name: "Add to Nemlig basket" }),
+      canvas.getByRole("button", {
+        name: /^Add [0-9]+ items? to Nemlig basket/u,
+      }),
     );
     await waitForConfirmedAddition();
     await userEvent.click(
@@ -1486,7 +1469,7 @@ export const AppTabWalkthroughChecks: Story = {
         name: "Open shopping list Synthetic weekly shop",
       }),
     );
-    await canvas.findByRole("heading", { name: "Temporary basket draft" });
+    await canvas.findByRole("heading", { name: "Your grocery draft" });
     expect(canvas.getByTestId("simulated-draft-id").textContent).toContain(
       "storybook-draft-3",
     );
@@ -1512,7 +1495,9 @@ export const AppTabWalkthroughChecks: Story = {
       }),
     );
     await userEvent.click(
-      canvas.getByRole("button", { name: "Add to Nemlig basket" }),
+      canvas.getByRole("button", {
+        name: /^Add [0-9]+ items? to Nemlig basket/u,
+      }),
     );
     await waitForConfirmedAddition();
     expect(canvas.getByTestId("simulated-submit-count").textContent).toContain(

@@ -552,6 +552,7 @@ This README is the user-facing inventory of shipped feature sets:
 - hosted conversation show/edit actions that advertise the shared review resource
 - owner-scoped durable no-replay fences for uncertain direct writes, with
   bounded retention for completed receipts
+- direct-draft review puts unavailable or unconfirmed products first, with one-tap quantity edits, Swap and line prices. The basket button shows the eligible unit count when all products are available and the estimated product subtotal when prices are known. Basket submission remains an explicit action.
 - shared product presentation with tap-to-open details, visible Edit actions, and alternatives
 - product photos from the Nemlig storefront in the shared viewer, with compact text-only rows for unavailable photos and one **Details** link for diagnosing failed loads
 - copyable card diagnostics for build identity and photo loading, plus hosted version checks from CLI and MCP

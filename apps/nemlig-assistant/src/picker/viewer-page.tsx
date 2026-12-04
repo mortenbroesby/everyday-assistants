@@ -1,3 +1,4 @@
+import { summarizeDraft } from "./draft-summary.js";
 import { useViewerDiagnostics } from "./viewer-diagnostics.js";
 import {
   useEffect,
@@ -19,6 +20,7 @@ import {
   money,
   OutcomeSurface,
   ProductFacts,
+  ProductLinePrice,
   productName,
   ProductSummary,
   ProductSummaryButton,
@@ -158,6 +160,7 @@ function ProductCard({
   expandedFacts,
   onFactExpandedChange,
   comparison = false,
+  inlineDraftControls = false,
 }: {
   view: ProductView;
   item?: ReviewItem;
@@ -166,10 +169,11 @@ function ProductCard({
   onQuantity?: (quantity: number) => void;
   onRemove?: () => void;
   onChoice?: () => void;
-  onOpenAlternatives?: () => void;
+  onOpenAlternatives?: (trigger: HTMLButtonElement) => void;
   expandedFacts?: ReadonlySet<string>;
   onFactExpandedChange?: (factKey: string, expanded: boolean) => void;
   comparison?: boolean;
+  inlineDraftControls?: boolean;
 }) {
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -289,10 +293,10 @@ function ProductCard({
         aria-label="Find alternatives"
         title="Find alternatives"
         disabled={!onOpenAlternatives || disabled}
-        onClick={() => {
+        onClick={(event) => {
           setActionsOpen(false);
           setOverlayOpen(false);
-          onOpenAlternatives?.();
+          onOpenAlternatives?.(event.currentTarget);
         }}
       >
         <svg
@@ -318,6 +322,7 @@ function ProductCard({
       quantity={quantity}
       thumbnailSrc={thumbnailSrc}
       fillImageToRow={!comparison}
+      inlineDraftControls={inlineDraftControls}
     />
   );
   const detailSummary = (
@@ -362,6 +367,7 @@ function ProductCard({
       <Dialog.Root open={overlayOpen} onOpenChange={setOverlayOpen}>
         <article
           className={`product-card${comparison ? " product-comparison" : ""}`}
+          data-inline-draft-controls={inlineDraftControls || undefined}
           inert={actionsOpen}
           style={{
             transform: `translateX(${actionsOpen ? "-100%" : `${swipeOffset}px`})`,
@@ -449,6 +455,26 @@ function ProductCard({
             >
               Edit
             </button>
+          )}
+          {inlineDraftControls && item && (
+            <div className="draft-row-controls">
+              <ProductLinePrice
+                price={
+                  view.status === "complete" ? view.product.price : undefined
+                }
+                quantity={quantity}
+              />
+              {quantityControl}
+              <Button
+                color={isUsable(view) ? "secondary" : "primary"}
+                className="draft-swap-action"
+                aria-label={`Swap ${productName(view, item.product_id)}`}
+                disabled={disabled || !onOpenAlternatives}
+                onClick={(event) => onOpenAlternatives?.(event.currentTarget)}
+              >
+                Swap
+              </Button>
+            </div>
           )}
         </article>
         {actionsOpen && (
@@ -680,8 +706,13 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
     destination === "alternatives"
       ? "Find an alternative"
       : review?.basketMode === "direct-basket"
-        ? "Temporary basket draft"
+        ? "Your grocery draft"
         : (review?.shoppingListName ?? "Shopping list");
+  const draftSummary =
+    directDraft && review
+      ? summarizeDraft(review.items, pendingQuantities)
+      : undefined;
+  const visibleItems = draftSummary?.items ?? review?.items ?? [];
   const visibleProductCount = review?.items.length ?? 0;
   const preparedProductCount =
     review?.submission?.review.lines?.reduce(
@@ -718,14 +749,17 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
         opener.focus();
       } else {
         const source = alternativeProductId.current;
-        const sourceSummary =
+        const control = opener?.matches(".draft-swap-action")
+          ? ".draft-swap-action"
+          : '[data-viewer-component="product-summary"]';
+        const sourceControl =
           source === undefined
             ? null
             : document.querySelector<HTMLButtonElement>(
-                `.product-list [data-product-id="${source}"] [data-viewer-component="product-summary"]`,
+                `.product-list [data-product-id="${source}"] ${control}`,
               );
         (
-          sourceSummary ??
+          sourceControl ??
           document.querySelector<HTMLButtonElement>(
             '.product-list [data-viewer-component="product-summary"]',
           )
@@ -791,6 +825,12 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
               ? "Temporary basket draft"
               : "Shopping list"}
           </p>
+          {directDraft && (
+            <p>
+              Edits stay in this draft until you add them to your basket. The
+              draft can expire after two hours of inactivity or a restart.
+            </p>
+          )}
           <Button
             color="secondary"
             role="menuitem"
@@ -867,7 +907,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
         : safeTitle === "Find an alternative"
           ? "Compare available options for this product."
           : review.basketMode === "direct-basket"
-            ? "Edits stay in this temporary draft until you explicitly submit. It may expire after two hours of inactivity and cannot be recovered after restart."
+            ? draftSummary?.summary
             : "Changes save to this Nemlig shopping list automatically. Tap a product for details or choose Edit for actions."
       : basket
         ? "Your current Nemlig basket. This view cannot change it."
@@ -1117,35 +1157,6 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                     />
                   ))}
               </section>
-              <form
-                key={`${review.alternatives.product_id}:${review.alternatives.query}`}
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const query = String(
-                    new FormData(event.currentTarget).get("query") ?? "",
-                  );
-                  if (query.trim()) {
-                    actions.onSearchAlternatives(
-                      review.alternatives!.product_id,
-                      query.slice(0, 200),
-                    );
-                  }
-                }}
-              >
-                <label htmlFor="alternative-query">
-                  Search for more products
-                </label>
-                <input
-                  id="alternative-query"
-                  name="query"
-                  type="search"
-                  maxLength={200}
-                  defaultValue={review.alternatives.query}
-                />
-                <Button color="secondary" type="submit" disabled={editsBlocked}>
-                  Search products
-                </Button>
-              </form>
               <section
                 className="alternative-options"
                 aria-labelledby="alternative-options-title"
@@ -1184,6 +1195,35 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   </div>
                 )}
               </section>
+              <form
+                key={`${review.alternatives.product_id}:${review.alternatives.query}`}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const query = String(
+                    new FormData(event.currentTarget).get("query") ?? "",
+                  );
+                  if (query.trim()) {
+                    actions.onSearchAlternatives(
+                      review.alternatives!.product_id,
+                      query.slice(0, 200),
+                    );
+                  }
+                }}
+              >
+                <label htmlFor="alternative-query">
+                  Search for more products
+                </label>
+                <input
+                  id="alternative-query"
+                  name="query"
+                  type="search"
+                  maxLength={200}
+                  defaultValue={review.alternatives.query}
+                />
+                <Button color="secondary" type="submit" disabled={editsBlocked}>
+                  Search products
+                </Button>
+              </form>
             </div>
           </section>
         )}
@@ -1217,7 +1257,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
         visibleProductCount > 0 &&
         destination !== "alternatives" && (
           <BasketList
-            items={review.items}
+            items={visibleItems}
             renderItem={(item) => {
               const alternativeQuery =
                 item.view.status === "complete"
@@ -1230,6 +1270,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
               return (
                 <ProductCard
                   key={item.product_id}
+                  inlineDraftControls={directDraft}
                   view={item.view}
                   thumbnailSrc={thumbnail(item.view)}
                   {...disclosureProps(item.product_id)}
@@ -1241,23 +1282,20 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   disabled={editsBlocked}
                   onQuantity={(quantity) => actions.onQuantity(item, quantity)}
                   onRemove={() => {
-                    const index = review.items.findIndex(
+                    const index = visibleItems.findIndex(
                       (current) => current.product_id === item.product_id,
                     );
                     const neighbor =
-                      review.items[index + 1] ?? review.items[index - 1];
+                      visibleItems[index + 1] ?? visibleItems[index - 1];
                     removalFocus.current = {
                       removedId: item.product_id,
                       nextId: neighbor?.product_id,
                     };
                     actions.onRemove(item);
                   }}
-                  onOpenAlternatives={() => {
+                  onOpenAlternatives={(trigger) => {
                     alternativeProductId.current = item.product_id;
-                    alternativeOpener.current =
-                      document.activeElement instanceof HTMLElement
-                        ? document.activeElement
-                        : null;
+                    alternativeOpener.current = trigger;
                     actions.onOpenAlternatives(item, alternativeQuery);
                   }}
                 />
@@ -1430,7 +1468,9 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   </Button>
                 </>
               )}
-            <ActionFooter>
+            <ActionFooter
+              sticky={directDraft && review.submission?.status !== "prepared"}
+            >
               {review.submission?.status !== "prepared" && (
                 <Button
                   color="primary"
@@ -1440,7 +1480,9 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                     review.shoppingListDirty === true ||
                     review.updateStatus !== undefined ||
                     editsBlocked ||
-                    hasUnreadyItem
+                    hasUnreadyItem ||
+                    (directDraft &&
+                      (pendingQuantities.size > 0 || !draftSummary?.units))
                   }
                   onClick={actions.onSubmit}
                 >
@@ -1456,12 +1498,12 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   ) : (
                     <>
                       <ShoppingBasket aria-hidden="true" size={18} />
-                      Add to Nemlig basket
+                      {draftSummary?.action ?? "Add to Nemlig basket"}
                     </>
                   )}
                 </Button>
               )}
-              {review.shoppingListId === undefined && (
+              {!directDraft && review.shoppingListId === undefined && (
                 <p className="status" role="status">
                   Choose products in conversation to add to this temporary
                   basket draft.
