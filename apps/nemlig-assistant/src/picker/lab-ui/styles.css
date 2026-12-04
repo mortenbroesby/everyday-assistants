@@ -41,6 +41,8 @@ SOFTWARE.
   --color-border: var(--lab-line);
   --color-accent: var(--lab-hover);
   --color-accent-foreground: var(--lab-ink);
+  --color-pressed: var(--lab-selected);
+  --color-primary-hover: var(--lab-accent-hover);
   --color-input: var(--lab-control-border);
   --color-ring: var(--lab-focus);
   --color-destructive: var(--lab-danger);

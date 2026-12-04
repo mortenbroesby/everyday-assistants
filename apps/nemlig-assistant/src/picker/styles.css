@@ -3,21 +3,22 @@
 :root {
   color-scheme: light dark;
   font:
-    14px/1.45 ui-sans-serif,
+    14px/1.45 Geist,
+    ui-sans-serif,
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  --lab-paper: #f0f5ef;
-  --lab-surface: #fcfefb;
-  --lab-ink: #122e24;
-  --lab-muted: #4a6558;
-  --lab-line: #d3e2d5;
-  --lab-control-border: #b6cbbb;
-  --lab-hover: #e6f0e5;
-  --lab-selected: #d6e8d8;
-  --lab-accent: #186040;
-  --lab-accent-hover: #104c32;
+  --lab-paper: #f5f8f6;
+  --lab-surface: #ffffff;
+  --lab-ink: #11241a;
+  --lab-muted: #506358;
+  --lab-line: #dce5df;
+  --lab-control-border: #bdcec3;
+  --lab-hover: #eaf4ee;
+  --lab-selected: #d7eadf;
+  --lab-accent: #14633e;
+  --lab-accent-hover: #104e31;
   --lab-accent-foreground: #fff;
   --lab-focus: #18764d;
   --lab-danger: #a73427;
@@ -574,14 +575,14 @@ h2 {
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --lab-paper: #101c16;
-    --lab-surface: #192b21;
-    --lab-ink: #eff8ed;
-    --lab-muted: #b3c9b8;
-    --lab-line: #344f3d;
-    --lab-control-border: #587762;
-    --lab-hover: #273f2e;
-    --lab-selected: #344e3a;
+    --lab-paper: #0b110e;
+    --lab-surface: #131c17;
+    --lab-ink: #edf5ef;
+    --lab-muted: #acbfb2;
+    --lab-line: #2c3a31;
+    --lab-control-border: #52695b;
+    --lab-hover: #203328;
+    --lab-selected: #2b4535;
     --lab-accent: #9de3af;
     --lab-accent-hover: #b6eec4;
     --lab-accent-foreground: #0c2e1b;

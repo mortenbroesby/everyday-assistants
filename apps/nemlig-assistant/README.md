@@ -552,7 +552,7 @@ This README is the user-facing inventory of shipped feature sets:
 - hosted conversation show/edit actions that advertise the shared review resource
 - owner-scoped durable no-replay fences for uncertain direct writes, with
   bounded retention for completed receipts
-- the grocery viewer uses a green light/dark theme built from Frontend Lab’s shared UI components
+- the grocery viewer uses Frontend Lab’s shared UI components with a green adaptation of [Vercel’s Geist color roles](https://vercel.com/geist/colors) in light and dark mode. Cards and fields use raised surfaces, badges use a quiet tint, and buttons distinguish default, hover, pressed, and focus states
 - direct-draft review puts unavailable or unconfirmed products first, with one-tap quantity edits, Swap and line prices. The basket button shows the number of currently available units and the estimated product subtotal when prices are known. Basket submission remains an explicit action.
 - shared product presentation with tap-to-open details, a pencil for Edit and matching arrow icons for Swap in direct drafts
 - product photos from the Nemlig storefront in the shared viewer, with a compact grocery illustration when a photo is unavailable. **Details** explains observed load failures. Phone previews and Storybook use representative fixture photos.
