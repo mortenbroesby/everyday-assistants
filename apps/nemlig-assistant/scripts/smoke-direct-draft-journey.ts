@@ -267,6 +267,7 @@ export async function verifyDirectDraftJourney(
   assert.equal(actionGaps.iconGap, 8);
   assert.equal(actionGaps.rightInset, 0);
   for (const label of [
+    "Close product actions",
     "Remove product",
     "Find alternatives",
     "Decrease quantity of Salmon",
@@ -282,11 +283,15 @@ export async function verifyDirectDraftJourney(
       const style = getComputedStyle(element);
       return [style.width, style.height];
     });
-    assert.deepEqual(size, ["44px", "44px"]);
+    assert.deepEqual(size, ["36px", "36px"]);
     assert.equal((await icon.innerText()).trim(), "");
     await icon.locator('svg[aria-hidden="true"]').waitFor();
   }
   await capture("direct-draft-swipe-actions");
+  await tray.getByRole("button", { name: "Close product actions" }).click();
+  await summary.and(salmon.locator(":focus")).waitFor();
+  await summary.press("Shift+F10");
+  await tray.waitFor();
   const increase = tray.getByRole("button", {
     name: "Increase quantity of Salmon",
   });

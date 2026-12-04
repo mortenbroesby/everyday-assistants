@@ -17,6 +17,7 @@ import {
   ArrowLeft,
   ArrowLeftRight,
   Trash2,
+  X,
   Layers3,
   LoaderCircle,
   ShoppingBasket,
@@ -452,6 +453,14 @@ function ProductCard({
             <div className="product-inline-header">
               <ProductThumbnail view={view} thumbnailSrc={thumbnailSrc} />
               <strong>{productName(view, item?.product_id)}</strong>
+              <Button
+                iconOnly
+                aria-label="Close product actions"
+                title="Close product actions"
+                onClick={closeActions}
+              >
+                <X aria-hidden="true" />
+              </Button>
             </div>
             {actionControls}
           </div>

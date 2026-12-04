@@ -6,7 +6,7 @@ The viewer receives availability, price, quantity and identity for the reviewed 
 
 Group unavailable and unknown availability ahead of ready products, keeping stable order within each group. Count distinct product rows in the heading and purchasable units in the basket action. Show the sum of available line estimates only when each eligible price is known. Missing price is never zero.
 
-Resting rows show product details, quantity and line price. A left swipe or Shift+F10 reveals the action tray. A tap opens details with the same action controls. All icon buttons use the shared green theme and 44px targets. Price and quantity reflect pending edits together. Keep the final basket action explicit and preserve prepared, locked, uncertain and completed submission states.
+Resting rows show product details, quantity and line price. A left swipe or Shift+F10 reveals the action tray. A tap opens details with the same action controls. All icon buttons use the shared green theme with 36px faces and expanded touch targets. Price and quantity reflect pending edits together. Keep the final basket action explicit and preserve prepared, locked, uncertain and completed submission states.
 
 ## Verification
 

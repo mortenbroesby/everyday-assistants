@@ -147,7 +147,7 @@ h2 {
 }
 .product-inline-header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -264,14 +264,14 @@ h2 {
 }
 .product-action-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px 44px;
+  grid-template-columns: minmax(0, 1fr) repeat(2, var(--button-size));
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) 0;
 }
 .product-action-controls .product-action-quantity {
   width: auto;
-  grid-template-columns: 44px auto 44px;
+  grid-template-columns: var(--button-size) auto var(--button-size);
   gap: var(--space-1);
   justify-self: start;
   margin: 0;
@@ -314,7 +314,7 @@ h2 {
 }
 .product-fact-tab {
   width: 100%;
-  min-height: 40px;
+  min-height: var(--button-size);
   padding: var(--space-2) 0;
   border: 0;
   border-bottom: 1px solid var(--line);
@@ -496,7 +496,7 @@ h2 {
   background: var(--lab-paper);
 }
 .draft-submit-bar > button {
-  min-height: 48px;
+  min-height: calc(10 * var(--spacing));
   text-align: left;
 }
 .draft-submit-bar > button .draft-submit-label {

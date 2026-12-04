@@ -137,7 +137,7 @@ const QuantityControlRoot = styled.div({
   borderBottom: "1px solid var(--line)",
   fontSize: ".82rem",
   "& > :first-child": { gridColumn: "1 / -1" },
-  "& button": { width: "100%", minHeight: 40, padding: 0 },
+  "& button": { width: "100%", padding: 0 },
   "& [aria-live]": {
     width: 28,
     textAlign: "center",

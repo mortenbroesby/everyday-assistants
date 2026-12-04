@@ -139,10 +139,10 @@ input:where([data-slot="input"]) {
   font: inherit;
 }
 
-/* The embedded viewer has a 14px root; retain the Lab default touch target. */
+/* Keep the compact dimensions consistent across viewer shells. */
 [data-slot="button"][data-size="default"] {
-  min-height: 44px;
-  font-size: 14px;
+  min-height: var(--button-size);
+  font-size: 13px;
 }
 
 button[data-slot="button"][data-block] {
@@ -152,12 +152,24 @@ button[data-slot="button"][data-block] {
 
 button[data-slot="button"][data-size="icon"] {
   flex: none;
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
+  position: relative;
+  width: var(--button-size);
+  height: var(--button-size);
+  min-height: var(--button-size);
   padding: 0;
 }
 button[data-slot="button"][data-size="icon"] > svg {
-  width: 18px;
-  height: 18px;
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+/* Extend the icon hit area into the surrounding gap. */
+button[data-slot="button"][data-size="icon"]::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: calc(11 * var(--spacing));
+  height: calc(11 * var(--spacing));
+  transform: translate(-50%, -50%);
+  border-radius: inherit;
 }
