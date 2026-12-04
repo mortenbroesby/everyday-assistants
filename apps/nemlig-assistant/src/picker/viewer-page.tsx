@@ -228,12 +228,19 @@ function ProductCard({
       const dy = Math.abs(y - startY);
       const travel = actionsOpen ? dx : -dx;
       const horizontal = travel > dy * 1.5;
-      setSwipeOffset(active && horizontal ? dx * 0.65 : 0);
+      const deadZone = (rowRef.current?.clientWidth ?? 0) * 0.1;
+      const beyondDeadZone = travel - deadZone;
+      setSwipeOffset(
+        active && horizontal && beyondDeadZone > 0
+          ? Math.sign(dx) * beyondDeadZone * 0.65
+          : 0,
+      );
       // The library also ends drags on cancellation or lost capture; only a deliberate release switches sides.
       if (
         last &&
         !canceled &&
         ["pointerup", "touchend", "mouseup"].includes(event.type) &&
+        beyondDeadZone > 0 &&
         travel >= 88 &&
         horizontal
       ) {

@@ -101,7 +101,12 @@ async function assertStickyAction(frame: FrameLocator, action: Locator) {
   await card.evaluate((element) => (element.scrollTop = 0));
 }
 
-async function swipe(page: Page, target: Locator, delta: number) {
+async function swipe(
+  page: Page,
+  target: Locator,
+  delta: number,
+  checkTracking = false,
+) {
   await target.scrollIntoViewIfNeeded();
   const bounds = await target.boundingBox();
   assert.ok(bounds);
@@ -119,6 +124,24 @@ async function swipe(page: Page, target: Locator, delta: number) {
         type: "touchMove",
         touchPoints: [{ x: x + delta * fraction, y }],
       });
+      if (checkTracking) {
+        const distance = Math.abs(delta * fraction);
+        const expected =
+          Math.sign(delta) * Math.max(0, distance - bounds.width * 0.1) * 0.65;
+        await target.evaluate(
+          () =>
+            new Promise<void>((resolve) =>
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => resolve()),
+              ),
+            ),
+        );
+        const actual = await target.boundingBox();
+        assert.ok(
+          actual && Math.abs(actual.x - bounds.x - expected) < 1,
+          `Expected ${expected}px offset after ${distance}px of travel, measured ${actual && actual.x - bounds.x}px`,
+        );
+      }
     }
     await touch.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
@@ -207,7 +230,7 @@ export async function verifyDirectDraftJourney(
   );
   assert.ok(restingHeight >= 144);
   const summary = salmon.locator('[data-viewer-component="product-summary"]');
-  await swipe(page, summary, -64);
+  await swipe(page, summary, -64, true);
   assert.equal(await salmon.locator(".product-inline-actions").count(), 0);
   await swipe(page, summary, -112);
   const tray = salmon.getByRole("group", { name: "Actions for Salmon" });
@@ -280,7 +303,7 @@ export async function verifyDirectDraftJourney(
         ?.quantity === 2,
   );
 
-  await swipe(page, tray, 64);
+  await swipe(page, tray, 64, true);
   assert.ok(await tray.isVisible());
   await swipe(page, tray, 112);
   await tray.waitFor({ state: "detached" });
