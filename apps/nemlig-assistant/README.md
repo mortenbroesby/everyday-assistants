@@ -552,9 +552,10 @@ This README is the user-facing inventory of shipped feature sets:
 - hosted conversation show/edit actions that advertise the shared review resource
 - owner-scoped durable no-replay fences for uncertain direct writes, with
   bounded retention for completed receipts
+- the grocery viewer uses a green light/dark theme built from Frontend Lab’s shared UI components
 - direct-draft review puts unavailable or unconfirmed products first, with one-tap quantity edits, Swap and line prices. The basket button shows the number of currently available units and the estimated product subtotal when prices are known. Basket submission remains an explicit action.
 - shared product presentation with tap-to-open details, visible Edit actions, and alternatives
-- product photos from the Nemlig storefront in the shared viewer, with compact text-only rows for unavailable photos and one **Details** link for diagnosing failed loads
+- product photos from the Nemlig storefront in the shared viewer, with a compact grocery illustration when a photo is unavailable. **Details** explains observed load failures. Phone previews and Storybook use representative fixture photos.
 - copyable card diagnostics for build identity and photo loading, plus hosted version checks from CLI and MCP
 - read-only actual Nemlig basket inspection
 - one-request additive basket Submit with readback and durable no-replay

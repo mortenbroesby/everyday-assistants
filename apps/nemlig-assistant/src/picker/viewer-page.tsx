@@ -1,3 +1,5 @@
+import { Card } from "./lab-ui/card.js";
+import { Input } from "./lab-ui/input.js";
 import { summarizeDraft } from "./draft-summary.js";
 import { useViewerDiagnostics } from "./viewer-diagnostics.js";
 import {
@@ -319,7 +321,7 @@ function ProductCard({
   const summary = (
     <ProductSummary
       view={view}
-      quantity={quantity}
+      quantity={comparison ? undefined : quantity}
       thumbnailSrc={thumbnailSrc}
       fillImageToRow={!comparison}
       inlineDraftControls={inlineDraftControls}
@@ -328,7 +330,7 @@ function ProductCard({
   const detailSummary = (
     <ProductSummary
       view={view}
-      quantity={quantity}
+      quantity={comparison ? undefined : quantity}
       thumbnailSrc={thumbnailSrc}
       layout="detail"
     />
@@ -905,7 +907,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
       ? review.items.length === 0
         ? "Start a shopping list in conversation."
         : safeTitle === "Find an alternative"
-          ? "Compare available options for this product."
+          ? undefined
           : review.basketMode === "direct-basket"
             ? draftSummary?.summary
             : "Changes save to this Nemlig shopping list automatically. Tap a product for details or choose Edit for actions."
@@ -1131,7 +1133,8 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   ? "Back to draft"
                   : "Back to shopping list"}
               </Button>
-              <section
+              <Card
+                role="region"
                 className="alternatives-current"
                 aria-labelledby="current-product-title"
               >
@@ -1156,7 +1159,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                       {...disclosureProps(item.product_id)}
                     />
                   ))}
-              </section>
+              </Card>
               <section
                 className="alternative-options"
                 aria-labelledby="alternative-options-title"
@@ -1213,7 +1216,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                 <label htmlFor="alternative-query">
                   Search for more products
                 </label>
-                <input
+                <Input
                   id="alternative-query"
                   name="query"
                   type="search"
@@ -1483,6 +1486,11 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                     hasUnreadyItem ||
                     (directDraft && !draftSummary?.units)
                   }
+                  aria-label={
+                    draftSummary && !submitting
+                      ? `${draftSummary.action} · ${draftSummary.estimate}`
+                      : undefined
+                  }
                   onClick={actions.onSubmit}
                 >
                   {submitting ? (
@@ -1497,7 +1505,19 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                   ) : (
                     <>
                       <ShoppingBasket aria-hidden="true" size={18} />
-                      {draftSummary?.action ?? "Add to Nemlig basket"}
+                      {draftSummary ? (
+                        <>
+                          <span className="draft-submit-label">
+                            {draftSummary.action}
+                          </span>
+                          <span className="draft-submit-price">
+                            <span className="visually-hidden"> · </span>
+                            {draftSummary.estimate}
+                          </span>
+                        </>
+                      ) : (
+                        "Add to Nemlig basket"
+                      )}
                     </>
                   )}
                 </Button>

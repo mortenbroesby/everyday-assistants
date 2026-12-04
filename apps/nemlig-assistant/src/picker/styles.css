@@ -1,3 +1,5 @@
+@import "./lab-ui/styles.css";
+
 :root {
   color-scheme: light dark;
   font:
@@ -6,14 +8,27 @@
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  --line: var(--color-border-primary, #dfe8e0);
-  --accent: var(--color-text-success, #1b7140);
-  --soft: var(--color-background-secondary, #edf4ed);
-  --surface: var(--color-background-primary, #ffffff);
-  --ink: var(--color-text-primary, #18251a);
-  --muted: var(--color-text-secondary, #627168);
-  --accent-ink: #ffffff;
-  --warm: #fff5df;
+  --lab-paper: #f0f5ef;
+  --lab-surface: #fcfefb;
+  --lab-ink: #122e24;
+  --lab-muted: #4a6558;
+  --lab-line: #d3e2d5;
+  --lab-control-border: #b6cbbb;
+  --lab-hover: #e6f0e5;
+  --lab-selected: #d6e8d8;
+  --lab-accent: #186040;
+  --lab-accent-hover: #104c32;
+  --lab-accent-foreground: #fff;
+  --lab-focus: #18764d;
+  --lab-danger: #a73427;
+  --line: var(--lab-line);
+  --accent: var(--lab-accent);
+  --soft: var(--lab-hover);
+  --surface: var(--lab-surface);
+  --ink: var(--lab-ink);
+  --muted: var(--lab-muted);
+  --accent-ink: var(--lab-accent-foreground);
+  --warm: #fff2d6;
 }
 
 * {
@@ -234,7 +249,7 @@ h2 {
 }
 .product-action-row [data-viewer-component="product-summary"]:focus-visible {
   outline: 0;
-  box-shadow: inset 0 0 0 3px #4b94dd;
+  box-shadow: inset 0 0 0 3px var(--lab-focus);
 }
 @media (hover: none) and (pointer: coarse) {
   .product-action-row [data-viewer-component="product-summary"]:focus-visible {
@@ -509,6 +524,9 @@ h2 {
   text-align: left;
 }
 .alternative-choice [data-viewer-component="product-summary"] {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
   border-radius: 0;
 }
 .product-comparison {
@@ -554,18 +572,24 @@ h2 {
   max-width: 34ch;
 }
 :focus-visible {
-  outline: 3px solid #4b94dd;
+  outline: 3px solid var(--lab-focus);
   outline-offset: 2px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --line: #344137;
-    --accent: #78d99d;
-    --soft: #253228;
-    --muted: #acb9ae;
-    --surface: #18221b;
-    --ink: #f1f6f1;
-    --accent-ink: #112517;
+    --lab-paper: #101c16;
+    --lab-surface: #192b21;
+    --lab-ink: #eff8ed;
+    --lab-muted: #b3c9b8;
+    --lab-line: #344f3d;
+    --lab-control-border: #587762;
+    --lab-hover: #273f2e;
+    --lab-selected: #344e3a;
+    --lab-accent: #9de3af;
+    --lab-accent-hover: #b6eec4;
+    --lab-accent-foreground: #0c2e1b;
+    --lab-focus: #a9eaba;
+    --lab-danger: #ffaba2;
     --warm: #3d311a;
   }
 }
@@ -611,4 +635,80 @@ h2 {
   background: var(--surface);
   padding: 8px 0 max(8px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
+}
+
+.viewer:has(.draft-submit-bar),
+.viewer:has(.alternatives) {
+  background: var(--lab-paper);
+}
+.viewer:has(.draft-submit-bar) .product-list {
+  border: 1px solid var(--lab-line);
+  border-radius: 12px;
+  overflow: clip;
+  background: var(--lab-surface);
+}
+.product-card[data-inline-draft-controls] {
+  padding: 2px 10px 0;
+}
+.draft-row-controls .product-action-quantity {
+  border: 1px solid var(--lab-control-border);
+  border-radius: 8px;
+  background: var(--lab-paper);
+  overflow: hidden;
+}
+.draft-row-controls .product-action-quantity-button {
+  color: var(--lab-accent);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.draft-submit-bar {
+  background: var(--lab-paper);
+}
+.draft-submit-bar > button {
+  min-height: 48px;
+  text-align: left;
+}
+.draft-submit-bar > button .draft-submit-label {
+  flex: 1;
+  line-height: 1.15;
+}
+.draft-submit-price {
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid currentColor;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.alternatives-current[data-slot="card"] {
+  gap: 0;
+  padding: 9px 12px;
+  background: var(--lab-surface);
+  border-color: var(--lab-line);
+  border-radius: 10px;
+}
+.alternatives-current
+  .product-action-row
+  [data-viewer-component="product-summary"],
+.alternative-options
+  .product-action-row
+  [data-viewer-component="product-summary"] {
+  padding: 4px 2px;
+}
+.alternatives .product-comparison {
+  padding: 0;
+}
+.alternatives .alternative-choice {
+  padding: 6px 8px;
+  background: var(--lab-surface);
+}
+.alternatives-current [data-viewer-component="product-quantity"] {
+  display: none;
+}
+.alternatives-back {
+  margin-bottom: 8px;
+}
+.alternatives .alternative-options > div {
+  border: 1px solid var(--lab-line);
+  border-radius: 10px;
+  overflow: clip;
 }

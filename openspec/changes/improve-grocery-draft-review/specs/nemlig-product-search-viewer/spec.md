@@ -15,3 +15,15 @@ The viewer SHALL present availability exceptions first in editable direct drafts
 - **WHEN** a shopper increases an editable product quantity in the row
 - **THEN** the row reflects the quantity and line price and the basket action reflects the eligible units and estimated total
 - **AND** the actual basket changes only after the shopper explicitly activates the basket action and the existing submission checks succeed
+
+#### Scenario: Product imagery in the review and replacement screens
+
+- **WHEN** a product row, candidate or detail view renders
+- **THEN** the viewer displays the allowed product photo or an identifiable generic illustration when a photo is missing or fails
+- **AND** diagnostics distinguish the original photo outcome from the illustration
+- **AND** representative mobile previews exercise both product photos and the fallback
+
+#### Scenario: Review across appearance settings
+
+- **WHEN** the viewer renders in light or dark mode
+- **THEN** its Frontend Lab components use the corresponding green-tinted theme while preserving visible focus and readable status and action labels

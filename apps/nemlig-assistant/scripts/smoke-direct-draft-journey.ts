@@ -25,6 +25,65 @@ async function assertOnPhoneScreen(control: Locator) {
   );
 }
 
+// These small text controls must remain legible on the composited card surface.
+async function assertTextContrast(control: Locator) {
+  const colors = await control.evaluate((element) => {
+    const pixel = document.createElement("canvas").getContext("2d")!;
+    pixel.fillStyle = "white";
+    pixel.fillRect(0, 0, 1, 1);
+    const layers: string[] = [];
+    for (
+      let ancestor: Element | null = element;
+      ancestor;
+      ancestor = ancestor.parentElement
+    ) {
+      layers.unshift(getComputedStyle(ancestor).backgroundColor);
+    }
+    for (const layer of layers) {
+      pixel.fillStyle = layer;
+      pixel.fillRect(0, 0, 1, 1);
+    }
+    const background = Array.from(pixel.getImageData(0, 0, 1, 1).data);
+    pixel.fillStyle = getComputedStyle(element).color;
+    pixel.fillRect(0, 0, 1, 1);
+    return [background, Array.from(pixel.getImageData(0, 0, 1, 1).data)];
+  });
+  const luminances = colors.map((rgb) => {
+    const linear = rgb.map((channel) => {
+      const value = channel / 255;
+      return value <= 0.04045
+        ? value / 12.92
+        : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
+  });
+  const ratio =
+    (Math.max(...luminances) + 0.05) / (Math.min(...luminances) + 0.05);
+  assert.ok(
+    ratio >= 4.5,
+    (await control.textContent()) + " contrast ratio is " + ratio,
+  );
+}
+
+async function assertNarrowPhone(
+  page: Page,
+  frame: FrameLocator,
+  control: Locator,
+) {
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: size.height });
+  try {
+    await assertOnPhoneScreen(control);
+    assert.ok(
+      await frame
+        .getByRole("main")
+        .evaluate((main) => main.scrollWidth <= main.clientWidth),
+    );
+  } finally {
+    await page.setViewportSize(size);
+  }
+}
+
 async function assertStickyAction(frame: FrameLocator, action: Locator) {
   await assertOnPhoneScreen(action);
   const card = frame.getByRole("main");
@@ -53,22 +112,37 @@ export async function verifyDirectDraftJourney(
   await assertOnPhoneScreen(
     frame.getByText("11 ready · 1 needs a choice", { exact: true }),
   );
-  // Whole milk is the last product in the server's original 12-line order.
+  // Organic dairy milk is the last product in the server's original 12-line order.
   const swap = frame.getByRole("button", {
-    name: "Swap Whole milk",
+    name: "Swap Organic dairy milk",
     exact: true,
   });
   await assertOnPhoneScreen(swap);
+  const milkPhoto = frame.getByRole("img", {
+    name: "Organic dairy milk",
+    exact: true,
+  });
+  await milkPhoto.waitFor();
+  assert.ok(
+    await milkPhoto.evaluate(async (node) => {
+      const photo = node as HTMLImageElement;
+      await photo.decode();
+      return photo.naturalWidth > 0 && photo.getBoundingClientRect().width > 0;
+    }),
+  );
   const initialAction = frame.getByRole("button", {
     name: /^Add 11 available items to Nemlig basket.*207\.90 kr/u,
   });
+  await assertNarrowPhone(page, frame, initialAction);
   await assertStickyAction(frame, initialAction);
   await capture("direct-draft-first-screen");
 
   const salmon = frame.locator('.product-action-row[data-product-id="100"]');
-  await salmon
-    .getByRole("button", { name: "Increase quantity of Salmon" })
-    .click();
+  const increase = salmon.getByRole("button", {
+    name: "Increase quantity of Salmon",
+  });
+  await assertTextContrast(increase);
+  await increase.click();
   await salmon.getByText("175.80 kr", { exact: true }).waitFor();
   const changedAction = frame.getByRole("button", {
     name: /^Add 12 available items to Nemlig basket.*295\.80 kr/u,
@@ -82,12 +156,21 @@ export async function verifyDirectDraftJourney(
 
   await swap.click();
   const replace = frame.getByRole("button", {
-    name: "Replace with Organic whole milk",
+    name: "Replace with Organic oat drink",
   });
-  await replace.waitFor();
-  await frame
-    .getByRole("button", { name: "Replace with Semi-skimmed milk" })
+  await assertNarrowPhone(page, frame, replace);
+  await assertOnPhoneScreen(replace);
+  await assertTextContrast(replace);
+  await assertOnPhoneScreen(
+    frame.getByRole("button", { name: "Replace with Semi-skimmed milk" }),
+  );
+  const withoutPhoto = frame
+    .locator(".product-comparison")
+    .filter({ hasText: "Semi-skimmed milk" });
+  await withoutPhoto
+    .getByRole("img", { name: "Product illustration" })
     .waitFor();
+  assert.equal(await withoutPhoto.locator("img[data-viewer-photo]").count(), 0);
   await capture("direct-draft-milk-alternatives");
   await replace.click();
   const finalAction = frame.getByRole("button", {

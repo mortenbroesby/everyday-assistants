@@ -11,3 +11,7 @@ Inline controls reuse existing draft edit and alternative actions. Price and qua
 ## Verification
 
 Exercise a twelve-product draft at phone width with a stock exception, a salmon quantity change, a replacement and a simulated basket addition. Native ChatGPT on a physical iPhone requires separate observation after release.
+
+## Visual system and imagery
+
+Use the relevant primitives from Frontend Lab's shared UI workspace with its attribution and local color tokens. Bundle the styles with the card. Show an allowed product photo first; an inline illustration keeps the product recognizable as a row when no photo is available. Preserve the observed photo outcome for diagnostics. Storybook photography exercises the actual image path in synthetic mobile captures.

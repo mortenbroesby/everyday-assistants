@@ -1,4 +1,14 @@
 import styled from "@emotion/styled";
+import {
+  Apple,
+  Banana,
+  Carrot,
+  Fish,
+  Milk,
+  ShoppingBasket,
+  type LucideIcon,
+} from "lucide-react";
+import { Badge } from "../lab-ui/badge.js";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
 import type { ProductView } from "../../product-presentation.js";
 import { safeNemligImageUrl } from "../../product-presentation.js";
@@ -9,51 +19,32 @@ type SummaryLayout = "row" | "detail";
 type CompleteProductView = Extract<ProductView, { status: "complete" }>;
 type CompleteProduct = CompleteProductView["product"];
 
-const SummaryContent = styled.span<{
-  $fillImageToRow: boolean;
-  $layout: SummaryLayout;
-}>(({ $fillImageToRow, $layout }) => ({
-  display: "grid",
-  width: "100%",
-  minWidth: 0,
-  gridTemplateColumns:
-    $layout === "detail"
-      ? "minmax(0, 1fr)"
-      : $fillImageToRow
-        ? "80px minmax(0, 1fr)"
-        : "58px minmax(0, 1fr)",
-  "&:has(> [hidden])": { gridTemplateColumns: "minmax(0, 1fr)" },
-  alignItems:
-    $layout === "detail" ? "start" : $fillImageToRow ? "stretch" : "start",
-  gap: $layout === "detail" ? 16 : 12,
-  "@media (max-width: 360px)": {
+const SummaryContent = styled.span<{ $layout: SummaryLayout }>(
+  ({ $layout }) => ({
+    display: "grid",
+    width: "100%",
+    minWidth: 0,
     gridTemplateColumns:
-      $layout === "detail"
-        ? "minmax(0, 1fr)"
-        : $fillImageToRow
-          ? "70px minmax(0, 1fr)"
-          : "52px minmax(0, 1fr)",
-  },
-}));
+      $layout === "detail" ? "minmax(0, 1fr)" : "auto minmax(0, 1fr)",
+    alignItems: "start",
+    gap: $layout === "detail" ? 16 : 12,
+  }),
+);
 const ProductVisual = styled.span<{
   $fillImageToRow: boolean;
   $layout: SummaryLayout;
 }>(({ $fillImageToRow, $layout }) => ({
   display: "grid",
-  "&[hidden]": { display: "none" },
+  placeItems: "center",
   position: "relative",
-  minHeight: 58,
-  minWidth: 0,
-  width: $layout === "detail" ? "min(100%, 240px)" : undefined,
-  aspectRatio: $layout === "detail" ? "1" : undefined,
-  justifySelf: $layout === "detail" ? "center" : undefined,
-  alignSelf:
-    $layout === "detail" ? "start" : $fillImageToRow ? "stretch" : "start",
-  background: "var(--soft)",
+  width: $layout === "detail" ? "min(100%, 240px)" : $fillImageToRow ? 60 : 52,
+  aspectRatio: "1",
+  justifySelf: $layout === "detail" ? "center" : "start",
+  borderRadius: 12,
+  background: "var(--lab-paper, var(--soft))",
+  color: "var(--lab-muted, var(--muted))",
   overflow: "hidden",
-  "@media (max-width: 360px)": {
-    minHeight: 52,
-  },
+  "&[data-illustrated]": { width: $layout === "detail" ? 72 : 44 },
 }));
 const ProductImage = styled.img({
   position: "absolute",
@@ -62,7 +53,7 @@ const ProductImage = styled.img({
   width: "100%",
   height: "100%",
   border: 0,
-  objectFit: "cover",
+  objectFit: "contain",
   fontSize: ".65rem",
 });
 const ProductCopy = styled.span({ display: "grid", minWidth: 0, gap: 3 });
@@ -74,20 +65,20 @@ const ProductHeading = styled.span({
     overflow: "hidden",
     WebkitBoxOrient: "vertical",
     WebkitLineClamp: 2,
-    fontSize: ".9rem",
-    lineHeight: 1.35,
+    fontSize: "1.08rem",
+    lineHeight: 1.32,
     fontWeight: 650,
   },
 });
 const ProductPrice = styled.span({
-  fontSize: ".9rem",
+  fontSize: "1rem",
   fontWeight: 650,
   fontVariantNumeric: "tabular-nums",
 });
 const ProductMeta = styled.span({
   color: "var(--muted)",
-  fontSize: ".76rem",
-  lineHeight: 1.4,
+  fontSize: ".88rem",
+  lineHeight: 1.45,
   overflowWrap: "anywhere",
 });
 const ProductQuantity = styled.span({
@@ -177,67 +168,98 @@ export const ProductSummaryButton = styled(ViewerButton)({
   "&:hover:not(:disabled)": { background: "var(--soft)" },
 });
 
-function StatusChip({ children }: { children: string }) {
-  return (
-    <StatusChipVisual data-viewer-component="status-chip">
-      {children}
-    </StatusChipVisual>
-  );
-}
-
-const StatusChipVisual = styled.span({
-  display: "inline-flex",
-  width: "fit-content",
-  alignItems: "center",
+const StatusChip = styled(Badge)({
   minHeight: 20,
-  padding: "2px 6px",
-  borderRadius: 999,
-  color: "var(--accent)",
-  background: "var(--soft)",
-  fontSize: ".7rem",
-  fontWeight: 650,
-  lineHeight: 1,
+  fontSize: ".8rem",
+  "&[data-tone=warning]": {
+    color: "var(--lab-ink, var(--ink))",
+    background: "var(--warm)",
+    borderColor: "currentColor",
+  },
 });
 
-function ProductStatusChips({ view }: { view: ProductView }) {
-  if (view.status !== "complete") {
-    return null;
-  }
+function ProductStatusChips({ view }: { view: CompleteProductView }) {
   const product = view.product;
   const chips = [
     product.is_organic === true && "Organic",
     product.is_frozen === true && "Frozen",
     product.is_on_discount === true && "Offer",
-    product.available === false && "Unavailable",
-    product.available === undefined && "Availability unknown",
   ].filter((chip): chip is string => Boolean(chip));
-  return chips.length ? (
+  if (product.available === true && chips.length === 0) {
+    return null;
+  }
+  return (
     <Chips>
+      {product.available !== true && (
+        <StatusChip
+          variant="outline"
+          data-tone="warning"
+          data-viewer-component="status-chip"
+        >
+          {product.available === false ? "Unavailable" : "Availability unknown"}
+        </StatusChip>
+      )}
       {chips.map((chip) => (
-        <StatusChip key={chip}>{chip}</StatusChip>
+        <StatusChip
+          variant="secondary"
+          data-viewer-component="status-chip"
+          key={chip}
+        >
+          {chip}
+        </StatusChip>
       ))}
     </Chips>
-  ) : null;
+  );
+}
+
+const groceryIllustrations: ReadonlyArray<[RegExp, LucideIcon]> = [
+  [/^(?:bananas?|banan(?:er)?(?: (?:grøn|grønne|små))?)$/u, Banana],
+  [/^(?:apples?|æble|æbler)$/u, Apple],
+  [/^(?:carrots?|gulerod|gulerødder)$/u, Carrot],
+  [/^(?:salmon|laks|lakse(?:filet|portioner)(?: m\. skind)?)$/u, Fish],
+  [/^(?:(?:mini|let|sød|skummet)?mælk|(?:dairy |semi-skimmed )?milk)$/u, Milk],
+];
+
+function groceryIllustration(product?: CompleteProduct) {
+  const name = product?.name?.trim().toLowerCase() ?? "";
+  const brand = product?.brand?.trim().toLowerCase();
+  const unbranded =
+    brand && name.startsWith(`${brand} `) ? name.slice(brand.length + 1) : name;
+  // Match whole grocery names so a flavored or composite product keeps the neutral illustration.
+  const grocery = unbranded
+    .replace(
+      /^(?:organic|øko\.?|økologiske?)\s+|\s+(?:organic|øko\.?|økologiske?)$/gu,
+      "",
+    )
+    .trim();
+  return (
+    groceryIllustrations.find(([names]) => names.test(grocery))?.[1] ??
+    ShoppingBasket
+  );
 }
 
 function ProductVisualImage({
   image,
   alt,
+  product,
   fillImageToRow,
   layout,
 }: {
   image?: string;
   alt: string;
+  product?: CompleteProduct;
   fillImageToRow: boolean;
   layout: SummaryLayout;
 }) {
   const [failedImage, setFailedImage] = useState<string>();
   const imageFailed = Boolean(image && failedImage === image);
+  const Illustration =
+    !image || imageFailed ? groceryIllustration(product) : undefined;
   return (
     <ProductVisual
       $fillImageToRow={fillImageToRow}
       $layout={layout}
-      hidden={!image || imageFailed}
+      data-illustrated={!image || imageFailed || undefined}
       data-photo-failed={imageFailed || undefined}
     >
       {image && (
@@ -248,6 +270,15 @@ function ProductVisualImage({
           style={imageFailed ? { display: "none" } : undefined}
           data-viewer-photo=""
           onError={() => setFailedImage(image)}
+        />
+      )}
+      {Illustration && (
+        <Illustration
+          role="img"
+          aria-label="Product illustration"
+          data-viewer-component="product-illustration"
+          size={28}
+          strokeWidth={1.6}
         />
       )}
     </ProductVisual>
@@ -280,7 +311,13 @@ function productUnitPrice(product: CompleteProduct) {
   if (product.unit_price === undefined) {
     return product.unit ?? "Unit price unavailable";
   }
-  return `${money(product.unit_price)}${product.unit ? ` · ${product.unit}` : ""}`;
+  const unit = product.unit
+    ?.trim()
+    .replace(/^(?:[\d.,]+\s*)?(?:kr\.?|dkk)(?:\s*\/|$)\s*/iu, "")
+    .replace(/\.$/u, "")
+    .toLowerCase();
+  const amount = money(product.unit_price);
+  return unit ? `${amount}/${unit === "ltr" ? "l" : unit}` : amount;
 }
 
 function CompleteProductSummary({
@@ -302,11 +339,12 @@ function CompleteProductSummary({
   const image = thumbnailSrc ?? safeNemligImageUrl(product.image_url);
 
   return (
-    <SummaryContent $fillImageToRow={fillImageToRow} $layout={layout}>
+    <SummaryContent $layout={layout}>
       <ProductVisualImage
         key={image}
         image={image}
         alt={product.name ?? "Product"}
+        product={product}
         fillImageToRow={fillImageToRow}
         layout={layout}
       />
@@ -347,7 +385,14 @@ export function ProductSummary({
 }) {
   if (view.status !== "complete") {
     return (
-      <span>Product {view.product_id ?? "details"} details unavailable.</span>
+      <SummaryContent $layout={layout}>
+        <ProductVisualImage
+          alt=""
+          fillImageToRow={fillImageToRow}
+          layout={layout}
+        />
+        <span>Product {view.product_id ?? "details"} details unavailable.</span>
+      </SummaryContent>
     );
   }
   return (

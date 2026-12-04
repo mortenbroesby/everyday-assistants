@@ -44,6 +44,7 @@ try {
   assert.deepEqual(
     packedPaths.filter((path) => !path.startsWith("dist/ui-static/")),
     [
+      "FRONTEND-LAB-LICENSE.md",
       "README.md",
       "dist/cli.js",
       "dist/cli.js.map",

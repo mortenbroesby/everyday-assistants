@@ -3,7 +3,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ProductView } from "../product-presentation.js";
-import { ProductFacts } from "./components/product.js";
+import { ProductFacts, ProductSummary } from "./components/product.js";
 import { toggleReviewDisclosure, ViewerPage } from "./viewer-page.js";
 import type { ViewerPageProps } from "./viewer-page.js";
 
@@ -279,7 +279,7 @@ test("only confirmed native shopping lists can be added to the basket", () => {
     /<button[^>]*>[\s\S]*?Add to Nemlig basket[\s\S]*?<\/button>/u,
   )?.[0];
   assert.ok(savedSubmit);
-  assert.doesNotMatch(savedSubmit, /\sdisabled(?:="")?/u);
+  assert.doesNotMatch(savedSubmit, /\sdisabled(?:="")?(?=[\s>])/u);
 });
 
 test("pending quantity edits are labeled until Nemlig confirms them", () => {
@@ -335,11 +335,11 @@ test("an in-progress direct draft blocks conflicting controls but keeps exact re
       button.includes('aria-label="Edit Fixture yoghurt"'),
     );
     assert.ok(edit);
-    assert.match(edit, /\sdisabled(?:="")?/u);
+    assert.match(edit, /\sdisabled(?:="")?(?=[\s>])/u);
     assert.ok(refresh);
-    assert.doesNotMatch(refresh, /\sdisabled(?:="")?/u);
+    assert.doesNotMatch(refresh, /\sdisabled(?:="")?(?=[\s>])/u);
     assert.ok(submit);
-    assert.match(submit, /\sdisabled(?:="")?/u);
+    assert.match(submit, /\sdisabled(?:="")?(?=[\s>])/u);
   }
 });
 
@@ -418,7 +418,7 @@ test("loading and provider operations show accessible progress without hiding th
     /<button[^>]*>[\s\S]*?Add to Nemlig basket[\s\S]*?<\/button>/u,
   )?.[0];
   assert.ok(submit);
-  assert.match(submit, /\sdisabled(?:="")?/u);
+  assert.match(submit, /\sdisabled(?:="")?(?=[\s>])/u);
 
   pageProps.model.busy = false;
   pageProps.model.screen = { kind: "loading" };
@@ -482,7 +482,7 @@ test("partial native creation offers an exact-list review and blocks basket addi
     /<button[^>]*>[\s\S]*?Add to Nemlig basket<\/button>/u,
   )?.[0];
   assert.ok(submit);
-  assert.match(submit, /\sdisabled(?:="")?/u);
+  assert.match(submit, /\sdisabled(?:="")?(?=[\s>])/u);
 });
 
 test("interrupted updates show current rows separately from pending rows", () => {
@@ -635,7 +635,7 @@ test("shared viewer page uses its supplied fixture thumbnail and keeps unsafe in
   const withoutFixture = renderToStaticMarkup(
     createElement(ViewerPage, props()),
   );
-  assert.match(withoutFixture, /<span hidden=""/u);
+  assert.match(withoutFixture, /aria-label="Product illustration"/u);
   assert.doesNotMatch(withoutFixture, /No image/u);
   assert.doesNotMatch(withoutFixture, /example\.invalid\/untrusted\.png/u);
 });
@@ -709,7 +709,7 @@ test("shared viewer page retains a supplied image for an equivalent fixture view
   };
   const markup = renderToStaticMarkup(createElement(ViewerPage, pageProps));
   assert.match(markup, /src="\/assets\/yoghurt\.svg"/u);
-  assert.doesNotMatch(markup, /data-viewer-component="image-fallback"/u);
+  assert.doesNotMatch(markup, /data-viewer-component="product-illustration"/u);
 });
 
 test("full-screen product facts use one visible Nemlig-style information tab", () => {
@@ -1087,5 +1087,73 @@ test("direct draft quantity and swap controls are available on the row, guarded 
       busy,
       new RegExp(`aria-label="${action} Fixture yoghurt"[^>]*disabled`, "u"),
     );
+  }
+});
+
+test("product summaries render provider unit prices with a single currency and unit", () => {
+  const cases: Array<[number | undefined, string | undefined, string]> = [
+    [24, "kr/kg", "24.00 kr/kg"],
+    [24, "kr./Kg.", "24.00 kr/kg"],
+    [14.95, "14,95 kr./Ltr.", "14.95 kr/l"],
+    [24, "kg", "24.00 kr/kg"],
+    [24, undefined, "24.00 kr"],
+    [undefined, "14,95 kr./Ltr.", "14,95 kr./Ltr."],
+    [undefined, undefined, "Unit price unavailable"],
+  ];
+  for (const [price, unit, expected] of cases) {
+    const view = {
+      ...product,
+      product: { ...product.product, unit_price: price, unit },
+    };
+    const markup = renderToStaticMarkup(
+      createElement(ProductSummary, { view }),
+    );
+    assert.ok(
+      markup.includes(`>${expected}<`),
+      `Expected displayed unit price: ${expected}`,
+    );
+  }
+});
+
+test("incomplete product summaries include an illustration without inventing a product photo", () => {
+  const view: ProductView = {
+    context: "review",
+    status: "unavailable",
+    product_id: 53,
+  };
+  const markup = renderToStaticMarkup(createElement(ProductSummary, { view }));
+  assert.match(markup, /data-viewer-component="product-illustration"/u);
+  assert.match(markup, /aria-label="Product illustration"/u);
+  assert.doesNotMatch(markup, /data-viewer-photo/u);
+});
+
+test("missing photos use conservative grocery illustrations for recognizable item names", () => {
+  for (const [name, glyph] of [
+    ["Organic dairy milk", "milk"],
+    ["Arla ØKO Minimælk", "milk"],
+    ["Salmon", "fish"],
+    ["Lakseportioner m. skind", "fish"],
+    ["Bananer små øko.", "banana"],
+    ["Organic oat drink", "shopping-basket"],
+    ["Banana yogurt", "shopping-basket"],
+    ["Laksepostej", "shopping-basket"],
+  ]) {
+    const view = {
+      ...product,
+      product: {
+        ...product.product,
+        name,
+        brand: "Arla",
+        image_url: undefined,
+      },
+    };
+    const markup = renderToStaticMarkup(
+      createElement(ProductSummary, { view }),
+    );
+    assert.ok(
+      markup.includes(`class="lucide lucide-${glyph}"`),
+      `Expected ${glyph} illustration for ${name}`,
+    );
+    assert.match(markup, /aria-label="Product illustration"/u);
   }
 });

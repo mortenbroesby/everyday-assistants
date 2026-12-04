@@ -1567,7 +1567,9 @@ export const FailedThumbnailFallback: Story = {
   play: async ({ canvasElement }) => {
     await waitFor(() =>
       expect(
-        canvasElement.querySelector("[data-photo-failed][hidden]"),
+        canvasElement.querySelector(
+          '[data-photo-failed] [data-viewer-component="product-illustration"]',
+        ),
       ).toBeTruthy(),
     );
   },

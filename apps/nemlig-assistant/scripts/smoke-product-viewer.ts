@@ -145,11 +145,18 @@ const directFixture = {
 };
 const directFixtureJson = JSON.stringify(directFixture);
 const nativeFixtureJson = fixtureJson;
+// Only these products have matching local images in the repository.
+const draftPhotoFiles = new Map([
+  ["Organic dairy milk", "storybook-dairy-milk.png"],
+  ["Organic lasagne sheets", "storybook-lasagne-sheets.png"],
+  ["Organic oat drink", "storybook-oat-milk.png"],
+]);
+const photoFixtureOrigin = "https://product-images.nemlig.io/";
 const decisionReview = {
   ...directFixture,
   items: [
     "Salmon",
-    "Rice",
+    "Organic lasagne sheets",
     "Lemon",
     "Broccoli",
     "Carrots",
@@ -159,17 +166,20 @@ const decisionReview = {
     "Onions",
     "Spinach",
     "Oats",
-    "Whole milk",
+    "Organic dairy milk",
   ].map((name, index) => {
     const id = 100 + index;
     const view = fixtureView(id, name);
     view.product.brand = "";
-    view.product.unit_size = name === "Whole milk" ? "1 litre" : "500 g";
-    view.product.unit = name === "Whole milk" ? "kr/l" : "kr/kg";
+    view.product.unit_size =
+      name === "Organic dairy milk" ? "1 litre" : "500 g";
+    view.product.unit = name === "Organic dairy milk" ? "kr/l" : "kr/kg";
     view.product.price = name === "Salmon" ? 87.9 : 12;
     view.product.unit_price =
-      name === "Whole milk" ? view.product.price : view.product.price * 2;
-    view.product.available = name !== "Whole milk";
+      name === "Organic dairy milk"
+        ? view.product.price
+        : view.product.price * 2;
+    view.product.available = name !== "Organic dairy milk";
     view.product.is_on_discount = false;
     view.product.is_organic = false;
     view.product.tags = [];
@@ -177,7 +187,7 @@ const decisionReview = {
   }),
 };
 const milkAlternatives = [
-  fixtureView(200, "Organic whole milk"),
+  fixtureView(200, "Organic oat drink"),
   fixtureView(201, "Semi-skimmed milk"),
 ];
 for (const alternative of milkAlternatives) {
@@ -188,6 +198,15 @@ for (const alternative of milkAlternatives) {
   alternative.product.price = alternative.product.id === 200 ? 13.95 : 11.5;
   alternative.product.unit_price = alternative.product.price;
   alternative.product.unit = "kr/l";
+}
+for (const view of [
+  ...decisionReview.items.map((item) => item.view),
+  ...milkAlternatives,
+]) {
+  const file = draftPhotoFiles.get(view.product.name);
+  if (file) {
+    view.product.image_url = photoFixtureOrigin + file;
+  }
 }
 const partialFixtureJson = JSON.stringify({
   ...initialReview,
@@ -594,6 +613,15 @@ try {
     console.log(`Synthetic viewer mockup: ${path}`);
   };
 
+  for (const file of draftPhotoFiles.values()) {
+    await page.route(photoFixtureOrigin + file, (route) =>
+      route.fulfill({
+        path: fileURLToPath(
+          new URL("../src/picker/fixtures/" + file, import.meta.url),
+        ),
+      }),
+    );
+  }
   await verifyDirectDraftJourney(page, base, capture);
   // A failed direct edit keeps its exact target through failed and successful reads.
   const directFrame = await open("/host-direct");
