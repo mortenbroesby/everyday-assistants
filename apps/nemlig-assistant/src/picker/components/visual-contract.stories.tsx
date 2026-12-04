@@ -863,8 +863,8 @@ function SimulatedHostPanel({
   );
 }
 
-function useWalkthroughViewState() {
-  const initialReview = directDraft([], 1);
+function useWalkthroughViewState(initialItems: Review["items"]) {
+  const initialReview = directDraft(initialItems, 1);
   const [screen, setScreen] = useState<ViewerScreen>({
     kind: "review",
     review: initialReview,
@@ -1093,8 +1093,14 @@ function submittedDraft(value: Review): Review {
 }
 
 /** The host and provider replies are visible fixtures; only ViewerPage controls are production UI. */
-function DirectBasketWalkthrough() {
-  const view = useWalkthroughViewState();
+function DirectBasketWalkthrough({
+  initialItems = [],
+  cardOnly = false,
+}: {
+  initialItems?: Review["items"];
+  cardOnly?: boolean;
+}) {
+  const view = useWalkthroughViewState(initialItems);
   const [busy, setBusy] = useState(false);
   const lists = useWalkthroughListState(view, setBusy);
   const provider = useWalkthroughProviderState(
@@ -1256,6 +1262,9 @@ function DirectBasketWalkthrough() {
   });
   controls.model.screen = currentScreen;
 
+  if (cardOnly) {
+    return <ViewerPage {...controls} />;
+  }
   return (
     <div
       style={{
@@ -1324,6 +1333,15 @@ const inventory = [
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+export const GroceryDraftWithPhotos: Story = {
+  render: () => (
+    <DirectBasketWalkthrough
+      initialItems={savedSourceItems.concat(review.items[1]!)}
+      cardOnly
+    />
+  ),
+};
 
 export const AppTabWalkthrough: Story = {
   decorators: [appTab],
