@@ -17,7 +17,6 @@ import {
   ArrowLeft,
   ArrowLeftRight,
   Trash2,
-  X,
   Layers3,
   LoaderCircle,
   ShoppingBasket,
@@ -227,16 +226,22 @@ function ProductCard({
       cancelSwipe.current = down && !canceled ? cancel : undefined;
       const dx = x - startX;
       const dy = Math.abs(y - startY);
-      setSwipeOffset(active ? Math.min(0, dx) : 0);
-      // The library also ends drags on cancellation or lost capture; only release opens actions.
+      const travel = actionsOpen ? dx : -dx;
+      const horizontal = travel > dy * 1.5;
+      setSwipeOffset(active && horizontal ? dx * 0.65 : 0);
+      // The library also ends drags on cancellation or lost capture; only a deliberate release switches sides.
       if (
         last &&
         !canceled &&
         ["pointerup", "touchend", "mouseup"].includes(event.type) &&
-        dx <= -48 &&
-        -dx > dy * 1.5
+        travel >= 88 &&
+        horizontal
       ) {
-        openActions(summaryRef.current);
+        if (actionsOpen) {
+          closeActions();
+        } else {
+          openActions(summaryRef.current);
+        }
       }
     },
     {
@@ -248,7 +253,7 @@ function ProductCard({
       // Capture cancellation even before the movement threshold is crossed.
       triggerAllEvents: true,
       tapsThreshold: 10,
-      pointer: { keys: false },
+      pointer: { keys: false, capture: !actionsOpen },
     },
   );
   const quantity =
@@ -352,7 +357,7 @@ function ProductCard({
           className={`product-card${comparison ? " product-comparison" : ""}`}
           inert={actionsOpen}
           style={{
-            transform: `translateX(${actionsOpen ? "-100%" : `${swipeOffset}px`})`,
+            transform: `translateX(${actionsOpen ? `calc(-100% + ${swipeOffset}px)` : `${swipeOffset}px`})`,
           }}
         >
           <div className="product-details">
@@ -431,19 +436,15 @@ function ProductCard({
             role="group"
             aria-label={`Actions for ${productName(view, item?.product_id)}`}
             tabIndex={-1}
+            aria-description="Swipe right or press Escape to return to the product"
+            aria-keyshortcuts="Escape"
+            {...bindSwipe()}
+            style={{ transform: `translateX(${swipeOffset}px)` }}
             ref={actionsRef}
           >
             <div className="product-inline-header">
               <ProductThumbnail view={view} thumbnailSrc={thumbnailSrc} />
               <strong>{productName(view, item?.product_id)}</strong>
-              <Button
-                iconOnly
-                title="Close product actions"
-                aria-label="Close product actions"
-                onClick={closeActions}
-              >
-                <X aria-hidden="true" />
-              </Button>
             </div>
             {actionControls}
           </div>

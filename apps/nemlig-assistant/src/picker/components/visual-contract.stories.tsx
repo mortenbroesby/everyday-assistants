@@ -1431,11 +1431,7 @@ export const AppTabWalkthroughChecks: Story = {
         name: "Increase quantity of Arla ØKO Minimælk",
       }),
     );
-    await userEvent.click(
-      within(milkActions).getByRole("button", {
-        name: "Close product actions",
-      }),
-    );
+    await fireEvent.keyDown(milkActions, { key: "Escape" });
 
     const butterSummary = canvas.getByRole("button", {
       name: "Show details for Lurpak Smørbar",

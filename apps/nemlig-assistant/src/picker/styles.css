@@ -122,7 +122,8 @@ h2 {
 .product-card:not(.product-comparison) > .product-details {
   display: grid;
 }
-.product-action-row[data-swiping] > .product-card {
+.product-action-row[data-swiping]
+  > :is(.product-card, .product-inline-actions) {
   transition: none;
 }
 .product-inline-actions {
@@ -136,6 +137,9 @@ h2 {
   padding: var(--row-inset);
   border-bottom: 1px solid var(--line);
   background: var(--surface);
+  touch-action: pan-y;
+  user-select: none;
+  transition: transform 180ms ease;
   animation: reveal-product-actions 180ms ease;
 }
 .product-inline-actions > .product-action-controls {
@@ -143,7 +147,7 @@ h2 {
 }
 .product-inline-header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -170,6 +174,7 @@ h2 {
     transition: none;
   }
   .product-inline-actions {
+    transition: none;
     animation: none;
   }
 }

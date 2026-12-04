@@ -447,7 +447,7 @@ document.getElementById('run').onclick = async () => {
   summary.dispatchEvent(new KeyboardEvent('keydown',{key:'F10',shiftKey:true,bubbles:true,cancelable:true}));
   await wait(()=>row.querySelector('.product-inline-actions'));
   await wait(()=>doc().activeElement===row.querySelector('.product-inline-actions'));
-  row.querySelector('[aria-label="Close product actions"]').click();
+  doc().activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   await wait(()=>doc().activeElement===summary);
   summary.click();
   await wait(()=>doc().querySelector('[role="dialog"]'));

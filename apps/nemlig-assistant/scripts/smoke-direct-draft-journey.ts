@@ -101,12 +101,11 @@ async function assertStickyAction(frame: FrameLocator, action: Locator) {
   await card.evaluate((element) => (element.scrollTop = 0));
 }
 
-async function swipeLeft(page: Page, row: Locator) {
-  const summary = row.locator('[data-viewer-component="product-summary"]');
-  await summary.scrollIntoViewIfNeeded();
-  const bounds = await summary.boundingBox();
+async function swipe(page: Page, target: Locator, delta: number) {
+  await target.scrollIntoViewIfNeeded();
+  const bounds = await target.boundingBox();
   assert.ok(bounds);
-  const x = bounds.x + bounds.width * 0.75;
+  const x = bounds.x + bounds.width * (delta < 0 ? 0.75 : 0.25);
   const y = bounds.y + bounds.height / 2;
   const touch = await page.context().newCDPSession(page);
   try {
@@ -115,10 +114,10 @@ async function swipeLeft(page: Page, row: Locator) {
       type: "touchStart",
       touchPoints: [{ x, y }],
     });
-    for (const distance of [16, 40, 72, 96]) {
+    for (const fraction of [0.25, 0.5, 0.75, 1]) {
       await touch.send("Input.dispatchTouchEvent", {
         type: "touchMove",
-        touchPoints: [{ x: x - distance, y }],
+        touchPoints: [{ x: x + delta * fraction, y }],
       });
     }
     await touch.send("Input.dispatchTouchEvent", {
@@ -207,7 +206,10 @@ export async function verifyDirectDraftJourney(
     (row) => row.getBoundingClientRect().height,
   );
   assert.ok(restingHeight >= 144);
-  await swipeLeft(page, salmon);
+  const summary = salmon.locator('[data-viewer-component="product-summary"]');
+  await swipe(page, summary, -64);
+  assert.equal(await salmon.locator(".product-inline-actions").count(), 0);
+  await swipe(page, summary, -112);
   const tray = salmon.getByRole("group", { name: "Actions for Salmon" });
   await tray.waitFor();
   assert.equal(
@@ -242,7 +244,6 @@ export async function verifyDirectDraftJourney(
   assert.equal(actionGaps.iconGap, 8);
   assert.equal(actionGaps.rightInset, 0);
   for (const label of [
-    "Close product actions",
     "Remove product",
     "Find alternatives",
     "Decrease quantity of Salmon",
@@ -279,7 +280,10 @@ export async function verifyDirectDraftJourney(
         ?.quantity === 2,
   );
 
-  await tray.getByRole("button", { name: "Close product actions" }).click();
+  await swipe(page, tray, 64);
+  assert.ok(await tray.isVisible());
+  await swipe(page, tray, 112);
+  await tray.waitFor({ state: "detached" });
   await salmon.getByText("175.80 kr", { exact: true }).waitFor();
   assert.match(
     await salmon

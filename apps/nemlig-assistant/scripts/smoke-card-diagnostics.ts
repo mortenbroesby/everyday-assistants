@@ -112,9 +112,7 @@ export async function verifyCardDiagnostics(
       primaryFill,
       "cached shell erased the Lab button hierarchy",
     );
-    await firstRow
-      .getByRole("button", { name: "Close product actions" })
-      .click();
+    await firstRow.locator(".product-inline-actions").press("Escape");
     await page.waitForFunction(() => {
       const photos = document
         .querySelector("iframe")
