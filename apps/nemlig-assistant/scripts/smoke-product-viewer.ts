@@ -1627,13 +1627,28 @@ try {
       '.product-action-row[data-product-id="' + count + '"]',
     );
     await last.waitFor();
-    await viewer.evaluate((el) => (el.scrollTop = el.scrollHeight));
-    const rowBounds = (await last.boundingBox())!;
-    const footer = (await layout.locator(".draft-submit-bar").boundingBox())!;
-    assert.ok(
-      footer.y - (rowBounds.y + rowBounds.height) >= 12,
-      "last row needs clearance before footer for " + count,
-    );
+    // Virtual rows replace estimated sizes after rendering. Follow the actual
+    // end while they settle, then verify both the gap and the visible footer.
+    await page.waitForFunction((id) => {
+      const doc = document.querySelector("iframe")?.contentDocument;
+      const main = doc?.querySelector("main");
+      const row = main?.querySelector(
+        '.product-action-row[data-product-id="' + id + '"]',
+      );
+      const footer = main?.querySelector(".draft-submit-bar");
+      if (!main || !row || !footer) {
+        return false;
+      }
+      main.scrollTop = main.scrollHeight;
+      const rowBounds = row.getBoundingClientRect();
+      const bounds = main.getBoundingClientRect();
+      const action = footer.getBoundingClientRect();
+      return (
+        rowBounds.top >= bounds.top &&
+        action.bottom <= bounds.bottom + 1 &&
+        action.top - rowBounds.bottom >= 12
+      );
+    }, count);
     await last
       .getByRole("button", { name: "Show details for Layout product " + count })
       .click();
