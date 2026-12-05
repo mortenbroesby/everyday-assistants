@@ -628,6 +628,19 @@ Only explicit Submit may add to the actual basket. Verify additive basket readba
       handler,
     );
   };
+  const viewerResourceMeta = {
+    "openai/widgetCSP": {
+      connect_domains: [...PRODUCT_VIEWER_CONNECT_DOMAINS],
+      resource_domains: [...PRODUCT_VIEWER_RESOURCE_DOMAINS],
+    },
+    ui: {
+      csp: {
+        connectDomains: [...PRODUCT_VIEWER_CONNECT_DOMAINS],
+        resourceDomains: [...PRODUCT_VIEWER_RESOURCE_DOMAINS],
+      },
+      prefersBorder: true,
+    },
+  };
   const registerViewer = (name: string, resourceUri: string) =>
     server.registerResource(
       name,
@@ -637,6 +650,7 @@ Only explicit Submit may add to the actual basket. Verify additive basket readba
         description:
           "Products and the shared Local basket supplied by Nemlig Assistant.",
         mimeType: PRODUCT_VIEWER_MIME_TYPE,
+        _meta: viewerResourceMeta,
       },
       async (uri) => ({
         contents: [
@@ -644,19 +658,7 @@ Only explicit Submit may add to the actual basket. Verify additive basket readba
             uri: uri.href,
             mimeType: PRODUCT_VIEWER_MIME_TYPE,
             text: renderProductViewerHtml(),
-            _meta: {
-              "openai/widgetCSP": {
-                connect_domains: [...PRODUCT_VIEWER_CONNECT_DOMAINS],
-                resource_domains: [...PRODUCT_VIEWER_RESOURCE_DOMAINS],
-              },
-              ui: {
-                csp: {
-                  connectDomains: [...PRODUCT_VIEWER_CONNECT_DOMAINS],
-                  resourceDomains: [...PRODUCT_VIEWER_RESOURCE_DOMAINS],
-                },
-                prefersBorder: true,
-              },
-            },
+            _meta: viewerResourceMeta,
           },
         ],
       }),

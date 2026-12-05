@@ -53,6 +53,25 @@ import {
 } from "./product-viewer-identity.js";
 import { NEMLIG_CODENAME, NEMLIG_VERSION } from "./runtime.js";
 
+const expectedResourceDomains = [
+  "https://nemlig-mcp.broesby.dk",
+  "https://nemlig.com",
+  "https://www.nemlig.com",
+  "https://product-images.nemlig.io",
+];
+const expectedViewerMeta = {
+  ui: {
+    prefersBorder: true,
+    csp: {
+      connectDomains: ["https://nemlig-mcp.broesby.dk"],
+      resourceDomains: expectedResourceDomains,
+    },
+  },
+  "openai/widgetCSP": {
+    connect_domains: ["https://nemlig-mcp.broesby.dk"],
+    resource_domains: expectedResourceDomains,
+  },
+};
 const expectedProductViewerResources = [
   {
     uri: PRODUCT_VIEWER_RESOURCE_URI,
@@ -61,6 +80,7 @@ const expectedProductViewerResources = [
     description:
       "Products and the shared Local basket supplied by Nemlig Assistant.",
     mimeType: "text/html;profile=mcp-app",
+    _meta: expectedViewerMeta,
   },
   {
     uri: PREVIOUS_SHELL_URI,
@@ -69,6 +89,7 @@ const expectedProductViewerResources = [
     description:
       "Products and the shared Local basket supplied by Nemlig Assistant.",
     mimeType: "text/html;profile=mcp-app",
+    _meta: expectedViewerMeta,
   },
   ...RETIRED_PRODUCT_VIEWER_RESOURCE_URIS.map((uri, index) => ({
     uri,
@@ -2237,6 +2258,7 @@ test("hosted review binds the fresh URI by default and the previous shell stays 
         uri: "ui://nemlig/shell.html",
       });
       const trial = await mcp.readResource({ uri: trialUri });
+      assert.deepEqual(trial.contents[0]?._meta, expectedViewerMeta);
       assert.deepEqual(trial.contents, [
         { ...original.contents[0], uri: trialUri },
       ]);

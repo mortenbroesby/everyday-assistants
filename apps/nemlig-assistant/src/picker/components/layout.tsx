@@ -68,11 +68,13 @@ export function ViewerShell({
         aria-labelledby={title ? "title" : undefined}
         style={maxWidth ? { maxWidth } : undefined}
       >
-        {title && (
+        {(title || headerActions) && (
           <HeadingRow>
-            <ScreenHeading id="title" tabIndex={-1}>
-              {title}
-            </ScreenHeading>
+            {title && (
+              <ScreenHeading id="title" tabIndex={-1}>
+                {title}
+              </ScreenHeading>
+            )}
             {headerActions}
           </HeadingRow>
         )}
