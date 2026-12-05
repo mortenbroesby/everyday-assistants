@@ -1959,7 +1959,10 @@ export function ProductViewer() {
     if (!canCheckDraft) {
       return;
     }
-    const observation = observeVisibleDraft(checkDraft);
+    const observation = observeVisibleDraft(
+      checkDraft,
+      () => activeReview.current?.review.operationStatus === "editing",
+    );
     visibleDraft.current = observation;
     return () => {
       observation.dispose();

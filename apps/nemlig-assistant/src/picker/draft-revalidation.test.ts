@@ -27,9 +27,13 @@ test("visible checks stop while idle, offscreen, hidden, and after unmount", (t)
     t.after(() => Reflect.deleteProperty(globalThis, key));
   }
   let reads = 0;
-  const { dispose } = observeVisibleDraft(() => {
-    reads++;
-  });
+  let editing = false;
+  const { dispose } = observeVisibleDraft(
+    () => {
+      reads++;
+    },
+    () => editing,
+  );
   intersect(true);
   t.mock.timers.tick(4000);
   t.mock.timers.tick(12000);
@@ -52,8 +56,20 @@ test("visible checks stop while idle, offscreen, hidden, and after unmount", (t)
   doc.dispatchEvent(new Event("visibilitychange"));
   t.mock.timers.tick(250);
   assert.equal(reads, 4);
+  editing = true;
+  t.mock.timers.tick(4000);
+  t.mock.timers.tick(12000);
+  t.mock.timers.tick(12000);
+  assert.equal(
+    reads,
+    7,
+    "an ongoing edit keeps its visible read after the initial window",
+  );
+  editing = false;
+  t.mock.timers.tick(12000);
+  assert.equal(reads, 7, "settled drafts stop reading");
   dispose();
   win.dispatchEvent(new Event("focus"));
   t.mock.timers.tick(600000);
-  assert.equal(reads, 4);
+  assert.equal(reads, 7);
 });

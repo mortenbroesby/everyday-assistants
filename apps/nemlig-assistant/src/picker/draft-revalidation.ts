@@ -1,21 +1,24 @@
 // Some hosts leave an old card mounted without forwarding later conversation
 // results. Check briefly while it is visible; never keep an idle draft alive.
-export function observeVisibleDraft(check: () => void) {
+export function observeVisibleDraft(
+  check: () => void,
+  isEditing: () => boolean,
+) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let visible = false;
   let firstAppearance = true;
   const cancel = () => clearTimeout(timer);
   const schedule = (delays: readonly number[]) => {
     cancel();
-    if (!visible || document.hidden || !delays.length) {
+    if (!visible || document.hidden) {
       return;
     }
     timer = setTimeout(() => {
-      if (visible && !document.hidden) {
+      if (visible && !document.hidden && (delays.length > 0 || isEditing())) {
         check();
         schedule(delays.slice(1));
       }
-    }, delays[0]);
+    }, delays[0] ?? 12000);
   };
   const resume = () => schedule([250, 4000, 12000]);
   const observer = new IntersectionObserver(([entry]) => {
