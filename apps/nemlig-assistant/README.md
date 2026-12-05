@@ -193,6 +193,8 @@ production acceptance.
 
 ### Diagnose a card with missing photos
 
+Royal Gala (product 2301197) uses a static copy of its primary photo on the viewer asset domain to test iPhone image delivery.
+
 In the affected draft, open **Shopping list options → Copy diagnostics**.
 The report shows the viewer build loaded in that card, the currently served
 viewer build and backend revision, and photo counts for the rendered rows.

@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { VIEWER_ASSET_ORIGIN } from "../src/viewer-asset-contract.js";
 import assert from "node:assert/strict";
 import { PRODUCT_VIEWER_RESOURCE_DOMAINS } from "../src/product-viewer.js";
 import type { Browser } from "playwright";
@@ -40,7 +42,16 @@ export async function verifyCardDiagnostics(
         ),
       }),
     );
-    let imageSources = "https://www.nemlig.com";
+    const applePath = "/ui/nemlig/photos/2301197.webp";
+    await page.route(VIEWER_ASSET_ORIGIN + applePath, async (route) =>
+      route.fulfill({
+        contentType: "image/webp",
+        body: await readFile(
+          new URL("../dist/ui-static" + applePath, import.meta.url),
+        ),
+      }),
+    );
+    let imageSources = "https://www.nemlig.com " + VIEWER_ASSET_ORIGIN;
     await page.route(base + "/resource", async (route) => {
       const response = await route.fetch();
       await route.fulfill({
@@ -59,9 +70,7 @@ export async function verifyCardDiagnostics(
     await page.route(
       /^https:\/\/(?:www\.nemlig\.com|product-images\.nemlig\.io)\/.*\.png$/u,
       (route) => {
-        const ok =
-          imageSources === PRODUCT_VIEWER_RESOURCE_DOMAINS.join(" ") ||
-          route.request().url().endsWith("/ok.png");
+        const ok = imageSources === PRODUCT_VIEWER_RESOURCE_DOMAINS.join(" ");
         return route.fulfill({
           status: ok ? 200 : 404,
           contentType: "image/png",

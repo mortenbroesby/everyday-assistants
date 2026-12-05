@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile, readdir, rm } from "node:fs/promises";
+import { cp, readFile, readdir, rm } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createViewerGeneration } from "../src/viewer-assets.js";
@@ -60,4 +60,9 @@ const generation = createViewerGeneration(
   await readFile(join(intermediate, stylesheetPath)),
 );
 await writeViewerGenerationFiles(staticRoot, generation);
+await cp(
+  new URL("../assets/photos", import.meta.url),
+  join(staticRoot, "ui/nemlig/photos"),
+  { recursive: true },
+);
 await rm(intermediate, { recursive: true, force: true });

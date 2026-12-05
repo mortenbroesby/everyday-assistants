@@ -537,7 +537,7 @@ try {
     });
   }
   const photoPaths = [
-    "https://www.nemlig.com/ok.png",
+    "https://product-images.nemlig.io/2301197.webp",
     "https://www.nemlig.com/broken.png",
     "https://product-images.nemlig.io/blocked.png",
   ];
