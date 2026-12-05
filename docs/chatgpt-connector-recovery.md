@@ -72,14 +72,14 @@ repository workflow, not by uploading a plugin ZIP.
 
 ## Viewer identity and forward-only cutover
 
-The live Draft list resource has one permanent identity:
-`ui://nemlig/shell.html`. The previous `ui://nemlig/draft-list.html`, the former
-unversioned product-viewer URI, and v1-v16 are permanently inert, read-only
-resources. The stable shell loads the fixed-origin, content-addressed bundle
-from the no-store manifest when mounted; it does not hot-swap code in an active
-shopping card. Do not rotate a URI to try to invalidate a ChatGPT cache, and do
-not infer current rendered code from a successful deployment, resource read,
-or metadata refresh.
+New draft cards bind to `ui://nemlig/shell-v2.html`. The previous
+`ui://nemlig/shell.html` serves the identical shell and CSP for existing cards.
+This one-time change follows a native iPhone report of an enforced image block
+on a matching viewer build. A fresh resource URI tests a possible host cache
+binding. Confirm the discovered review tool advertises the new URI and verify
+the actual photo and copied diagnostics on the affected device. Earlier
+draft-list and product-viewer resources remain inert. Routine UI releases use
+the same shell and load the current immutable assets on mount.
 
 For the approved forward-only cutover, first deploy reviewed code and retain
 the exact source/artifact evidence. The operator then cleanly installs or

@@ -2,8 +2,9 @@
 
 ### Requirement: Permanent viewer identity
 
-The integration SHALL advertise `ui://nemlig/shell.html` as its sole supported
-current viewer identity.
+The integration SHALL advertise `ui://nemlig/shell-v2.html` as its current viewer
+identity. The original `ui://nemlig/shell.html` SHALL remain readable with
+identical shell HTML and resource permissions.
 
 #### Scenario: Viewer resource resolution
 
