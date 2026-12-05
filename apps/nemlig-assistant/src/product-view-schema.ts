@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_PRODUCT_PHOTOS } from "./product-images.js";
 
 export const candidateSchema = z.object({
   id: z.number().int().positive().optional(),
@@ -19,6 +20,7 @@ export const candidateSchema = z.object({
   is_frozen: z.boolean().optional(),
   is_on_discount: z.boolean().optional(),
   image_url: z.string().optional(),
+  image_urls: z.array(z.string()).max(MAX_PRODUCT_PHOTOS).optional(),
   labels: z.array(z.string()),
   tags: z.array(z.string()),
   source: z.enum(["favorite", "catalog"]).optional(),

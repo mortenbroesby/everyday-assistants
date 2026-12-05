@@ -189,6 +189,29 @@ export async function verifyDirectDraftJourney(
       return photo.naturalWidth > 0 && photo.getBoundingClientRect().width > 0;
     }),
   );
+  await milkRow
+    .getByRole("button", { name: "Show details for Organic dairy milk" })
+    .click();
+  const detail = frame.getByRole("dialog");
+  await detail.getByRole("tabpanel").getByText("Synthetic detail.").waitFor();
+  const gallery = detail.getByRole("group", { name: "Product photos" });
+  const firstDot = gallery.getByRole("button", { name: "Show photo 1 of 2" });
+  const secondDot = gallery.getByRole("button", { name: "Show photo 2 of 2" });
+  const photoBox = (await gallery.getByRole("img").first().boundingBox())!;
+  const dotBox = (await firstDot.boundingBox())!;
+  const nameBox = (await detail.locator("[data-product-name]").boundingBox())!;
+  assert.ok(photoBox.y + photoBox.height <= dotBox.y + 1);
+  assert.ok(dotBox.y + dotBox.height <= nameBox.y + 1);
+  await secondDot.click();
+  await gallery.locator('button[aria-current="true"]').and(secondDot).waitFor();
+  await capture("expanded-product-gallery");
+  await swipe(
+    page,
+    gallery.locator(".detail-photo-track"),
+    photoBox.width * 0.6,
+  );
+  await firstDot.and(gallery.locator('[aria-current="true"]')).waitFor();
+  await detail.getByRole("button", { name: "Back to shopping list" }).click();
   const spacing = await milkRow.evaluate((row) => {
     const viewer = row.closest(".viewer");
     const photo = row.querySelector("img");

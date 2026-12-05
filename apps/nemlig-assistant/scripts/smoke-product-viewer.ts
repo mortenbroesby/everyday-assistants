@@ -112,6 +112,7 @@ const fixtureView = (id: number, name: string) => ({
     is_frozen: false,
     is_on_discount: true,
     image_url: "https://example.invalid/image.png",
+    image_urls: [] as string[],
     description: "Synthetic detail.",
     declaration: "Synthetic declaration.",
     details: [{ key: "Origin", value: "Fixture" }],
@@ -206,6 +207,12 @@ for (const view of [
   const file = draftPhotoFiles.get(view.product.name);
   if (file) {
     view.product.image_url = photoFixtureOrigin + file;
+    if (view.product.name === "Organic dairy milk") {
+      view.product.image_urls = [
+        view.product.image_url,
+        view.product.image_url + "?angle=2",
+      ];
+    }
   }
 }
 const partialFixtureJson = JSON.stringify({
@@ -620,7 +627,7 @@ try {
   };
 
   for (const file of draftPhotoFiles.values()) {
-    await page.route(photoFixtureOrigin + file, (route) =>
+    await page.route(photoFixtureOrigin + file + "*", (route) =>
       route.fulfill({
         path: fileURLToPath(
           new URL("../src/picker/fixtures/" + file, import.meta.url),
