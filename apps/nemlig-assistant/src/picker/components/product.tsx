@@ -54,11 +54,13 @@ const ProductVisual = styled.span<{
   placeItems: "center",
   position: "relative",
   width: $layout === "detail" ? "100%" : 52,
-  minHeight: $layout === "detail" ? "clamp(160px, 48vw, 244px)" : undefined,
+  height:
+    $layout === "detail" ? "clamp(96px, min(42vw, 28dvh), 200px)" : undefined,
   aspectRatio: $layout === "detail" ? "auto" : "1",
   justifySelf: $layout === "detail" ? "center" : "start",
   borderRadius: $layout === "detail" ? 0 : "var(--radius-control)",
-  background: "var(--lab-paper, var(--soft))",
+  background: "#fff",
+  "&[data-illustrated]": { background: "var(--lab-paper, var(--soft))" },
   color: "var(--lab-muted, var(--muted))",
   overflow: "hidden",
   "&[data-illustrated] svg":
@@ -67,7 +69,6 @@ const ProductVisual = styled.span<{
     width: "100%",
     aspectRatio: "auto",
     borderRadius: 0,
-    "& img": { objectFit: "cover" },
     "& svg": { width: "min(45%, 56px)", height: "auto" },
   }),
 }));
@@ -77,6 +78,8 @@ const ProductImage = styled.img({
   display: "block",
   width: "100%",
   height: "100%",
+  boxSizing: "border-box",
+  padding: "var(--space-1)",
   border: 0,
   objectFit: "contain",
   fontSize: ".65rem",
@@ -429,56 +432,66 @@ export function ProductPhotoGallery({
   };
   return (
     <span className="detail-gallery" role="group" aria-label="Product photos">
-      <span
-        ref={track}
-        className="detail-photo-track"
-        onScroll={(event) => {
-          const strip = event.currentTarget;
-          if (strip.clientWidth) {
-            setIndex(Math.round(strip.scrollLeft / strip.clientWidth));
-          }
-        }}
-      >
-        {photos.map((photo, position) => (
-          <ProductVisualImage
-            key={photo}
-            image={photo}
-            alt={`${label}, photo ${position + 1} of ${photos.length}`}
-            product={product}
-            layout="detail"
-          />
-        ))}
-      </span>
-      <span className="detail-photo-navigation">
-        <ViewerButton
-          iconOnly
-          variant="ghost"
-          aria-label="Previous photo"
-          disabled={index === 0}
-          onClick={() => showPhoto(index - 1)}
+      <span className="detail-gallery-stage">
+        <span
+          ref={track}
+          className="detail-photo-track"
+          onScroll={(event) => {
+            const strip = event.currentTarget;
+            if (strip.clientWidth) {
+              setIndex(
+                Math.max(
+                  0,
+                  Math.min(
+                    photos.length - 1,
+                    Math.round(strip.scrollLeft / strip.clientWidth),
+                  ),
+                ),
+              );
+            }
+          }}
         >
-          <ChevronLeft aria-hidden="true" />
-        </ViewerButton>
-        <span className="detail-photo-dots">
           {photos.map((photo, position) => (
-            <button
+            <ProductVisualImage
               key={photo}
-              type="button"
-              aria-label={`Show photo ${position + 1} of ${photos.length}`}
-              aria-current={index === position ? "true" : undefined}
-              onClick={() => showPhoto(position)}
+              image={photo}
+              alt={`${label}, photo ${position + 1} of ${photos.length}`}
+              product={product}
+              layout="detail"
             />
           ))}
         </span>
-        <ViewerButton
-          iconOnly
-          variant="ghost"
-          aria-label="Next photo"
-          disabled={index === photos.length - 1}
-          onClick={() => showPhoto(index + 1)}
-        >
-          <ChevronRight aria-hidden="true" />
-        </ViewerButton>
+        <span className="detail-photo-navigation">
+          <ViewerButton
+            iconOnly
+            variant="ghost"
+            aria-label="Previous photo"
+            disabled={index === 0}
+            onClick={() => showPhoto(index - 1)}
+          >
+            <ChevronLeft aria-hidden="true" />
+          </ViewerButton>
+          <ViewerButton
+            iconOnly
+            variant="ghost"
+            aria-label="Next photo"
+            disabled={index === photos.length - 1}
+            onClick={() => showPhoto(index + 1)}
+          >
+            <ChevronRight aria-hidden="true" />
+          </ViewerButton>
+        </span>
+      </span>
+      <span className="detail-photo-dots">
+        {photos.map((photo, position) => (
+          <button
+            key={photo}
+            type="button"
+            aria-label={`Show photo ${position + 1} of ${photos.length}`}
+            aria-current={index === position ? "true" : undefined}
+            onClick={() => showPhoto(position)}
+          />
+        ))}
       </span>
     </span>
   );

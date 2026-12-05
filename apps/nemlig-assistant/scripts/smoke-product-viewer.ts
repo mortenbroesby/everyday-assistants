@@ -214,6 +214,7 @@ for (const view of [
   if (file) {
     view.product.image_url = photoFixtureOrigin + file;
     if (view.product.name === "Organic dairy milk") {
+      view.product.description = "Synthetic detail. ".repeat(100).trimEnd();
       view.product.image_urls = [
         view.product.image_url,
         view.product.image_url + "?angle=2",
@@ -1561,6 +1562,87 @@ try {
     true,
     "viewer overflows 320px viewport",
   );
+  // The host can report a smaller inline card than the iframe viewport.
+  for (const count of [1, 8, 24]) {
+    const items = Array.from({ length: count }, (_, index) => {
+      const id = index + 1;
+      const view = fixtureView(id, "Layout product " + id);
+      view.product.description =
+        "Long description. ".repeat(120) + "End of description.";
+      return { product_id: id, quantity: 1, state: "ready", view };
+    });
+    const path = "/host-layout-" + count;
+    hostDocuments.set(
+      path,
+      parentDocument(JSON.stringify({ ...directFixture, items })),
+    );
+    const layout = await open(path);
+    await page.evaluate(() =>
+      window.frames[0]!.postMessage(
+        {
+          jsonrpc: "2.0",
+          method: "ui/notifications/host-context-changed",
+          params: { containerDimensions: { maxHeight: 400 } },
+        },
+        location.origin,
+      ),
+    );
+    const viewer = layout.locator(".viewer");
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector("iframe")
+          ?.contentDocument?.documentElement.style.getPropertyValue(
+            "--host-card-height",
+          ) === "400px",
+    );
+    await viewer.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    const last = layout.locator(
+      '.product-action-row[data-product-id="' + count + '"]',
+    );
+    await last.waitFor();
+    await viewer.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    const rowBounds = (await last.boundingBox())!;
+    const footer = (await layout.locator(".draft-submit-bar").boundingBox())!;
+    assert.ok(
+      footer.y - (rowBounds.y + rowBounds.height) >= 12,
+      "last row needs clearance before footer for " + count,
+    );
+    await last
+      .getByRole("button", { name: "Show details for Layout product " + count })
+      .click();
+    const modal = layout.getByRole("dialog");
+    const modalBounds = (await modal.boundingBox())!;
+    assert.ok(
+      modalBounds.height <= 400,
+      "dialog exceeds the reported host height",
+    );
+    if (count === 24) {
+      // Moving the virtual window away from the owner must preserve the open dialog.
+      await viewer.evaluate((el) => {
+        el.scrollTop = 0;
+      });
+      await layout.locator('.product-list [data-index="0"]').waitFor();
+      assert.equal(await modal.count(), 1);
+    }
+    const scroller = modal.locator(".product-overlay-scroll");
+    await scroller.hover();
+    await page.mouse.wheel(0, 3200);
+    await page.waitForFunction(() => {
+      const scroll = document
+        .querySelector("iframe")
+        ?.contentDocument?.querySelector(".product-overlay-scroll");
+      return (
+        scroll &&
+        scroll.scrollTop > 0 &&
+        Math.ceil(scroll.clientHeight + scroll.scrollTop) >=
+          scroll.scrollHeight - 1
+      );
+    });
+    const back = modal.getByRole("button", { name: "Back to shopping list" });
+    await back.click();
+    assert.equal(await modal.count(), 0);
+  }
   const longFrame = await open("/host-long");
   await longFrame.locator('.product-list [data-index="0"]').waitFor();
   await longFrame.locator(".viewer").evaluate((viewer) => {

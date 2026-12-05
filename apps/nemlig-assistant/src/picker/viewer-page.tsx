@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { useDrag } from "@use-gesture/react";
 import {
   ArrowLeft,
@@ -202,6 +202,7 @@ function ProductCard({
   expandedFacts,
   onFactExpandedChange,
   priceDifference,
+  onDetailsChange,
   comparison = false,
 }: {
   view: ProductView;
@@ -215,9 +216,14 @@ function ProductCard({
   expandedFacts?: ReadonlySet<string>;
   onFactExpandedChange?: (factKey: string, expanded: boolean) => void;
   priceDifference?: string;
+  onDetailsChange?: (open: boolean) => void;
   comparison?: boolean;
 }) {
-  const [overlayOpen, setOverlayOpen] = useState(false);
+  const [overlayOpen, setOpen] = useState(false);
+  function setOverlayOpen(open: boolean) {
+    setOpen(open);
+    onDetailsChange?.(open);
+  }
   const [actionsOpen, setActionsOpen] = useState(false);
   const [swipeOffset, setSwipeOffset] = useState(0);
   const cancelSwipe = useRef<(() => void) | undefined>(undefined);
@@ -597,7 +603,10 @@ function BasketList({
   title,
 }: {
   items: ReviewItem[];
-  renderItem: (item: ReviewItem) => ReactNode;
+  renderItem: (
+    item: ReviewItem,
+    onDetailsChange?: (open: boolean) => void,
+  ) => ReactNode;
   title?: string;
 }) {
   // Keep virtual rows mounted as the basket shrinks so removal does not drop focus.
@@ -623,7 +632,19 @@ function BasketList({
       );
     }
   }, [virtual]);
+  const [detailProductId, setDetailProductId] = useState<number>();
+  const detailIndex = items.findIndex(
+    (item) => item.product_id === detailProductId,
+  );
   const virtualizer = useVirtualizer({
+    rangeExtractor(range) {
+      const indexes = defaultRangeExtractor(range);
+      if (detailIndex >= 0 && !indexes.includes(detailIndex)) {
+        indexes.push(detailIndex);
+        indexes.sort((a, b) => a - b);
+      }
+      return indexes;
+    },
     count: virtual ? items.length : 0,
     getScrollElement: () =>
       listRef.current?.closest<HTMLElement>(".viewer") ?? null,
@@ -657,12 +678,16 @@ function BasketList({
                 transform: `translateY(${row.start - scrollMargin}px)`,
               }}
             >
-              {renderItem(items[row.index]!)}
+              {renderItem(items[row.index]!, (open) =>
+                setDetailProductId(
+                  open ? items[row.index]!.product_id : undefined,
+                ),
+              )}
             </div>
           ))}
         </div>
       ) : (
-        items.map(renderItem)
+        items.map((item) => renderItem(item))
       )}
     </section>
   );
@@ -1323,7 +1348,7 @@ export function ViewerPage({ model, actions, hostResources }: ViewerPageProps) {
         destination !== "alternatives" && (
           <BasketList
             items={visibleItems}
-            renderItem={(item) => {
+            renderItem={(item, onDetailsChange) => {
               const alternativeQuery =
                 item.view.status === "complete"
                   ? (
@@ -1335,6 +1360,7 @@ export function ViewerPage({ model, actions, hostResources }: ViewerPageProps) {
               return (
                 <ProductCard
                   key={item.product_id}
+                  {...(onDetailsChange && { onDetailsChange })}
                   view={item.view}
                   thumbnailSrc={thumbnail(item.view)}
                   {...disclosureProps(item.product_id)}
