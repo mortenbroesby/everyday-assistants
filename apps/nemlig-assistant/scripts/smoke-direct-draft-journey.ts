@@ -242,6 +242,12 @@ export async function verifyDirectDraftJourney(
   assert.ok(
     await tray.evaluate((panel) => panel.scrollHeight <= panel.clientHeight),
   );
+  const toggle = tray.getByRole("button", { name: /^Quantity of Salmon/ });
+  await tray.scrollIntoViewIfNeeded();
+  await toggle.click({ trial: true });
+  const left = (await toggle.boundingBox())!.x;
+  await toggle.click();
+  assert.equal((await toggle.boundingBox())!.x, left);
   const actionGaps = await tray
     .locator(".product-action-controls")
     .evaluate((controls) => {
@@ -292,6 +298,7 @@ export async function verifyDirectDraftJourney(
   await summary.and(salmon.locator(":focus")).waitFor();
   await summary.press("Shift+F10");
   await tray.waitFor();
+  await toggle.click();
   const increase = tray.getByRole("button", {
     name: "Increase quantity of Salmon",
   });

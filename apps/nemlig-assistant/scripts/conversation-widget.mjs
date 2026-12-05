@@ -198,11 +198,9 @@ export async function verifyConversationWidget({
           }),
       ]);
       await summary.press("Shift+F10");
+      await row.getByRole("button", { name: /^Quantity of/ }).click();
       await row.getByRole("button", { name: /Increase quantity/ }).click();
-      await row
-        .locator(".product-action-quantity-value")
-        .filter({ hasText: /^2$/ })
-        .waitFor();
+      await row.getByRole("button", { name: /^Quantity of .+: 2$/ }).waitFor();
       // The app debounces the quantity edit before dispatching its MCP call.
       // Observe either terminal result, then verify the actual draft below.
       await page
