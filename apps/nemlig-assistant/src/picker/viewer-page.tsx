@@ -830,19 +830,6 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
               draft can expire after two hours of inactivity or a restart.
             </p>
           )}
-          {directDraft && (
-            <Button
-              color="secondary"
-              role="menuitem"
-              disabled={editsBlocked || pendingQuantities.size > 0}
-              onClick={() => {
-                setBasketMenuOpen(false);
-                actions.onRefresh();
-              }}
-            >
-              Refresh this draft
-            </Button>
-          )}
           <Button
             color="secondary"
             role="menuitem"
@@ -974,6 +961,15 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
       headerActions={basketMenu}
       busy={busy || screen.kind === "loading"}
     >
+      {directDraft && active && !terminalSubmission && !operationStatus && (
+        <Button
+          color="secondary"
+          disabled={editsBlocked || pendingQuantities.size > 0}
+          onClick={actions.onRefresh}
+        >
+          Refresh this draft
+        </Button>
+      )}
       <aside className="photo-warning" aria-label="Product photos">
         <p>Some product photos couldn’t load.</p>
         <details>

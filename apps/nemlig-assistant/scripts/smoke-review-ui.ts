@@ -459,10 +459,8 @@ document.getElementById('run').onclick = async () => {
   const plus=()=>[...doc().querySelectorAll('.product-action-row')].find(item=>item.textContent.includes('Smoke product 2'))?.querySelector('.product-inline-actions [data-viewer-component="quantity-control"] button[aria-label^="Increase quantity"]');
   await wait(()=>plus()&&!plus().disabled);
   plus().click();
-  doc().querySelector('[aria-label="Shopping list options"]').click();
   await wait(()=>button('Refresh this draft'));
   check(button('Refresh this draft').disabled,'Refresh must preserve a queued quantity change');
-  doc().querySelector('[aria-label="Shopping list options"]').click();
   await wait(()=>widgetResults.some(result=>result.name==='update_product_review'&&result.structuredContent.review.items.some(item=>item.product_id===2&&item.quantity===3)));
   transcript.structuredContent.review=widgetResults.findLast(result=>result.name==='update_product_review').structuredContent.review;
   const editedStats=await fetch('/stats').then(r=>r.json());
@@ -488,7 +486,6 @@ document.getElementById('flow').onclick = async () => {
   check(!added.isError&&added.structuredContent?.review?.items.some(item=>item.product_id===3),'Conversation did not add the new row');
   const originalCard=doc(), originalCalls=widgetCalls.length;
   check(quantityText(1)==='1 ×'&&!quantityText(3),'Original card should still show the preceding quantities and rows');
-  doc().querySelector('[aria-label="Shopping list options"]').click();
   await wait(()=>button('Refresh this draft'));
   click('Refresh this draft');
   await wait(()=>quantityText(1)==='2 ×');

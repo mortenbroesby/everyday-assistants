@@ -111,7 +111,7 @@ this includes existing basket rows and does not clear the basket.
   quantities. Recovery names the temporary draft, describes recognized failures
   without exposing raw host errors, and offers **Refresh this draft**. Refresh
   reconnects the card after a failed host connection and checks the exact draft.
-  In an open card, use **Shopping list options → Refresh this draft** to see
+  In an open card, tap **Refresh this draft** directly on the card to see
   product and quantity changes made in conversation. The action becomes available
   after pending edits finish. An expired draft cannot be restored. Editing
   stays disabled until a response confirms the same draft and context; a
