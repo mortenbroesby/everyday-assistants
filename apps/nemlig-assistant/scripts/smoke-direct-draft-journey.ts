@@ -353,7 +353,10 @@ export async function verifyDirectDraftJourney(
     await tray.getByRole("button", { name: "Remove product" }).count(),
     0,
   );
-  const left = (await toggle.boundingBox())!.x;
+  const toggleBounds = (await toggle.boundingBox())!;
+  assert.equal(toggleBounds.width, 48);
+  assert.equal(toggleBounds.height, 48);
+  const left = toggleBounds.x;
   await toggle.click();
   const plus = tray.getByRole("button", {
     name: "Increase quantity of Salmon",
@@ -430,7 +433,8 @@ export async function verifyDirectDraftJourney(
       const style = getComputedStyle(element);
       return [style.width, style.height];
     });
-    assert.deepEqual(size, ["36px", "36px"]);
+    const expectedSize = label.includes("quantity") ? "48px" : "36px";
+    assert.deepEqual(size, [expectedSize, expectedSize]);
     assert.equal((await icon.innerText()).trim(), "");
     await icon.locator('svg[aria-hidden="true"]').waitFor();
   }
@@ -538,9 +542,27 @@ export async function verifyDirectDraftJourney(
   const finalAction = frame.getByRole("button", {
     name: /^Add 13 items to Nemlig basket.*309\.75 kr/u,
   });
-  // Wait for the replacement row measurements and the reachable submit target.
-  await finalAction.click({ trial: true });
-  await assertOnPhoneScreen(finalAction);
+  // The replacement remounts virtual rows. Scroll to the measured end as their
+  // estimates settle, so the complete submit button is on screen.
+  await finalAction.waitFor();
+  await page.waitForFunction(() => {
+    const doc = document.querySelector("iframe")?.contentDocument;
+    const viewer = doc?.querySelector("main");
+    const button = viewer?.querySelector(".draft-submit-bar button");
+    if (!doc || !viewer || !button) {
+      return false;
+    }
+    viewer.scrollTop = viewer.scrollHeight;
+    const bounds = viewer.getBoundingClientRect();
+    const rect = button.getBoundingClientRect();
+    return (
+      rect.top >= bounds.top &&
+      rect.bottom <= bounds.bottom &&
+      button.contains(
+        doc.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2),
+      )
+    );
+  });
   await capture("direct-draft-ready-to-submit");
   assert.equal(await page.evaluate(() => window.submissionAttempts), 0);
   assert.deepEqual(await page.evaluate(() => window.getSimulatedBasket()), []);

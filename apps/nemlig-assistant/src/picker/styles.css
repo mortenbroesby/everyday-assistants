@@ -282,6 +282,7 @@ h2 {
   padding: var(--space-1) 0;
 }
 .product-action-quantity {
+  --quantity-size: calc(2 * var(--space-6));
   display: flex;
   align-items: center;
   justify-self: start;
@@ -289,6 +290,14 @@ h2 {
 }
 .product-action-quantity button[data-slot="button"] {
   border-radius: 50%;
+}
+.product-action-quantity > button,
+.quantity-options > button {
+  --button-size: var(--quantity-size);
+}
+.product-action-quantity .quantity-options svg {
+  width: var(--space-5);
+  height: var(--space-5);
 }
 .quantity-options {
   display: flex;
@@ -307,7 +316,7 @@ h2 {
   justify-content: flex-end;
 }
 .product-action-quantity[data-open="true"] .quantity-options {
-  width: calc(var(--button-size) + var(--space-1));
+  width: calc(var(--quantity-size) + var(--space-2));
   visibility: visible;
   /* A short overshoot moves the count just past center before settling. */
   transition:
