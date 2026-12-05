@@ -11,7 +11,10 @@ import {
   PRODUCT_VIEWER_RESOURCE_URI,
   renderProductViewerHtml,
 } from "./product-viewer.js";
-import { RETIRED_PRODUCT_VIEWER_RESOURCE_URIS } from "./product-viewer-identity.js";
+import {
+  PREVIOUS_SHELL_URI,
+  RETIRED_PRODUCT_VIEWER_RESOURCE_URIS,
+} from "./product-viewer-identity.js";
 import { NEMLIG_CODENAME, NEMLIG_VERSION } from "./runtime.js";
 
 interface ToolResult {
@@ -44,6 +47,7 @@ export const productionToolInventory = {
 
 export const productionResourceInventory = [
   PRODUCT_VIEWER_RESOURCE_URI,
+  PREVIOUS_SHELL_URI,
   ...RETIRED_PRODUCT_VIEWER_RESOURCE_URIS,
 ] as const;
 export const prohibitedProductionTools = [

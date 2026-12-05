@@ -1,3 +1,7 @@
+import {
+  PREVIOUS_SHELL_URI,
+  PRODUCT_VIEWER_RESOURCE_URI,
+} from "../src/product-viewer-identity.js";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { realpath } from "node:fs/promises";
@@ -1670,7 +1674,10 @@ const previousViewerGeneration = async (
     /^export const PRODUCT_VIEWER_RESOURCE_URI = "([^"]+)";/mu.exec(
       source,
     )?.[1];
-  if (identity === "ui://nemlig/shell.html") {
+  if (
+    identity === PREVIOUS_SHELL_URI ||
+    identity === PRODUCT_VIEWER_RESOURCE_URI
+  ) {
     try {
       return await fetchViewerGeneration(deps.fetcher, deps.signal);
     } catch {

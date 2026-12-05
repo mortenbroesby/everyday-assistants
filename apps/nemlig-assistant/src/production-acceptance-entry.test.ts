@@ -938,7 +938,7 @@ test("service inventory drift identifies the failed list without exposing its co
     [
       "resource",
       "service_resource_inventory_mismatch",
-      "service_resource_inventory_read_missing_19_unexpected_1",
+      "service_resource_inventory_read_missing_20_unexpected_1",
     ],
   ] as const) {
     const client = serviceClient();

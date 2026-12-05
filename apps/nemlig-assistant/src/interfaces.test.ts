@@ -47,13 +47,24 @@ import {
   PRODUCT_VIEWER_RESOURCE_URI,
   readProductViewerArtifact,
 } from "./product-viewer.js";
-import { RETIRED_PRODUCT_VIEWER_RESOURCE_URIS } from "./product-viewer-identity.js";
+import {
+  PREVIOUS_SHELL_URI,
+  RETIRED_PRODUCT_VIEWER_RESOURCE_URIS,
+} from "./product-viewer-identity.js";
 import { NEMLIG_CODENAME, NEMLIG_VERSION } from "./runtime.js";
 
 const expectedProductViewerResources = [
   {
     uri: PRODUCT_VIEWER_RESOURCE_URI,
     name: "nemlig-product-viewer",
+    title: "Nemlig Assistant",
+    description:
+      "Products and the shared Local basket supplied by Nemlig Assistant.",
+    mimeType: "text/html;profile=mcp-app",
+  },
+  {
+    uri: PREVIOUS_SHELL_URI,
+    name: "nemlig-previous-shell",
     title: "Nemlig Assistant",
     description:
       "Products and the shared Local basket supplied by Nemlig Assistant.",
@@ -2201,6 +2212,34 @@ test("authenticated HTTP request context preserves stdio tool and resource metad
           assert.equal(http.getInstructions(), stdio.getInstructions());
         },
       );
+    },
+  );
+});
+
+test("hosted review binds the fresh URI by default and the previous shell stays compatible", async () => {
+  const trialUri = "ui://nemlig/shell-v2.html";
+  await withMcpClient(
+    createMcpServer(
+      fakeClient(),
+      testCredentials,
+      {},
+      { principalKey: "trial-owner", policyRevision: "test-v1" },
+    ),
+    async (mcp) => {
+      const tools = (await mcp.listTools()).tools;
+      const show = tools.find(({ name }) => name === "show_product_review");
+      assert.deepEqual(show?._meta?.ui, {
+        resourceUri: trialUri,
+        visibility: ["model"],
+      });
+      assert.equal(show?._meta?.["openai/outputTemplate"], trialUri);
+      const original = await mcp.readResource({
+        uri: "ui://nemlig/shell.html",
+      });
+      const trial = await mcp.readResource({ uri: trialUri });
+      assert.deepEqual(trial.contents, [
+        { ...original.contents[0], uri: trialUri },
+      ]);
     },
   );
 });

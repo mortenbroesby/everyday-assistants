@@ -218,7 +218,7 @@ try {
     const resource = viewer.contents[0];
     assert.ok(resource && "text" in resource);
     assert.equal(resource.mimeType, "text/html;profile=mcp-app");
-    assert.equal(PRODUCT_VIEWER_RESOURCE_URI, "ui://nemlig/shell.html");
+    assert.equal(PRODUCT_VIEWER_RESOURCE_URI, "ui://nemlig/shell-v2.html");
     assert.match(resource.text, /\/ui\/nemlig\/manifest\.json/u);
     assert.match(resource.text, /Nothing has been changed/u);
     assert.equal(resource.text, readProductViewerArtifact().html);

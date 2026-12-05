@@ -7,8 +7,8 @@ approved a forward-only clean connection cutover.
 
 ## What Changes
 
-- Establish `ui://nemlig/shell.html` as the permanent supported viewer
-  identity. Keep the standard descriptor binding and ChatGPT compatibility
+- Use `ui://nemlig/shell-v2.html` for new cards and preserve the original
+  shell for existing cards. Keep the standard descriptor binding and ChatGPT compatibility
   alias identical.
 - **BREAKING:** Permanently retire `ui://nemlig/draft-list.html` and every
   previously published product-viewer identity. Preserve inert resource

@@ -243,8 +243,8 @@ test("service resource inventory failures report bounded counts without exposing
     );
   };
 
-  await assertMismatch([], "missing_19_unexpected_0");
-  await assertMismatch([{ uri: privateUri }], "missing_19_unexpected_1");
+  await assertMismatch([], "missing_20_unexpected_0");
+  await assertMismatch([{ uri: privateUri }], "missing_20_unexpected_1");
   await assertMismatch(
     [
       ...serviceAcceptanceResourceInventory.map((uri) => ({ uri })),

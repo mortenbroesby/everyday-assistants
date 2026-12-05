@@ -18,6 +18,7 @@ import type { Principal } from "./principal-policy.js";
 import { Auth0InfrastructureError, oauthReconnectChallenge } from "./auth0.js";
 import {
   PRODUCT_VIEWER_RESOURCE_URI,
+  PREVIOUS_SHELL_URI,
   RETIRED_PRODUCT_VIEWER_RESOURCE_URIS,
 } from "./product-viewer-identity.js";
 import { boundedDuration } from "./journey-timing.js";
@@ -102,6 +103,7 @@ class BoundaryTimeoutError extends Error {
 const serviceTools = new Set(["find_groceries", "show_my_basket"]);
 const serviceResources = new Set([
   PRODUCT_VIEWER_RESOURCE_URI,
+  PREVIOUS_SHELL_URI,
   ...RETIRED_PRODUCT_VIEWER_RESOURCE_URIS,
 ]);
 
