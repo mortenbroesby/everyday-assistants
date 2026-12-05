@@ -29,6 +29,7 @@ const HeadingRow = styled.div({
   justifyContent: "space-between",
   gap: "var(--space-2)",
   "& h1": { minWidth: 0 },
+  "& + .product-list": { marginBlockStart: "var(--space-4)" },
 });
 const ScreenIntro = styled.p({
   maxWidth: "42ch",
