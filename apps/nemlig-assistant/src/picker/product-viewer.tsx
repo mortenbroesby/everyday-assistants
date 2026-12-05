@@ -1902,6 +1902,9 @@ export function ProductViewer() {
 
   const card = (
     <ViewerPage
+      hostResources={
+        connectedApp?.getHostCapabilities()?.sandbox?.csp?.resourceDomains
+      }
       model={{
         screen,
         presentationDestination,
