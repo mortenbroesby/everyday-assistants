@@ -809,7 +809,7 @@ try {
   await page.addInitScript(() => {
     if (
       location.pathname === "/resource" &&
-      document.referrer.endsWith("/host-direct")
+      window.parent.location.pathname === "/host-direct"
     ) {
       window.openai = {
         widgetState: window.parent.storedCardState,
@@ -878,7 +878,7 @@ try {
   const oldShowCount = await countActionCalls("show");
   await page.locator('iframe[title="viewer"]').evaluate((el) => {
     const iframe = el as HTMLIFrameElement;
-    iframe.contentWindow!.location.reload();
+    iframe.src = "/resource";
   });
   await page.waitForFunction(
     ({ before, id }) =>
