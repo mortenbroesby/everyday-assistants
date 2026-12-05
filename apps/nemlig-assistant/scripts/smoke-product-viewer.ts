@@ -249,6 +249,7 @@ const parentDocument = (
     | "idless"
     | "restored"
     | "unavailable"
+    | "reconnect"
     | "delayed"
     | "partial-create" = "normal",
   alternatives = [fixtureView(6, "Synthetic alternative")],
@@ -286,6 +287,7 @@ let deferredGeneric; window.cancelPendingTool=()=>frame.contentWindow.postMessag
 window.addEventListener('message',event=>{
  if(event.source!==frame.contentWindow || event.origin!==location.origin) return;
  const message=event.data; if(!message || message.jsonrpc!=='2.0') return;
+ if(message.method==='ui/initialize' && mode==='reconnect' && !document.body.dataset.retryAllowed){document.body.dataset.rejected='true'; return post(event,{jsonrpc:'2.0',id:message.id,error:{code:-32000,message:'Synthetic host offline'}})}
  if(message.method==='ui/initialize') return post(event,{jsonrpc:'2.0',id:message.id,result:{protocolVersion:message.params.protocolVersion,hostInfo:{name:'synthetic-host',version:'1'},hostCapabilities:{},hostContext:{theme:'light'}}});
  if(message.method==='ui/notifications/initialized'){const initial=mode==='picker'?payload({shoppingLists:inventory,selectionRequired:true}):mode==='idless'?payload({review:hostSnapshot,shoppingLists:inventory,selectionRequired:true}):result(hostSnapshot);return post(event,{jsonrpc:'2.0',method:'ui/notifications/tool-result',params:initial})}
  if(message.method==='ui/message'){const text=message.params.content.map(block=>block.type==='text'?block.text:'').join('');window.messages.push(text);post(event,{jsonrpc:'2.0',id:message.id,result:{}});return}
@@ -326,6 +328,7 @@ window.addEventListener('message',event=>{
 const hostDocuments = new Map([
   ["/host", parentDocument(fixtureJson)],
   ["/host-direct", parentDocument(directFixtureJson)],
+  ["/host-reconnect", parentDocument(directFixtureJson, "reconnect")],
   [
     "/host-decision-first",
     parentDocument(JSON.stringify(decisionReview), "normal", milkAlternatives),
@@ -625,6 +628,54 @@ try {
       }),
     );
   }
+  await page.addInitScript((review) => {
+    if (
+      location.pathname === "/resource" &&
+      document.referrer.endsWith("/host-reconnect")
+    ) {
+      window.openai = {
+        toolOutput: { review: { ...review, items: review.items.slice(0, 1) } },
+      };
+    }
+  }, directFixture);
+  const reconnectFrame = await open("/host-reconnect");
+  await page.locator("body[data-rejected]").waitFor();
+  await reconnectFrame
+    .getByRole("button", { name: "Refresh this draft" })
+    .waitFor();
+  await reconnectFrame
+    .getByText(
+      "The card could not connect. Refresh to reconnect and check this draft.",
+    )
+    .waitFor();
+  assert.equal(
+    await reconnectFrame.locator(".product-list article").count(),
+    1,
+  );
+  assert.equal(await page.evaluate(() => window.calls.length), 0);
+  await page.evaluate(() => {
+    document.body.dataset.retryAllowed = "true";
+  });
+  await reconnectFrame
+    .getByRole("button", { name: "Refresh this draft" })
+    .click();
+  await reconnectFrame
+    .getByRole("button", { name: /^Add .* to Nemlig basket/u })
+    .waitFor();
+  assert.equal(
+    await reconnectFrame.locator(".product-list article").count(),
+    directFixture.items.length,
+  );
+  assert.deepEqual(await page.evaluate(() => window.calls), [
+    {
+      name: "update_product_review",
+      args: {
+        action: { kind: "show" },
+        draft_id: directFixture.draftId,
+        review_context_id: directFixture.reviewContextId,
+      },
+    },
+  ]);
   await verifyDirectDraftJourney(page, base, capture);
   // A failed direct edit keeps its exact target through failed and successful reads.
   const directFrame = await open("/host-direct");
