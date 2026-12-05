@@ -320,23 +320,12 @@ h2 {
     transition: none;
   }
 }
-.product-overlay-details {
-  display: grid;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr) auto;
-  overflow-wrap: anywhere;
-}
 .product-overlay-scroll {
+  overflow-wrap: anywhere;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
   padding-bottom: var(--space-5);
-}
-.product-overlay-details > .product-action-controls {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-top: 1px solid var(--line);
-  background: var(--surface);
 }
 .detail-gallery {
   display: grid;

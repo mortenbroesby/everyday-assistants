@@ -342,7 +342,6 @@ function ProductCard({
         title="Remove product"
         disabled={!onRemove || disabled}
         onClick={() => {
-          setOverlayOpen(false);
           rowRef.current?.closest<HTMLElement>(".viewer")?.focus();
           onRemove?.();
         }}
@@ -361,7 +360,6 @@ function ProductCard({
         disabled={!onOpenAlternatives || disabled}
         onClick={(event) => {
           setActionsOpen(false);
-          setOverlayOpen(false);
           onOpenAlternatives?.(event.currentTarget);
         }}
       >
@@ -564,12 +562,9 @@ function ProductCard({
                 </Button>
               </Dialog.Close>
             </div>
-            <div className="product-overlay-details">
-              <div className="product-overlay-scroll">
-                {detailSummary}
-                {details}
-              </div>
-              {item && actionControls}
+            <div className="product-overlay-scroll">
+              {detailSummary}
+              {details}
             </div>
           </Dialog.Content>
         </Dialog.Portal>
