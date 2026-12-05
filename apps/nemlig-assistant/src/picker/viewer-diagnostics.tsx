@@ -4,6 +4,48 @@ import { readServedDiagnostics } from "../diagnostics.js";
 
 const photoSelector = "img[data-viewer-photo]";
 
+const photoCdn = "https://product-images.nemlig.io";
+type Observation = "yes" | "no" | "unknown" | "mixed";
+
+function combine(
+  previous: Observation | undefined,
+  current: Observation,
+): Observation {
+  if (previous && previous !== current) {
+    return "mixed";
+  }
+  return current;
+}
+
+// Keep only bounded observations. A policy or blocked URI can contain private paths.
+const violations = new WeakMap<
+  HTMLImageElement,
+  { cdn: Observation; listed: Observation }
+>();
+
+function explicitCdnSource(policy: string): Observation {
+  const directives = policy
+    .split(";")
+    .map((part) => part.trim().toLowerCase().split(/\s+/u));
+  const sources =
+    directives.find(([name]) => name === "img-src") ??
+    directives.find(([name]) => name === "default-src");
+  if (!sources) {
+    return "unknown";
+  }
+  return sources
+    .slice(1)
+    .some(
+      (source) =>
+        source === photoCdn ||
+        source === photoCdn + "/" ||
+        source === photoCdn + ":443" ||
+        source === photoCdn + ":443/",
+    )
+    ? "yes"
+    : "no";
+}
+
 export function observePhotoPolicy(doc: Document) {
   doc.addEventListener("securitypolicyviolation", (event) => {
     if (
@@ -12,9 +54,21 @@ export function observePhotoPolicy(doc: Document) {
     ) {
       return;
     }
+    let cdn: Observation = "unknown";
+    try {
+      cdn = new URL(event.blockedURI).origin === photoCdn ? "yes" : "no";
+    } catch {
+      // The browser may omit or redact the blocked URI.
+    }
+    const listed = explicitCdnSource(event.originalPolicy);
     for (const image of doc.querySelectorAll<HTMLImageElement>(photoSelector)) {
       if (event.target === image || image.src === event.blockedURI) {
         image.dataset.policyBlocked = "true";
+        const prior = violations.get(image);
+        violations.set(image, {
+          cdn: combine(prior?.cdn, cdn),
+          listed: combine(prior?.listed, listed),
+        });
       }
     }
   });
@@ -28,6 +82,8 @@ function photoCounts(doc: Document) {
     blockedByCsp: 0,
     pending: 0,
   };
+  let cdn: Observation | undefined;
+  let listed: Observation | undefined;
   for (const row of doc.querySelectorAll(".product-action-row")) {
     const photo = row.querySelector<HTMLImageElement>(photoSelector);
     if (!photo) {
@@ -38,11 +94,14 @@ function photoCounts(doc: Document) {
       counts.loaded++;
     } else if (photo.dataset.policyBlocked === "true") {
       counts.blockedByCsp++;
+      const observation = violations.get(photo);
+      cdn = combine(cdn, observation?.cdn ?? "unknown");
+      listed = combine(listed, observation?.listed ?? "unknown");
     } else {
       counts.failed++;
     }
   }
-  return counts;
+  return { ...counts, cdn, listed };
 }
 
 async function diagnosticReport() {
@@ -66,6 +125,12 @@ async function diagnosticReport() {
     `Viewer build match: ${match}`,
     `Rendered rows with photo URL: ${withUrl} of ${withUrl + counts.missing}`,
     `Photos in rendered rows: ${counts.loaded} loaded, ${counts.missing} missing, ${counts.failed} failed, ${counts.blockedByCsp} blocked by CSP, ${counts.pending} pending`,
+    ...(counts.blockedByCsp
+      ? [
+          `Blocked request targeted the product photo CDN: ${counts.cdn}`,
+          `Blocking image source list explicitly names the CDN origin: ${counts.listed}`,
+        ]
+      : []),
   ].join("\n");
 }
 

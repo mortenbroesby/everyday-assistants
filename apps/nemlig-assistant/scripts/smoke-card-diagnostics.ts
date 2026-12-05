@@ -200,6 +200,8 @@ export async function verifyCardDiagnostics(
         "Viewer build match: no",
         `Rendered rows with photo URL: 3 of ${rendered}`,
         `Photos in rendered rows: 1 loaded, ${rendered - 3} missing, 1 failed, 1 blocked by CSP, 0 pending`,
+        "Blocked request targeted the product photo CDN: yes",
+        "Blocking image source list explicitly names the CDN origin: no",
       ].join("\n"),
     );
     overrides.set("/revision", {
