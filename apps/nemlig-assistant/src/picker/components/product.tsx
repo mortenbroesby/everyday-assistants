@@ -4,6 +4,8 @@ import {
   Apple,
   Banana,
   Carrot,
+  ChevronLeft,
+  ChevronRight,
   Fish,
   Milk,
   Minus,
@@ -381,8 +383,6 @@ function DetailPhotos({
   view: CompleteProductView;
   thumbnailSrc?: string;
 }) {
-  const track = useRef<HTMLSpanElement>(null);
-  const [index, setIndex] = useState(0);
   const primary = safeNemligImageUrl(view.product.image_url);
   const photos = safeProductImageUrls([
     primary,
@@ -398,6 +398,34 @@ function DetailPhotos({
     );
   }
   return (
+    <ProductPhotoGallery
+      photos={photos.map((photo) =>
+        photo === primary ? (thumbnailSrc ?? photo) : photo,
+      )}
+      product={view.product}
+      label={productName(view)}
+    />
+  );
+}
+
+export function ProductPhotoGallery({
+  photos,
+  product,
+  label,
+}: {
+  photos: string[];
+  product: CompleteProduct;
+  label: string;
+}) {
+  const track = useRef<HTMLSpanElement>(null);
+  const [index, setIndex] = useState(0);
+  const showPhoto = (position: number) => {
+    const strip = track.current;
+    if (strip) {
+      strip.scrollTo({ left: position * strip.clientWidth });
+    }
+  };
+  return (
     <span className="detail-gallery" role="group" aria-label="Product photos">
       <span
         ref={track}
@@ -412,28 +440,43 @@ function DetailPhotos({
         {photos.map((photo, position) => (
           <ProductVisualImage
             key={photo}
-            image={photo === primary ? (thumbnailSrc ?? photo) : photo}
-            alt={`${productName(view)}, photo ${position + 1} of ${photos.length}`}
-            product={view.product}
+            image={photo}
+            alt={`${label}, photo ${position + 1} of ${photos.length}`}
+            product={product}
             layout="detail"
           />
         ))}
       </span>
-      <span className="detail-photo-dots">
-        {photos.map((photo, position) => (
-          <button
-            key={photo}
-            type="button"
-            aria-label={`Show photo ${position + 1} of ${photos.length}`}
-            aria-current={index === position ? "true" : undefined}
-            onClick={() => {
-              const strip = track.current;
-              if (strip) {
-                strip.scrollTo({ left: position * strip.clientWidth });
-              }
-            }}
-          />
-        ))}
+      <span className="detail-photo-navigation">
+        <ViewerButton
+          iconOnly
+          variant="ghost"
+          aria-label="Previous photo"
+          disabled={index === 0}
+          onClick={() => showPhoto(index - 1)}
+        >
+          <ChevronLeft aria-hidden="true" />
+        </ViewerButton>
+        <span className="detail-photo-dots">
+          {photos.map((photo, position) => (
+            <button
+              key={photo}
+              type="button"
+              aria-label={`Show photo ${position + 1} of ${photos.length}`}
+              aria-current={index === position ? "true" : undefined}
+              onClick={() => showPhoto(position)}
+            />
+          ))}
+        </span>
+        <ViewerButton
+          iconOnly
+          variant="ghost"
+          aria-label="Next photo"
+          disabled={index === photos.length - 1}
+          onClick={() => showPhoto(index + 1)}
+        >
+          <ChevronRight aria-hidden="true" />
+        </ViewerButton>
       </span>
     </span>
   );

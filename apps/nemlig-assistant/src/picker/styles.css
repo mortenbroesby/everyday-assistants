@@ -345,6 +345,16 @@ h2 {
   flex: 0 0 100%;
   scroll-snap-align: start;
 }
+.detail-photo-navigation {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding-inline: var(--space-2);
+}
+.detail-photo-navigation > button {
+  min-width: 44px;
+  min-height: 44px;
+}
 .detail-photo-dots {
   display: flex;
   justify-content: center;

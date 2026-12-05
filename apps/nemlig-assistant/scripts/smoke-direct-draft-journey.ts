@@ -106,6 +106,7 @@ async function swipe(
   target: Locator,
   delta: number,
   checkTracking = false,
+  deltaY = 0,
 ) {
   await target.scrollIntoViewIfNeeded();
   const bounds = await target.boundingBox();
@@ -122,7 +123,7 @@ async function swipe(
     for (const fraction of [0.25, 0.5, 0.75, 1]) {
       await touch.send("Input.dispatchTouchEvent", {
         type: "touchMove",
-        touchPoints: [{ x: x + delta * fraction, y }],
+        touchPoints: [{ x: x + delta * fraction, y: y + deltaY * fraction }],
       });
       if (checkTracking) {
         const distance = Math.abs(delta * fraction);
@@ -202,6 +203,15 @@ export async function verifyDirectDraftJourney(
   const nameBox = (await detail.locator("[data-product-name]").boundingBox())!;
   assert.ok(photoBox.y + photoBox.height <= dotBox.y + 1);
   assert.ok(dotBox.y + dotBox.height <= nameBox.y + 1);
+  const previousPhoto = gallery.getByRole("button", { name: "Previous photo" });
+  const nextPhoto = gallery.getByRole("button", { name: "Next photo" });
+  assert.equal(await previousPhoto.isDisabled(), true);
+  await nextPhoto.click();
+  await secondDot.and(gallery.locator('[aria-current="true"]')).waitFor();
+  assert.equal(await nextPhoto.isDisabled(), true);
+  await previousPhoto.focus();
+  await previousPhoto.press("Enter");
+  await firstDot.and(gallery.locator('[aria-current="true"]')).waitFor();
   await secondDot.click();
   await gallery.locator('button[aria-current="true"]').and(secondDot).waitFor();
   await capture("expanded-product-gallery");
@@ -363,6 +373,20 @@ export async function verifyDirectDraftJourney(
     name: "Increase quantity of Salmon",
   });
   await assertTextContrast(increase);
+  const viewer = frame.locator("main.viewer");
+  await toggle.scrollIntoViewIfNeeded();
+  const scrollBefore = await viewer.evaluate((el) => el.scrollTop);
+  await swipe(page, toggle, 0, false, -90);
+  await page.waitForFunction((before) => {
+    const scroller = document
+      .querySelector("iframe")
+      ?.contentDocument?.querySelector("main.viewer");
+    return scroller && scroller.scrollTop > before;
+  }, scrollBefore);
+  assert.ok(await tray.isVisible());
+  await page.evaluate(() => {
+    window.holdQuantityResponse = true;
+  });
   await increase.click();
 
   const changedAction = frame.getByRole("button", {
@@ -375,10 +399,39 @@ export async function verifyDirectDraftJourney(
         ?.quantity === 2,
   );
 
+  await page.waitForFunction(() => Boolean(window.releaseQuantityResponse));
+  assert.equal(await increase.isDisabled(), true);
+  await swipe(page, toggle, 112);
+  await tray.waitFor({ state: "detached" });
+  await page.evaluate(() => window.releaseQuantityResponse!());
+  await frame.locator('main:not([aria-busy="true"])').waitFor();
+  await summary.press("Shift+F10");
+  await tray.waitFor();
   await swipe(page, tray, 84, true);
   assert.ok(await tray.isVisible());
-  await swipe(page, tray, 112);
+  const alternatives = tray.getByRole("button", { name: "Find alternatives" });
+  const control = (await alternatives.boundingBox())!;
+  const toRightEdge = 375 - (control.x + control.width * 0.25) - 5;
+  assert.ok(toRightEdge > 24 && toRightEdge < 88);
+  await swipe(page, alternatives, toRightEdge);
   await tray.waitFor({ state: "detached" });
+  await summary.and(salmon.locator(":focus")).waitFor();
+  assert.equal(
+    await page.evaluate(
+      () =>
+        window.calls.filter(({ args }) => args.action?.kind === "quantity")
+          .length,
+    ),
+    1,
+  );
+  assert.equal(
+    await page.evaluate(
+      () =>
+        window.calls.filter(({ args }) => args.action?.kind === "alternatives")
+          .length,
+    ),
+    0,
+  );
   await salmon.getByText("175.80 kr", { exact: true }).waitFor();
   assert.match(
     await salmon
@@ -386,6 +439,7 @@ export async function verifyDirectDraftJourney(
       .innerText(),
     /^2 ×$/u,
   );
+  await milkRow.evaluate((row) => row.scrollIntoView({ block: "start" }));
   await milkRow
     .locator('[data-viewer-component="product-summary"]')
     .press("Shift+F10");

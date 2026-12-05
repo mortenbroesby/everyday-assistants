@@ -74,7 +74,7 @@ The system SHALL provide one reusable product presentation for product-bearing s
 #### Scenario: Multiple supplied product photos
 
 - **WHEN** an expanded product has multiple distinct, supported photo URLs
-- **THEN** it shows one photo at a time and offers swipe navigation and keyboard-accessible photo selectors directly below the image and above the product name
+- **THEN** it shows one photo at a time and offers swipe navigation, previous and next photo buttons, and keyboard-accessible photo selectors directly below the image and above the product name
 - **AND** a product with one or zero supported photos keeps its photo or illustration without gallery selectors
 
 #### Scenario: Headless fallback

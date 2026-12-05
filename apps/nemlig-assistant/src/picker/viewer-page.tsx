@@ -224,27 +224,32 @@ function ProductCard({
   const rowRef = useRef<HTMLDivElement | null>(null);
   const summaryRef = useRef<HTMLButtonElement | null>(null);
   const actionsOpener = useRef<HTMLButtonElement | null>(null);
+  const restoreActionsFocus = useRef(false);
   const openActions = (trigger: HTMLButtonElement | null) => {
     actionsOpener.current = trigger;
     setActionsOpen(true);
   };
   const closeActions = () => {
+    restoreActionsFocus.current = true;
     setActionsOpen(false);
-    requestAnimationFrame(() =>
-      actionsOpener.current?.focus({ preventScroll: true }),
-    );
   };
   useLayoutEffect(() => {
     if (actionsOpen) {
       actionsRef.current?.focus({ preventScroll: true });
+    } else if (restoreActionsFocus.current) {
+      restoreActionsFocus.current = false;
+      const opener = actionsOpener.current;
+      (opener?.disabled ? rowRef.current : opener)?.focus({
+        preventScroll: true,
+      });
     }
   }, [actionsOpen]);
   useLayoutEffect(() => {
-    if (disabled) {
+    if (disabled && !actionsOpen) {
       cancelSwipe.current?.();
       setSwipeOffset(0);
     }
-  }, [disabled]);
+  }, [disabled, actionsOpen]);
   const bindSwipe = useDrag(
     ({
       active,
@@ -261,8 +266,18 @@ function ProductCard({
       const dy = Math.abs(y - startY);
       const travel = actionsOpen ? dx : -dx;
       const horizontal = travel > dy * 1.5;
-      const deadZone = (rowRef.current?.clientWidth ?? 0) * 0.2;
-      const beyondDeadZone = travel - deadZone;
+      const rowDeadZone = (rowRef.current?.clientWidth ?? 0) * 0.2;
+      // Near the right edge, leave room to finish the return swipe on the screen.
+      const closeScale = actionsOpen
+        ? Math.min(
+            1,
+            ((rowRef.current?.getBoundingClientRect().right ??
+              window.innerWidth) -
+              startX) /
+              (Math.max(88, rowDeadZone) + 24),
+          )
+        : 1;
+      const beyondDeadZone = travel - rowDeadZone * closeScale;
       setSwipeOffset(
         active && horizontal && beyondDeadZone > 0
           ? Math.sign(dx) * beyondDeadZone * 0.65
@@ -274,7 +289,7 @@ function ProductCard({
         !canceled &&
         ["pointerup", "touchend", "mouseup"].includes(event.type) &&
         beyondDeadZone > 0 &&
-        travel >= 88 &&
+        travel >= Math.max(24, 88 * closeScale) &&
         horizontal
       ) {
         if (actionsOpen) {
@@ -285,7 +300,7 @@ function ProductCard({
       }
     },
     {
-      enabled: Boolean(item) && !comparison && !disabled,
+      enabled: Boolean(item) && !comparison && (actionsOpen || !disabled),
       axis: "x",
       axisThreshold: { mouse: 10, touch: 10, pen: 10 },
       threshold: 10,
@@ -387,6 +402,7 @@ function ProductCard({
         item && !comparison ? productName(view, item.product_id) : undefined
       }
       ref={rowRef}
+      tabIndex={item && !comparison ? -1 : undefined}
       onKeyDown={(event) => {
         if (event.key === "Escape" && actionsOpen) {
           event.stopPropagation();

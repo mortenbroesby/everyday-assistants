@@ -56,6 +56,8 @@ declare global {
       | "uncertain";
     failMessageNext?: string;
     deferGenericNext: boolean;
+    holdQuantityResponse?: boolean;
+    releaseQuantityResponse?: () => void;
     deferSubmitNext: boolean;
     resolveDeferredSubmit: () => void;
     resolveDeferredShow: () => void;
@@ -327,7 +329,12 @@ window.addEventListener('message',event=>{
     return post(event,{jsonrpc:'2.0',id:message.id,result:responses[kind]});
   }
   if(name==='update_product_review' && window.failGenericNext){window.failGenericNext=false;if(window.deferGenericNext){window.deferGenericNext=false;deferredGeneric={event,message};return}const failure=window.failMessageNext??'Temporary synthetic failure';window.failMessageNext=undefined;return post(event,{jsonrpc:'2.0',id:message.id,error:{code:-32000,message:failure}})}
-  try { const response=name==='update_product_review'?apply(args.action,args):result(review); return post(event,{jsonrpc:'2.0',id:message.id,result:response}); }
+  try {
+   const response=name==='update_product_review'?apply(args.action,args):result(review);
+   const reply=()=>post(event,{jsonrpc:'2.0',id:message.id,result:response});
+   if(args.action?.kind==='quantity' && window.holdQuantityResponse){window.holdQuantityResponse=false;window.releaseQuantityResponse=reply;return}
+   return reply();
+  }
   catch(error){window.hostErrors.push(String(error));return post(event,{jsonrpc:'2.0',id:message.id,error:{code:-32603,message:String(error)}})}
  }
 });
