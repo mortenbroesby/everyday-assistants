@@ -808,6 +808,7 @@ try {
         ?.quantity === 4,
   );
   row = await openRowActions(activeFrame, 5);
+  await row.getByRole("button", { name: /^Quantity of/ }).click();
   await row.getByRole("button", { name: "Remove product" }).click();
   await page.waitForFunction(() => window.getReview().items.length === 4);
   await page.setViewportSize({ width: 320, height: 860 });

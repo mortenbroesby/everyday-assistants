@@ -228,7 +228,7 @@ export async function verifyDirectDraftJourney(
   const restingHeight = await salmon.evaluate(
     (row) => row.getBoundingClientRect().height,
   );
-  assert.ok(restingHeight >= 144);
+  assert.ok(restingHeight >= 168);
   const summary = salmon.locator('[data-viewer-component="product-summary"]');
   await swipe(page, summary, -84, true);
   assert.equal(await salmon.locator(".product-inline-actions").count(), 0);
@@ -245,14 +245,46 @@ export async function verifyDirectDraftJourney(
   const toggle = tray.getByRole("button", { name: /^Quantity of Salmon/ });
   await tray.scrollIntoViewIfNeeded();
   await toggle.click({ trial: true });
+  assert.equal(
+    await tray.getByRole("button", { name: "Remove product" }).count(),
+    0,
+  );
   const left = (await toggle.boundingBox())!.x;
   await toggle.click();
-  assert.equal((await toggle.boundingBox())!.x, left);
+  const plus = tray.getByRole("button", {
+    name: "Increase quantity of Salmon",
+  });
+  await plus.click({ trial: true });
+  const minus = tray.getByRole("button", {
+    name: "Decrease quantity of Salmon",
+  });
+  assert.equal((await minus.boundingBox())!.x, left);
+  assert.equal(
+    (await toggle.boundingBox())!.x,
+    (left + (await plus.boundingBox())!.x) / 2,
+  );
+  const trash = tray.getByRole("button", { name: "Remove product" });
+  assert.equal(
+    await trash.evaluate((button) => getComputedStyle(button).borderTopWidth),
+    "0px",
+  );
+  await plus.focus();
+  await plus.press("Tab");
+  assert.ok(
+    await trash.evaluate(
+      (button) =>
+        button.matches(":focus-visible") &&
+        getComputedStyle(button).boxShadow !== "none",
+    ),
+  );
+  await tray.evaluate((panel) => panel.scrollIntoView({ block: "center" }));
   const actionGaps = await tray
     .locator(".product-action-controls")
     .evaluate((controls) => {
       const quantity = controls
-        .querySelector(".product-action-quantity")!
+        .querySelector(
+          ".product-action-quantity > .quantity-options:first-child",
+        )!
         .getBoundingClientRect();
       const swap = controls
         .querySelector('[aria-label="Find alternatives"]')!
@@ -263,9 +295,14 @@ export async function verifyDirectDraftJourney(
       const bounds = controls.getBoundingClientRect();
       return {
         leftInset: Math.round(quantity.left - bounds.left),
-        centerGap: Math.round(swap.left - quantity.right),
-        iconGap: Math.round(remove.left - swap.right),
-        rightInset: Math.round(bounds.right - remove.right),
+        centerGap: Math.round(swap.left - remove.right),
+        iconGap: Math.round(
+          remove.left -
+            controls
+              .querySelector('[aria-label^="Increase quantity"]')!
+              .getBoundingClientRect().right,
+        ),
+        rightInset: Math.round(bounds.right - swap.right),
       };
     });
   assert.equal(actionGaps.leftInset, 0);
