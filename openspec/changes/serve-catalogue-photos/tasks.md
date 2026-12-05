@@ -1,0 +1,5 @@
+- [x] Route recognized primary and gallery filenames through the viewer origin.
+- [x] Bound upstream calls, cache valid images and preserve the photo kill switch.
+- [x] Cover cache reuse, source restrictions and invalid responses.
+- [ ] Verify production delivery of a non-trial photo and a gallery angle.
+- [ ] Confirm a non-trial product inside the native iPhone card.

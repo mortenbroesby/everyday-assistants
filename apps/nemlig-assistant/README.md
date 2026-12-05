@@ -193,7 +193,7 @@ production acceptance.
 
 ### Diagnose a card with missing photos
 
-Royal Gala (product 2301197) uses a static copy of its primary photo on the viewer asset domain to test iPhone image delivery.
+The card loads numbered Nemlig catalogue photos and gallery angles through the viewer domain so iPhone can display them. The Worker caches successful photos for four hours. The Royal Gala trial image remains a static asset.
 
 In the affected draft, open **Shopping list options → Copy diagnostics**.
 The report shows the viewer build loaded in that card, the currently served
