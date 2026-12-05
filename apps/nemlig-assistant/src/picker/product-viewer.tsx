@@ -1013,6 +1013,7 @@ export function ProductViewer() {
   const { app: connectedApp, isConnected, error } = connection;
   const [connectionAttempt, setConnectionAttempt] = useState(0);
   const onAppCreated: NonNullable<UseAppOptions["onAppCreated"]> = (host) => {
+    let lastHostDraft: string | undefined;
     host.ontoolresult = (result) => {
       const current = activeReview.current?.review;
       const incoming = readPayload(result);
@@ -1024,7 +1025,22 @@ export function ProductViewer() {
         incoming.review.draftId === current.draftId &&
         incoming.review.reviewContextId === current.reviewContextId
       ) {
-        visibleDraft.current?.resume();
+        // Some hosts echo the card's own show result after its request resolves.
+        // Only a changed host snapshot should restart the bounded checks.
+        const signal = JSON.stringify([
+          incoming.review.draftId,
+          incoming.review.reviewContextId,
+          incoming.review.operationStatus,
+          incoming.review.submission?.status,
+          incoming.review.items.map(({ product_id, quantity }) => [
+            product_id,
+            quantity,
+          ]),
+        ]);
+        if (signal !== lastHostDraft) {
+          lastHostDraft = signal;
+          visibleDraft.current?.resume();
+        }
       }
       applyPayload(result);
     };
