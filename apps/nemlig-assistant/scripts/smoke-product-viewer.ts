@@ -1100,13 +1100,9 @@ try {
     2,
     "partial creation acknowledgement invented the missing third product",
   );
-  assert.equal(
-    await partialCreateFrame
-      .getByText(/Only 2 of 3 selected products were confirmed/u)
-      .count(),
-    0,
-    "acknowledging confirmed products did not clear the partial warning",
-  );
+  await partialCreateFrame
+    .getByText(/Only 2 of 3 selected products were confirmed/u)
+    .waitFor({ state: "detached" });
   await incrementQuantity(partialCreateFrame, 1, "Synthetic milk", 2);
   assert.equal(
     await partialCreateFrame
