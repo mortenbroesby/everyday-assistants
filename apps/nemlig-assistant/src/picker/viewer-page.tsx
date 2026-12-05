@@ -830,6 +830,19 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
               draft can expire after two hours of inactivity or a restart.
             </p>
           )}
+          {directDraft && (
+            <Button
+              color="secondary"
+              role="menuitem"
+              disabled={editsBlocked || pendingQuantities.size > 0}
+              onClick={() => {
+                setBasketMenuOpen(false);
+                actions.onRefresh();
+              }}
+            >
+              Refresh this draft
+            </Button>
+          )}
           <Button
             color="secondary"
             role="menuitem"
