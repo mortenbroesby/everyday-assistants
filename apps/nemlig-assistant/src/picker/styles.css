@@ -269,24 +269,38 @@ h2 {
   gap: var(--space-2);
   padding: var(--space-1) 0;
 }
-.product-action-controls .product-action-quantity {
-  width: auto;
-  grid-template-columns: var(--button-size) auto var(--button-size);
-  gap: var(--space-1);
+.product-action-quantity {
+  display: flex;
+  align-items: center;
   justify-self: start;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.product-action-controls .product-action-quantity-label {
-  display: none;
-}
-.product-action-controls .product-action-quantity-value {
-  display: grid;
-  place-items: center;
-  width: auto;
-  min-width: 2ch;
   font-variant-numeric: tabular-nums;
+}
+.quantity-options {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 0;
+  visibility: hidden;
+  overflow: clip;
+  transition:
+    width 190ms ease-out,
+    visibility 0s 190ms;
+}
+.quantity-options > button {
+  flex: 0 0 var(--button-size);
+}
+.quantity-options > button:first-child {
+  margin-left: var(--space-1);
+}
+.product-action-quantity[data-open="true"] .quantity-options {
+  width: calc(2 * (var(--button-size) + var(--space-1)));
+  visibility: visible;
+  transition-delay: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .quantity-options {
+    transition: none;
+  }
 }
 .product-overlay-details {
   display: grid;

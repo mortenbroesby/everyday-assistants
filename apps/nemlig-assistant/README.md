@@ -561,7 +561,7 @@ This README is the user-facing inventory of shipped feature sets:
   bounded retention for completed receipts
 - the grocery viewer uses Frontend Lab’s shared UI components with a green adaptation of [Vercel’s Geist color roles](https://vercel.com/geist/colors) in light and dark mode. Cards and fields use raised surfaces, badges use a quiet tint, and buttons distinguish default, hover, pressed, and focus states
 - direct-draft review puts unavailable or unconfirmed products first, with quantities and line prices visible at rest. The basket button shows the number of currently available units and the estimated product subtotal when prices are known. Basket submission remains an explicit action.
-- shared product presentation with tap-to-open details, one slide-in tray with consistently sized green-themed action buttons
+- shared product presentation with tap-to-open details, a slide-in tray with consistently sized green-themed action buttons, and a quantity picker shared by both views. Tap the quantity to reveal − and + to its right. Tap either control to change the quantity, or tap the number again to collapse the picker.
 - product photos from the Nemlig storefront in the shared viewer, with a compact grocery illustration when a photo is unavailable. **Details** explains observed load failures. Phone previews and Storybook use representative fixture photos.
 - copyable card diagnostics for build identity and photo loading, plus hosted version checks from CLI and MCP
 - read-only actual Nemlig basket inspection

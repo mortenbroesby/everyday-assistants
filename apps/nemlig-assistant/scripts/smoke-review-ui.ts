@@ -455,6 +455,7 @@ document.getElementById('run').onclick = async () => {
   await wait(()=>!doc().querySelector('[role="dialog"]')&&doc().activeElement===summary);
   summary.dispatchEvent(new KeyboardEvent('keydown',{key:'F10',shiftKey:true,bubbles:true,cancelable:true}));
   await wait(()=>row.querySelector('.product-inline-actions'));
+  row.querySelector(".product-action-quantity [aria-expanded]").click();
   const plus=()=>[...doc().querySelectorAll('.product-action-row')].find(item=>item.textContent.includes('Smoke product 2'))?.querySelector('.product-inline-actions [data-viewer-component="quantity-control"] button[aria-label^="Increase quantity"]');
   await wait(()=>plus()&&!plus().disabled);
   plus().click();
