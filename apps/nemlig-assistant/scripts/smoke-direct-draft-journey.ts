@@ -353,7 +353,10 @@ export async function verifyDirectDraftJourney(
     await tray.getByRole("button", { name: "Remove product" }).count(),
     0,
   );
-  const left = (await toggle.boundingBox())!.x;
+  const toggleBounds = (await toggle.boundingBox())!;
+  assert.equal(toggleBounds.width, 48);
+  assert.equal(toggleBounds.height, 48);
+  const left = toggleBounds.x;
   await toggle.click();
   const plus = tray.getByRole("button", {
     name: "Increase quantity of Salmon",
@@ -430,7 +433,8 @@ export async function verifyDirectDraftJourney(
       const style = getComputedStyle(element);
       return [style.width, style.height];
     });
-    assert.deepEqual(size, ["36px", "36px"]);
+    const expectedSize = label.includes("quantity") ? "48px" : "36px";
+    assert.deepEqual(size, [expectedSize, expectedSize]);
     assert.equal((await icon.innerText()).trim(), "");
     await icon.locator('svg[aria-hidden="true"]').waitFor();
   }
