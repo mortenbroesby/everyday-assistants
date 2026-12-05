@@ -3192,6 +3192,27 @@ test("direct draft loads a read-only source, submits once, and saves the basket 
         2,
         "restart recovery is read-only even when quantities match",
       );
+      const recoveryArgs = {
+        review_context_id: randomUUID(),
+        items: [{ product_id: 7, quantity: 3 }],
+      };
+      const fenced = await mcp.callTool({
+        name: "recover_product_review",
+        arguments: { ...recoveryArgs, draft_id: uncertainDraftId },
+      });
+      assert.equal(fenced.isError, true);
+      assert.match(toolText(fenced), /submission record/u);
+      const oldPair = { ...recoveryArgs, draft_id: randomUUID() };
+      const recoverInCard = () =>
+        mcp.callTool({ name: "recover_product_review", arguments: oldPair });
+      const recovered = await recoverInCard();
+      assert.equal(recovered.isError, undefined, toolText(recovered));
+      const reconnect = await recoverInCard();
+      assert.equal(reconnect.isError, undefined, toolText(reconnect));
+      assert.deepEqual(
+        reconnect.structuredContent,
+        recovered.structuredContent,
+      );
       const loadedAgain = await mcp.callTool({
         name: "start_product_review",
         arguments: { shopping_list_id: 55 },
