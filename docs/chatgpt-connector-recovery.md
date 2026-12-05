@@ -81,6 +81,12 @@ the actual photo and copied diagnostics on the affected device. Earlier
 draft-list and product-viewer resources remain inert. Routine UI releases use
 the same shell and load the current immutable assets on mount.
 
+Both shell URIs advertise the same static image policy during resource discovery
+and on the HTML returned by a resource read. If a current-build card reports
+a CDN policy block, check both responses before refreshing the app metadata.
+The acceptance check is a visible photo and a loaded count on the affected
+device after discovery. A matching viewer build alone cannot verify host CSP.
+
 For the approved forward-only cutover, first deploy reviewed code and retain
 the exact source/artifact evidence. The operator then cleanly installs or
 reconnects the intended existing MCP endpoint and opens a new chat. Record the
