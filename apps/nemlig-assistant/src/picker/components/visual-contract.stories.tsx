@@ -1340,14 +1340,14 @@ const inventory = [
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const GroceryDraftWithPhotos: Story = {
+export const GroceryDraftWithPhotos = {
   render: () => (
     <DirectBasketWalkthrough
       initialItems={savedSourceItems.concat(review.items[1]!)}
       cardOnly
     />
   ),
-};
+} satisfies Story;
 
 export const AppTabWalkthrough: Story = {
   decorators: [appTab],
