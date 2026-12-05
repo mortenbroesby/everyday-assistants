@@ -376,7 +376,7 @@ window.addEventListener('message',async event=>{
  const m=event.data;
  if(m.method==='ui/initialize')frame.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,result:{protocolVersion:m.params.protocolVersion,hostInfo:{name:'synthetic-mcp-host',version:'1'},hostCapabilities:{},hostContext:{theme:'light'}}},location.origin);
  if(m.method==='ui/notifications/initialized'){ initialized=true; frame.dataset.initialized='true'; if(transcript)publish(); }
- if(m.method==='ui/message'){ conversationMessages++; status.textContent='Retired current-list message received'; frame.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,result:{}},location.origin); }
+ if(m.method==='ui/message'){ window.lastConversationMessage=m.params.content.map(block=>block.text).join(''); conversationMessages++; status.textContent='Retired current-list message received'; frame.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,result:{}},location.origin); }
  if(m.method==='tools/call'){
   frame.dataset.toolCallInFlight='true';
   try {
@@ -399,7 +399,7 @@ document.getElementById('cached').onclick = async () => {
  const wait=async predicate=>{const until=Date.now()+15000;while(!predicate()){if(Date.now()>until)throw new Error('Timed out: '+(doc()?.querySelector('main')?.innerText||'no viewer main'));await new Promise(r=>setTimeout(r,25));}};
  try {
   await fetch('/reset',{method:'POST'}); widgetCalls.length=0; widgetResults.length=0; initialized=false;
-  const prepared=await call({name:'start_product_review',arguments:{items:[{product_id:1,quantity:2}]}});
+  const prepared=await call({name:'start_product_review',arguments:{items:[{product_id:1,quantity:2},{product_id:3,quantity:1}]}});
   const exact=prepared.structuredContent?.review;
   check(exact?.draftId&&exact?.reviewContextId,'Could not prepare exact cached draft');
   const before=await fetch('/stats').then(r=>r.json());
@@ -414,7 +414,27 @@ document.getElementById('cached').onclick = async () => {
   const after=await fetch('/stats').then(r=>r.json());
   check(after.providerAuthCalls===before.providerAuthCalls&&after.providerReads===before.providerReads,'Cached display attempted a provider authentication or read');
   check(after.basketWrites===before.basketWrites&&after.nativeListWrites===before.nativeListWrites,'Cached display wrote to the provider');
-  status.textContent='PASS: cached direct draft and widget refresh survive provider outage without provider access';
+  const widgetCallCount=widgetCalls.length;
+  await fetch('/restart',{method:'POST'});
+  const refresh=[...doc().querySelectorAll('button')].find(button=>button.textContent.trim()==='Refresh this draft');
+  check(refresh&&!refresh.disabled,'Cached card was missing its refresh action'); refresh.click();
+  await wait(()=>widgetResults.at(-1)?.structuredContent?.unavailable===true);
+  const recreate=()=>[...doc().querySelectorAll('[role="dialog"] button')].find(button=>button.textContent.trim()==='Recreate draft in conversation');
+  await wait(()=>recreate());
+  check(conversationMessages===0&&widgetCalls.length===widgetCallCount+1,'Missing draft dispatched recreation without a tap');
+  recreate().click(); recreate()?.click();
+  await wait(()=>conversationMessages===1);
+  check(widgetCalls.length===widgetCallCount+1,'Card made an extra tool call while handing off recreation');
+  const handoff=window.lastConversationMessage;
+  const items=JSON.parse(handoff.split('Items: ')[1]);
+  check(JSON.stringify(items)===JSON.stringify(exact.items.map(({product_id,quantity})=>({product_id,quantity}))),'Recreation handoff changed the displayed selection');
+  check(!handoff.includes(exact.draftId)&&!handoff.includes(exact.reviewContextId)&&handoff.includes('Do not access or modify the real basket'),'Recreation handoff carried old authority');
+  const recreated=await call({name:'start_product_review',arguments:{items}});
+  const shown=await display(recreated);
+  check(shown.structuredContent?.review?.draftId!==exact.draftId&&shown.structuredContent?.review?.reviewContextId!==exact.reviewContextId&&JSON.stringify(shown.structuredContent?.review?.items.map(({product_id,quantity})=>({product_id,quantity})))===JSON.stringify(items),'Host follow-up did not open a new exact draft');
+  const finalStats=await fetch('/stats').then(r=>r.json());
+  check(finalStats.basketWrites===0&&finalStats.nativeListWrites===0&&finalStats.basketReads===0,'Recreation consulted the real basket or changed a saved list');
+  status.textContent='PASS: cached read survived outage; expired draft recreated by explicit host handoff';
  } catch(error){status.textContent='FAIL: '+error.message+' | screen: '+(title()||'unavailable')+' | calls: '+JSON.stringify(widgetCalls.map(call=>({name:call.name,action:call.arguments.action?.kind,draft_id:call.arguments.draft_id})))+' | results: '+JSON.stringify(widgetResults.map(result=>({name:result.name,isError:result.isError,text:result.text})));} finally{run.disabled=false;}
 };
 // Runs against the actual iframe DOM, MCP transport, and fake native-list provider.

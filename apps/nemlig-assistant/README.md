@@ -113,7 +113,11 @@ this includes existing basket rows and does not clear the basket.
   reconnects the card after a failed host connection and checks the exact draft.
   In an open card, tap **Refresh this draft** directly on the card to see
   product and quantity changes made in conversation. The action becomes available
-  after pending edits finish. An expired draft cannot be restored. Editing
+  after pending edits finish. If an exact read confirms the draft is gone,
+  **Recreate draft in conversation** requests a new temporary draft with the
+  displayed products and quantities. It opens separately for review, with fresh
+  draft and context IDs and no basket approval. A host without message support
+  offers the exact request to copy. Editing
   stays disabled until a response confirms the same draft and context; a
   malformed response or another draft cannot replace the cached selection.
   Dismissing an error does not replay the failed edit or a provider write.
