@@ -510,6 +510,17 @@ export function QuantityControl({
         }
       }}
     >
+      <div className="quantity-options" inert={!open}>
+        <ViewerButton
+          iconOnly
+          color="secondary"
+          aria-label={`Decrease quantity of ${label}`}
+          disabled={disabled || quantity <= 1}
+          onClick={() => onQuantity?.(quantity - 1)}
+        >
+          <Minus aria-hidden="true" />
+        </ViewerButton>
+      </div>
       <ViewerButton
         ref={toggle}
         iconOnly
@@ -521,15 +532,6 @@ export function QuantityControl({
         {quantity}
       </ViewerButton>
       <div className="quantity-options" inert={!open}>
-        <ViewerButton
-          iconOnly
-          color="secondary"
-          aria-label={`Decrease quantity of ${label}`}
-          disabled={disabled || quantity <= 1}
-          onClick={() => onQuantity?.(quantity - 1)}
-        >
-          <Minus aria-hidden="true" />
-        </ViewerButton>
         <ViewerButton
           iconOnly
           color="secondary"

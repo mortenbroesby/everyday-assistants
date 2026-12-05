@@ -247,7 +247,18 @@ export async function verifyDirectDraftJourney(
   await toggle.click({ trial: true });
   const left = (await toggle.boundingBox())!.x;
   await toggle.click();
-  assert.equal((await toggle.boundingBox())!.x, left);
+  const plus = tray.getByRole("button", {
+    name: "Increase quantity of Salmon",
+  });
+  await plus.click({ trial: true });
+  const minus = tray.getByRole("button", {
+    name: "Decrease quantity of Salmon",
+  });
+  assert.equal((await minus.boundingBox())!.x, left);
+  assert.equal(
+    (await toggle.boundingBox())!.x,
+    (left + (await plus.boundingBox())!.x) / 2,
+  );
   const actionGaps = await tray
     .locator(".product-action-controls")
     .evaluate((controls) => {

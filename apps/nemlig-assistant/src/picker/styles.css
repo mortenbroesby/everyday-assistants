@@ -278,27 +278,27 @@ h2 {
 .quantity-options {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
   width: 0;
   visibility: hidden;
   overflow: clip;
   transition:
-    width 190ms ease-out,
-    visibility 0s 190ms;
+    width 100ms ease-in,
+    visibility 0s 100ms;
 }
-.quantity-options > button {
-  flex: 0 0 var(--button-size);
-}
-.quantity-options > button:first-child {
-  margin-left: var(--space-1);
+.quantity-options:last-child {
+  justify-content: flex-end;
 }
 .product-action-quantity[data-open="true"] .quantity-options {
-  width: calc(2 * (var(--button-size) + var(--space-1)));
+  width: calc(var(--button-size) + var(--space-1));
   visibility: visible;
-  transition-delay: 0s;
+  /* A short overshoot moves the count just past center before settling. */
+  transition:
+    width 140ms cubic-bezier(0.2, 1.65, 0.48, 1),
+    visibility 0s;
 }
 @media (prefers-reduced-motion: reduce) {
-  .quantity-options {
+  .product-action-quantity .quantity-options,
+  .product-action-quantity[data-open="true"] .quantity-options {
     transition: none;
   }
 }
