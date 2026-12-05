@@ -17,7 +17,7 @@ body:has(.product-detail-modal) .viewer {
   min-height: var(--viewer-height);
 }
 body:has(.app-frame) {
-  padding: 0;
+  padding-block: 0;
 }
 body {
   font: inherit;
