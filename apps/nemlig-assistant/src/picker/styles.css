@@ -3,6 +3,22 @@
 * {
   box-sizing: border-box;
 }
+.app-frame {
+  --viewer-height: min(
+    1240px,
+    calc(
+      var(--host-card-height, 1240px) - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px)
+    )
+  );
+}
+/* The fixed detail dialog does not contribute to the host's measured card height. */
+body:has(.product-detail-modal) .viewer {
+  min-height: var(--viewer-height);
+}
+body:has(.app-frame) {
+  padding-block: 0;
+}
 body {
   font: inherit;
   margin: 0;

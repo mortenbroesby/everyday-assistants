@@ -77,7 +77,7 @@ The system SHALL expose `show_product_review` to display an existing temporary d
 #### Scenario: Draft is displayed during an operation
 - **WHEN** a draft is reopened while an edit or submission operation is still in progress
 - **THEN** the returned state identifies the operation as in progress and the viewer disables conflicting actions
-- **AND** the viewer provides an exact-target refresh path to observe completion without automatic submission retry or accepting stale passive payloads
+- **AND** the visible viewer rechecks the exact draft automatically on return and for a bounded time after opening to observe completion without automatic submission retry or accepting stale passive payloads
 
 #### Scenario: Another card has already completed submission
 - **WHEN** a stale card receives a durable verified completed submission receipt with replayed=true and no new provider write
@@ -116,7 +116,7 @@ Display SHALL accept an exact draft/context pair or an existing active draft sel
 - **WHEN** a card reads its exact temporary draft and the service confirms it is unavailable
 - **THEN** the card may offer to request a new temporary draft in conversation from the last displayed product IDs and quantities
 - **AND** only an explicit user choice initiates the handoff, without transferring old handles or basket approval
-- **AND** a connection error, mismatched response or unconfirmed basket operation cannot enable recreation or cause an automatic retry
+- **AND** a connection error, mismatched response or unconfirmed basket operation cannot enable recreation or cause an automatic replay of a write
 
 #### Scenario: Invalid explicit pair
 - **WHEN** a handle is foreign, stale, mismatched, or only one member of the pair is supplied

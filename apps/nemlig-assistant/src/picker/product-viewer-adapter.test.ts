@@ -414,12 +414,9 @@ test("draft recovery explains that exact refresh cannot restore an expired draft
     const message = directDraftFailureMessage(
       new Error(detail + " token=private"),
     );
-    assert.match(
-      message,
-      /Refresh only checks this exact draft; it cannot restore an expired draft/u,
-    );
+    assert.match(message, /The card checks this exact draft automatically/u);
     assert.match(message, /last confirmed products remain visible/u);
-    assert.match(message, /No automatic retry was made/u);
+    assert.match(message, /It will not repeat your change/u);
     assert.doesNotMatch(
       message,
       /private|Refresh this exact draft before continuing/u,

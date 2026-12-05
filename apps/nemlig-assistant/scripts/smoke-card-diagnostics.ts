@@ -223,7 +223,21 @@ export async function verifyCardDiagnostics(
       /Currently served viewer build: unknown\n/u,
     );
     assert.match(await report.inputValue(), /Viewer build match: unknown\n/u);
-    assert.equal(await page.evaluate(() => window.calls.length), calls);
+    const duringCopy = await page.evaluate(
+      (start) => window.calls.slice(start),
+      calls,
+    );
+    const draft = await page.evaluate(() => window.getReview());
+    assert.ok(
+      duringCopy.every(
+        ({ name, args }) =>
+          name === "update_product_review" &&
+          args.action?.kind === "show" &&
+          args.draft_id === draft.draftId &&
+          args.review_context_id === draft.reviewContextId,
+      ),
+    );
+
     imageSources = PRODUCT_VIEWER_RESOURCE_DOMAINS.join(" ");
     overrides.delete(VIEWER_MANIFEST_PATH);
     await page.reload();

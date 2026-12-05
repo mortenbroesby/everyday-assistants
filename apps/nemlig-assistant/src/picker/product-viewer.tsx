@@ -4,13 +4,20 @@ import {
   useApp,
   useHostStyles,
 } from "@modelcontextprotocol/ext-apps/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import {
   safeNemligImageUrl,
   type ProductView,
 } from "../product-presentation.js";
 import { MAX_PRODUCT_PHOTOS } from "../product-images.js";
 import { viewerReviewSchema } from "../review-schema.js";
+import { observeVisibleDraft } from "./draft-revalidation.js";
 import { toggleReviewDisclosure, ViewerPage } from "./viewer-page.js";
 import type {
   BasketSummary,
@@ -171,7 +178,7 @@ export function directDraftFailureMessage(cause: unknown): string {
   } else if (/cancelled|canceled/iu.test(detail)) {
     reason = "The temporary draft request was cancelled.";
   }
-  return `${reason} Your last confirmed products remain visible, but may no longer be available to edit. Refresh only checks this exact draft; it cannot restore an expired draft. No automatic retry was made.`;
+  return `${reason} Your last confirmed products remain visible, but may no longer be available to edit. The card checks this exact draft automatically. It will not repeat your change.`;
 }
 
 function isReview(value: unknown): value is Review {
@@ -577,6 +584,32 @@ function ViewerConnection({
   });
   useHostStyles(app, app?.getHostContext());
   useEffect(() => {
+    if (!app || !isConnected) {
+      return;
+    }
+    const style = document.documentElement.style;
+    const syncHeight = () => {
+      const bounds = app.getHostContext()?.containerDimensions;
+      const height =
+        bounds && ("height" in bounds ? bounds.height : bounds.maxHeight);
+      if (
+        typeof height === "number" &&
+        Number.isFinite(height) &&
+        height >= 0
+      ) {
+        style.setProperty("--host-card-height", height + "px");
+      } else {
+        style.removeProperty("--host-card-height");
+      }
+    };
+    syncHeight();
+    app.addEventListener("hostcontextchanged", syncHeight);
+    return () => {
+      app.removeEventListener("hostcontextchanged", syncHeight);
+      style.removeProperty("--host-card-height");
+    };
+  }, [app, isConnected]);
+  useEffect(() => {
     onChange({ app, isConnected, error });
   }, [app, isConnected, error, onChange]);
   return null;
@@ -609,6 +642,9 @@ export function ProductViewer() {
   );
   const selectedBasketIdRef = useRef(selectedBasketId);
   const autoRefreshListId = useRef<string | undefined>(undefined);
+  const visibleDraft = useRef<
+    ReturnType<typeof observeVisibleDraft> | undefined
+  >(undefined);
   const selectionEpoch = useRef(0);
   const selectionContext = () => ({
     basketId: selectedBasketIdRef.current,
@@ -939,7 +975,7 @@ export function ProductViewer() {
               ? "update"
               : "list",
             cachedReview.basketMode === "direct-basket"
-              ? directDraftFailureMessage(new Error("Draft unavailable"))
+              ? "The service could not find this exact temporary draft. Your last confirmed products remain visible."
               : cachedReview.shoppingListId === undefined
                 ? "The selected shopping-list creation could not be confirmed. Review its status before continuing."
                 : "Could not refresh this exact Nemlig shopping list. Its last confirmed rows remain visible; retry the same list or choose another explicitly.",
@@ -977,7 +1013,37 @@ export function ProductViewer() {
   const { app: connectedApp, isConnected, error } = connection;
   const [connectionAttempt, setConnectionAttempt] = useState(0);
   const onAppCreated: NonNullable<UseAppOptions["onAppCreated"]> = (host) => {
-    host.ontoolresult = (result) => applyPayload(result);
+    let lastHostDraft: string | undefined;
+    host.ontoolresult = (result) => {
+      const current = activeReview.current?.review;
+      const incoming = readPayload(result);
+      if (
+        ignorePassivePayloads.current &&
+        !callLock.current &&
+        current?.draftId &&
+        incoming?.kind === "review" &&
+        incoming.review.draftId === current.draftId &&
+        incoming.review.reviewContextId === current.reviewContextId
+      ) {
+        // Some hosts echo the card's own show result after its request resolves.
+        // Only a changed host snapshot should restart the bounded checks.
+        const signal = JSON.stringify([
+          incoming.review.draftId,
+          incoming.review.reviewContextId,
+          incoming.review.operationStatus,
+          incoming.review.submission?.status,
+          incoming.review.items.map(({ product_id, quantity }) => [
+            product_id,
+            quantity,
+          ]),
+        ]);
+        if (signal !== lastHostDraft) {
+          lastHostDraft = signal;
+          visibleDraft.current?.resume();
+        }
+      }
+      applyPayload(result);
+    };
     host.ontoolcancelled = () => {
       cancelledCallPending.current = true;
       cancellationEpoch.current++;
@@ -997,6 +1063,25 @@ export function ProductViewer() {
     };
     host.onerror = () => {
       if (cancelledCallPending.current) {
+        return;
+      }
+      const current = activeReview.current?.review;
+      if (
+        !callLock.current &&
+        current?.basketMode === "direct-basket" &&
+        !current.submissionAttempted &&
+        !current.submission &&
+        !submissionFailure.current
+      ) {
+        recoverInterruptedDraft(
+          "The connection to this temporary draft failed.",
+          true,
+        );
+        setConnection({
+          app: null,
+          isConnected: false,
+          error: new Error("Connection interrupted"),
+        });
         return;
       }
       if (
@@ -1071,11 +1156,12 @@ export function ProductViewer() {
     recovery = true,
     adoptPresentationDestination = false,
     uncertainOnFailure = false,
-    background = false,
+    mode: boolean | "revalidate" = false,
     expectedSelection?: { basketId?: string; epoch: number },
     preserveReviewOnFailure: boolean | string = false,
     acknowledgePartialList = false,
   ): Promise<boolean> => {
+    const background = mode === true;
     if (!connectedApp || !isConnected) {
       if (!background) {
         const detail = error
@@ -1205,7 +1291,7 @@ export function ProductViewer() {
     activeDraftUpdate.current =
       name === "update_product_review" &&
       activeReview.current?.review.basketMode === "direct-basket";
-    if (!background) {
+    if (!mode) {
       setPendingTool(name);
       setMessage(progressMessage(name, requestArgs));
     }
@@ -1302,6 +1388,12 @@ export function ProductViewer() {
       ) {
         deactivateReview();
         showRecovery("update", directDraftFailureMessage(cause));
+        if (
+          isRecord(requestArgs.action) &&
+          requestArgs.action.kind !== "show"
+        ) {
+          visibleDraft.current?.resume();
+        }
         return false;
       }
       if (name === "submit_product_review") {
@@ -1370,7 +1462,7 @@ export function ProductViewer() {
         activeDraftUpdate.current = false;
       }
       callLock.current = false;
-      if (!background) {
+      if (!mode) {
         setPendingTool(undefined);
       }
       for (const resolve of callIdleWaiters.current.splice(0)) {
@@ -1803,9 +1895,89 @@ export function ProductViewer() {
       true,
     );
   }, [connectedApp, isConnected, screen]);
+  const directDraftId =
+    review?.basketMode === "direct-basket" ? review.draftId : undefined;
+  const directContext = directDraftId ? review?.reviewContextId : undefined;
+  const canCheckDraft = Boolean(
+    directDraftId &&
+    directContext &&
+    screen.kind === "review" &&
+    !screen.exactDraftUnavailable &&
+    !review?.submissionAttempted &&
+    !review?.submission &&
+    review?.saveStatus !== "partial" &&
+    review?.saveStatus !== "uncertain" &&
+    !submitBlocked &&
+    !submissionFailure.current,
+  );
+  const checkingDraft = useRef(false);
+  const checkDraft = useEffectEvent(() => {
+    if (
+      !canCheckDraft ||
+      callLock.current ||
+      quantityFlush.current ||
+      pendingQuantitiesRef.current.size
+    ) {
+      return;
+    }
+    if (!isConnected || !connectedApp) {
+      if (error) {
+        autoRefreshListId.current = undefined;
+        setConnection({ app: null, isConnected: false, error: null });
+        setConnectionAttempt((attempt) => attempt + 1);
+      }
+      return;
+    }
+    checkingDraft.current = true;
+    const expected = selectionContext();
+    void call(
+      "update_product_review",
+      {
+        action: { kind: "show" },
+        draft_id: directDraftId,
+        review_context_id: directContext,
+      },
+      true,
+      false,
+      false,
+      "revalidate",
+      expected,
+      true,
+    ).then((ok) => {
+      checkingDraft.current = false;
+      if (
+        ok &&
+        isCurrentSelection(expected) &&
+        recoveryOperation === "update"
+      ) {
+        setSubmitErrorOpen(false);
+        setRecoveryOperation(undefined);
+      }
+    });
+  });
+  useEffect(() => {
+    if (!canCheckDraft) {
+      return;
+    }
+    const observation = observeVisibleDraft(
+      checkDraft,
+      () => activeReview.current?.review.operationStatus === "editing",
+    );
+    visibleDraft.current = observation;
+    return () => {
+      observation.dispose();
+      visibleDraft.current = undefined;
+    };
+  }, [directDraftId, directContext, canCheckDraft]);
   // Submit the exact reviewed selection once; provider checks remain server-side.
   // fallow-ignore-next-line complexity
   const submitCurrentBasket = async () => {
+    if (checkingDraft.current) {
+      setMessage(
+        "Checking the latest draft. Review the current products before adding them.",
+      );
+      return;
+    }
     const expected = selectionContext();
     const ok = await flushQuantities(expected);
     if (ok) {
@@ -1913,7 +2085,9 @@ export function ProductViewer() {
         thumbnails,
         message:
           !isConnected && error && screen.kind === "review"
-            ? "The card could not connect. Refresh to reconnect and check this draft."
+            ? directDraftId
+              ? "The card could not connect. It will check this draft again automatically."
+              : "The card could not connect. Refresh to reconnect and check this list."
             : message,
         recreation: recreationPrompt
           ? {

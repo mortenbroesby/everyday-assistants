@@ -8,7 +8,7 @@ const ViewerRoot = styled.div({
 });
 const Viewer = styled.main({
   width: "min(100%, 560px)",
-  maxHeight: 620,
+  maxHeight: "var(--viewer-height)",
   margin: "0 auto",
   overflowY: "auto",
   overscrollBehaviorY: "contain",
