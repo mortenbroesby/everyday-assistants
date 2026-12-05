@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createProductView } from "./product-presentation.js";
+import { productViewSchema } from "./product-view-schema.js";
 import {
   normalizeBasket,
   normalizeDepartments,
@@ -229,5 +231,42 @@ test("dietary flags require a recognized affirmative label and preserve raw evid
       expected,
     );
     assert.deepEqual(item.labels, labels);
+  }
+});
+
+test("exact storefront details retain the description and ordered product gallery through the view schema", () => {
+  const origin = "https://product-images.nemlig.io";
+  const urls = Array.from(
+    { length: 10 },
+    (_, i) => origin + "/42-" + i + ".webp",
+  );
+  const description =
+    "###### Kaffebønner  \nMørkristet kaffe.\n\n**Smag:** Fyldig.";
+  const product = normalizeStorefrontDetail(
+    {
+      product: {
+        id: "42",
+        title: "Coffee",
+        description: "250 g",
+        detailDescription: description,
+        images: [
+          null,
+          { source: "https://outside.example/image" },
+          { source: urls[0] },
+          ...urls.map((source) => ({ source })),
+        ],
+      },
+    },
+    42,
+  );
+  const view = productViewSchema.parse(
+    createProductView(product, { kind: "details" }),
+  );
+  assert.equal(view.status, "complete");
+  if (view.status === "complete") {
+    assert.equal(view.product.unit_size, "250 g");
+    assert.equal(view.product.description, description.replace("  \n", "\n"));
+    assert.deepEqual(view.product.image_urls, urls.slice(0, 8));
+    assert.equal(view.product.image_url, urls[0]);
   }
 });

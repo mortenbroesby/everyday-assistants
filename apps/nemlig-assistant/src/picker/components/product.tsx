@@ -1,8 +1,11 @@
+import { safeProductImageUrls } from "../../product-images.js";
 import styled from "@emotion/styled";
 import {
   Apple,
   Banana,
   Carrot,
+  ChevronLeft,
+  ChevronRight,
   Fish,
   Milk,
   Minus,
@@ -33,9 +36,7 @@ const SummaryContent = styled.span<{ $layout: SummaryLayout }>(
     width: "100%",
     minWidth: 0,
     gridTemplateColumns:
-      $layout === "detail"
-        ? "minmax(0, 2fr) minmax(0, 3fr)"
-        : "auto minmax(0, 1fr)",
+      $layout === "detail" ? "minmax(0, 1fr)" : "auto minmax(0, 1fr)",
     alignItems: $layout === "detail" ? "stretch" : "start",
     gap: $layout === "detail" ? "0" : "var(--space-3)",
     ...($layout === "list" && {
@@ -375,6 +376,112 @@ function productUnitPrice(product: CompleteProduct) {
   return unit ? `${amount}/${unit === "ltr" ? "l" : unit}` : amount;
 }
 
+function DetailPhotos({
+  view,
+  thumbnailSrc,
+}: {
+  view: CompleteProductView;
+  thumbnailSrc?: string;
+}) {
+  const primary = safeNemligImageUrl(view.product.image_url);
+  const photos = safeProductImageUrls([
+    primary,
+    ...(view.product.image_urls ?? []),
+  ]);
+  if (photos.length < 2) {
+    return (
+      <ProductThumbnail
+        view={view}
+        thumbnailSrc={thumbnailSrc ?? photos[0]}
+        layout="detail"
+      />
+    );
+  }
+  return (
+    <ProductPhotoGallery
+      photos={photos.map((photo) =>
+        photo === primary ? (thumbnailSrc ?? photo) : photo,
+      )}
+      product={view.product}
+      label={productName(view)}
+    />
+  );
+}
+
+export function ProductPhotoGallery({
+  photos,
+  product,
+  label,
+}: {
+  photos: string[];
+  product: CompleteProduct;
+  label: string;
+}) {
+  const track = useRef<HTMLSpanElement>(null);
+  const [index, setIndex] = useState(0);
+  const showPhoto = (position: number) => {
+    const strip = track.current;
+    if (strip) {
+      strip.scrollTo({ left: position * strip.clientWidth });
+    }
+  };
+  return (
+    <span className="detail-gallery" role="group" aria-label="Product photos">
+      <span
+        ref={track}
+        className="detail-photo-track"
+        onScroll={(event) => {
+          const strip = event.currentTarget;
+          if (strip.clientWidth) {
+            setIndex(Math.round(strip.scrollLeft / strip.clientWidth));
+          }
+        }}
+      >
+        {photos.map((photo, position) => (
+          <ProductVisualImage
+            key={photo}
+            image={photo}
+            alt={`${label}, photo ${position + 1} of ${photos.length}`}
+            product={product}
+            layout="detail"
+          />
+        ))}
+      </span>
+      <span className="detail-photo-navigation">
+        <ViewerButton
+          iconOnly
+          variant="ghost"
+          aria-label="Previous photo"
+          disabled={index === 0}
+          onClick={() => showPhoto(index - 1)}
+        >
+          <ChevronLeft aria-hidden="true" />
+        </ViewerButton>
+        <span className="detail-photo-dots">
+          {photos.map((photo, position) => (
+            <button
+              key={photo}
+              type="button"
+              aria-label={`Show photo ${position + 1} of ${photos.length}`}
+              aria-current={index === position ? "true" : undefined}
+              onClick={() => showPhoto(position)}
+            />
+          ))}
+        </span>
+        <ViewerButton
+          iconOnly
+          variant="ghost"
+          aria-label="Next photo"
+          disabled={index === photos.length - 1}
+          onClick={() => showPhoto(index + 1)}
+        >
+          <ChevronRight aria-hidden="true" />
+        </ViewerButton>
+      </span>
+    </span>
+  );
+}
+
 function CompleteProductSummary({
   view,
   quantity,
@@ -389,11 +496,19 @@ function CompleteProductSummary({
   const product = view.product;
   return (
     <SummaryContent $layout={layout}>
-      <ProductThumbnail
-        view={view}
-        thumbnailSrc={thumbnailSrc}
-        layout={layout}
-      />
+      {layout === "detail" ? (
+        <DetailPhotos
+          key={product.id}
+          view={view}
+          thumbnailSrc={thumbnailSrc}
+        />
+      ) : (
+        <ProductThumbnail
+          view={view}
+          thumbnailSrc={thumbnailSrc}
+          layout={layout}
+        />
+      )}
       <ProductCopy $layout={layout}>
         <ProductHeading>
           <strong data-product-name>{productName(view)}</strong>
@@ -551,6 +666,35 @@ export function QuantityControl({
 
 type ProductFact = { key: string; tabLabel: string; content: ReactNode };
 
+function ProductDescription({ text }: { text: string }) {
+  return (
+    <div className="product-description">
+      {text
+        .split(/\n+/u)
+        .filter(Boolean)
+        .map((line, index) => {
+          const heading = /^#{1,6}\s+(.+)$/u.exec(line);
+          if (heading) {
+            return <h3 key={index}>{heading[1]}</h3>;
+          }
+          return (
+            <FactBody key={index}>
+              {line
+                .split(/(\*\*[^*]+\*\*)/u)
+                .map((part, partIndex) =>
+                  part.startsWith("**") && part.endsWith("**") ? (
+                    <strong key={partIndex}>{part.slice(2, -2)}</strong>
+                  ) : (
+                    part
+                  ),
+                )}
+            </FactBody>
+          );
+        })}
+    </div>
+  );
+}
+
 function productFacts(product: CompleteProduct): ProductFact[] {
   const suppliedDetails =
     product.details?.filter((fact) => fact.key.trim() && fact.value.trim()) ??
@@ -560,7 +704,7 @@ function productFacts(product: CompleteProduct): ProductFact[] {
     facts.push({
       key: "Varebeskrivelse",
       tabLabel: "Beskrivelse",
-      content: <FactBody>{product.description}</FactBody>,
+      content: <ProductDescription text={product.description} />,
     });
   }
   if (product.declaration) {
@@ -615,7 +759,11 @@ function ProductFactTabs({ facts }: { facts: ProductFact[] }) {
   const selectedFact =
     facts.find((fact) => fact.key === activeFact) ?? facts[0];
   if (!selectedFact) {
-    return null;
+    return (
+      <p className="product-facts-unavailable">
+        Product information is unavailable for this item.
+      </p>
+    );
   }
   const selectedIndex = facts.indexOf(selectedFact);
   return (

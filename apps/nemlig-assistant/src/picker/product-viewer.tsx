@@ -9,6 +9,7 @@ import {
   safeNemligImageUrl,
   type ProductView,
 } from "../product-presentation.js";
+import { MAX_PRODUCT_PHOTOS } from "../product-images.js";
 import { viewerReviewSchema } from "../review-schema.js";
 import { toggleReviewDisclosure, ViewerPage } from "./viewer-page.js";
 import type {
@@ -424,6 +425,10 @@ function isProductView(value: unknown): value is ProductView {
     basketValid &&
     reviewValid &&
     detailsValid &&
+    (product.image_urls === undefined ||
+      (Array.isArray(product.image_urls) &&
+        product.image_urls.length <= MAX_PRODUCT_PHOTOS &&
+        product.image_urls.every((url) => typeof url === "string"))) &&
     stringArraysValid
   );
 }

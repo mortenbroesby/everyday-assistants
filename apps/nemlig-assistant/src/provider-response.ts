@@ -1,5 +1,6 @@
 import { compile } from "html-to-text";
 import { z } from "zod";
+import { MAX_PRODUCT_PHOTOS, safeProductImageUrls } from "./product-images.js";
 import { NemligError } from "./nemlig-error.js";
 
 const recordSchema = z.record(z.string(), z.unknown());
@@ -20,6 +21,7 @@ export interface Product {
   category: string;
   subcategory: string;
   imageUrl: string;
+  imageUrls?: string[];
   available: boolean | undefined;
   labels: string[];
   isOrganic: boolean | undefined;
@@ -121,6 +123,7 @@ export const asId = (value: unknown): number | undefined => {
 
 const convertProductText = compile({
   wordwrap: false,
+  preserveNewlines: true,
   selectors: [
     { selector: "a", options: { ignoreHref: true } },
     { selector: "img", format: "skip" },
@@ -140,11 +143,25 @@ const convertProductText = compile({
 });
 
 /** Converts untrusted provider markup to bounded plain text without fetching; raw input is capped before parsing. */
-const boundedText = (value: unknown, length: number): string | undefined => {
+const boundedText = (
+  value: unknown,
+  length: number,
+  multiline = false,
+): string | undefined => {
   const html = asString(value)?.slice(0, 16_384);
-  const text = html
-    ? convertProductText(html).replace(/\s+/gu, " ").trim()
-    : undefined;
+  if (!html) {
+    return undefined;
+  }
+  const converted = convertProductText(html);
+  const text = (
+    multiline
+      ? converted
+          .split("\n")
+          .map((line) => line.replace(/\s+/gu, " ").trim())
+          .join("\n")
+          .replace(/\n{3,}/gu, "\n\n")
+      : converted.replace(/\s+/gu, " ")
+  ).trim();
   return text ? text.slice(0, length) : undefined;
 };
 
@@ -395,11 +412,18 @@ export function normalizeStorefrontDetail(
   const crumbs = asRecords(item.breadcrumbs);
   const fields = storefrontProductFields(item);
   const general = asString(item.detailGeneral)?.slice(0, 4000);
-  return normalizeProducts(
+  const images = Array.isArray(item.images)
+    ? item.images.slice(0, MAX_PRODUCT_PHOTOS * 2)
+    : [];
+  const imageUrls = safeProductImageUrls([
+    ...images.map((image) => asRecord(image).source),
+    fields.PrimaryImage,
+  ]);
+  const product = normalizeProducts(
     [
       {
         ...fields,
-        PrimaryImage: asRecords(item.images)[0]?.source ?? fields.PrimaryImage,
+        PrimaryImage: imageUrls[0],
         Category: crumbs[0]?.title ?? fields.Category,
         SubCategory:
           crumbs.length > 2
@@ -418,6 +442,7 @@ export function normalizeStorefrontDetail(
     ],
     1,
   )[0]!;
+  return imageUrls.length > 1 ? { ...product, imageUrls } : product;
 }
 
 function favoriteCards(block: unknown): unknown[] {
@@ -539,7 +564,7 @@ export function normalizeProducts(value: unknown, limit?: number): Product[] {
     const labelsLower = labels.map((label) => label.toLocaleLowerCase("da-DK"));
     const category = asString(item.Category) ?? "";
     const subcategory = asString(item.SubCategory) ?? "";
-    const description = boundedText(item.Text, 2_000);
+    const description = boundedText(item.Text, 2_000, true);
     const declaration = boundedText(item.DeclarationLabel, 4_000);
     const categoryLower = category.toLocaleLowerCase("da-DK");
     const subcategoryLower = subcategory.toLocaleLowerCase("da-DK");

@@ -71,6 +71,12 @@ The system SHALL provide one reusable product presentation for product-bearing s
 - **WHEN** a product-bearing result includes image, name, brand, package size, package and unit prices, availability, labels, description, declaration, or structured details
 - **THEN** the shared card exposes the comparison facts and relevant labels, and offers an accessible disclosure for the supplied long-form and structured details without another provider request
 
+#### Scenario: Multiple supplied product photos
+
+- **WHEN** an expanded product has multiple distinct, supported photo URLs
+- **THEN** it shows one photo at a time and offers swipe navigation, previous and next photo buttons, and keyboard-accessible photo selectors directly below the image and above the product name
+- **AND** a product with one or zero supported photos keeps its photo or illustration without gallery selectors
+
 #### Scenario: Headless fallback
 
 - **WHEN** the host does not support the presentation resource

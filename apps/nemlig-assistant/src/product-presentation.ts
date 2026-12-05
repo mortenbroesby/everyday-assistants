@@ -1,27 +1,8 @@
 import type { Product } from "./client.js";
 import type { DetailedProductSearchItem } from "./product-discovery.js";
+import { safeNemligImageUrl, safeProductImageUrls } from "./product-images.js";
 
-export const IMAGE_ORIGINS = [
-  "https://nemlig.com",
-  "https://www.nemlig.com",
-  "https://product-images.nemlig.io",
-] as const;
-
-/** Keep provider-hosted images safe for model-visible product output. */
-export const safeNemligImageUrl = (value: unknown): string | undefined => {
-  if (typeof value !== "string") {
-    return undefined;
-  }
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" &&
-      IMAGE_ORIGINS.includes(url.origin as (typeof IMAGE_ORIGINS)[number])
-      ? url.href
-      : undefined;
-  } catch {
-    return undefined;
-  }
-};
+export { IMAGE_ORIGINS, safeNemligImageUrl } from "./product-images.js";
 
 export interface ProductCandidate {
   id: number | undefined;
@@ -42,6 +23,7 @@ export interface ProductCandidate {
   is_frozen: boolean | undefined;
   is_on_discount: boolean | undefined;
   image_url: string | undefined;
+  image_urls?: string[];
   labels: string[];
   tags: string[];
 }
@@ -108,6 +90,9 @@ const hasLabelSubstring = (
   ) ?? false;
 
 const productCandidate = (product: Product): ProductCandidate => {
+  const gallery =
+    product.imageUrls &&
+    safeProductImageUrls([product.imageUrl, ...product.imageUrls]);
   const organic = product.isOrganic || hasLabelSubstring(product.labels, "øko");
   return {
     id: product.id,
@@ -127,7 +112,8 @@ const productCandidate = (product: Product): ProductCandidate => {
     is_organic: organic,
     is_frozen: product.isFrozen,
     is_on_discount: product.isOnDiscount,
-    image_url: safeNemligImageUrl(product.imageUrl),
+    image_url: gallery?.[0] ?? safeNemligImageUrl(product.imageUrl),
+    ...(gallery && gallery.length > 1 ? { image_urls: gallery } : {}),
     labels: [...product.labels],
     tags: organic ? ["organic"] : [],
   };

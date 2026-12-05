@@ -815,7 +815,7 @@ test("product normalization turns provider HTML into bounded readable evidence",
   );
   assert.equal(
     product?.description,
-    "Mælk Mælk & kakao 1 l Læs mere Første Anden",
+    "Mælk\n\nMælk & kakao 1 l\n\nLæs mere\n\nFørste\n\nAnden",
   );
   assert.equal(product?.declaration, "MÆLK");
   assert.deepEqual(product?.details, [
