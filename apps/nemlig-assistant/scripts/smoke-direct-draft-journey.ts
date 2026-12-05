@@ -87,21 +87,6 @@ async function assertNarrowPhone(
   }
 }
 
-async function assertStickyAction(frame: FrameLocator, action: Locator) {
-  await assertOnPhoneScreen(action);
-  const card = frame.getByRole("main");
-  const distance = await card.evaluate((element) => {
-    element.scrollTop = 320;
-    return element.scrollTop;
-  });
-  assert.ok(
-    distance > 100,
-    "long draft must scroll to exercise the sticky action",
-  );
-  await assertOnPhoneScreen(action);
-  await card.evaluate((element) => (element.scrollTop = 0));
-}
-
 async function swipe(
   page: Page,
   target: Locator,
@@ -330,7 +315,17 @@ export async function verifyDirectDraftJourney(
     name: /^Add 11 available items to Nemlig basket.*207\.90 kr/u,
   });
   await assertNarrowPhone(page, frame, initialAction);
-  await assertStickyAction(frame, initialAction);
+  await frame.getByRole("main").evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  assert.ok(
+    await initialAction.evaluate(
+      (button) =>
+        button.getBoundingClientRect().top >=
+        button.closest("main")!.getBoundingClientRect().bottom,
+    ),
+    "The submit action must scroll offscreen above the end of a long draft",
+  );
   await capture("direct-draft-first-screen");
 
   const salmon = frame.locator('.product-action-row[data-product-id="100"]');
@@ -543,6 +538,7 @@ export async function verifyDirectDraftJourney(
   const finalAction = frame.getByRole("button", {
     name: /^Add 13 items to Nemlig basket.*309\.75 kr/u,
   });
+  await finalAction.scrollIntoViewIfNeeded();
   await assertOnPhoneScreen(finalAction);
   await capture("direct-draft-ready-to-submit");
   assert.equal(await page.evaluate(() => window.submissionAttempts), 0);
@@ -577,6 +573,6 @@ export async function verifyDirectDraftJourney(
   );
   await page.setViewportSize(viewport);
   console.log(
-    "375px direct draft: exception visible, salmon doubled, milk replaced, sticky 13-unit total verified and simulated basket read back.",
+    "375px direct draft: exception visible, salmon doubled, milk replaced, end-of-list 13-unit total verified and simulated basket read back.",
   );
 }

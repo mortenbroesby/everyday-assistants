@@ -1547,7 +1547,9 @@ export function ViewerPage({ model, actions, hostResources }: ViewerPageProps) {
                 </>
               )}
             <ActionFooter
-              sticky={directDraft && review.submission?.status !== "prepared"}
+              draftSubmit={
+                directDraft && review.submission?.status !== "prepared"
+              }
             >
               {review.submission?.status !== "prepared" && (
                 <Button

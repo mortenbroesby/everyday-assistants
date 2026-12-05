@@ -88,14 +88,14 @@ export function ViewerShell({
 
 export function ActionFooter({
   children,
-  sticky,
+  draftSubmit,
 }: {
   children: ReactNode;
-  sticky?: boolean;
+  draftSubmit?: boolean;
 }) {
   return (
     <Footer
-      className={sticky ? "draft-submit-bar" : undefined}
+      className={draftSubmit ? "draft-submit-bar" : undefined}
       data-viewer-component="action-footer"
     >
       {children}
