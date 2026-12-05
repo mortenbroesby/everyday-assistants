@@ -418,12 +418,15 @@ h2 {
 }
 .product-description h3 {
   margin: 0 0 var(--space-2);
-  font-size: 1rem;
 }
 .product-fact-panel p {
   color: var(--ink);
   font-size: 1rem;
   line-height: 1.6;
+}
+.product-description h3,
+.product-description p {
+  font-size: 0.9rem;
 }
 .product-fact-panel dl > div {
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
