@@ -990,16 +990,9 @@ export function ViewerPage({ model, actions, hostResources }: ViewerPageProps) {
     ? review && active
       ? review.items.length === 0
         ? "Start a shopping list in conversation."
-        : safeTitle === "Find an alternative"
+        : safeTitle === "Find an alternative" || directDraft
           ? undefined
-          : review.basketMode === "direct-basket"
-            ? [
-                draftSummary?.summary,
-                "Tap for details or swipe left for actions.",
-              ]
-                .filter(Boolean)
-                .join(" · ")
-            : "Changes save to this Nemlig shopping list automatically. Tap a product for details or swipe left for actions."
+          : "Changes save to this Nemlig shopping list automatically."
       : basket
         ? "Your current Nemlig basket. This view cannot change it."
         : screen.kind === "picker"

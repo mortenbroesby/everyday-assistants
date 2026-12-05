@@ -164,8 +164,10 @@ export async function verifyDirectDraftJourney(
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto(base + "/host-decision-first");
   const frame = page.frameLocator('iframe[title="viewer"]');
-  await frame.getByRole("heading", { name: "Your grocery draft" }).waitFor();
-  await assertOnPhoneScreen(frame.getByText(/^11 ready · 1 needs a choice\b/u));
+  await assertOnPhoneScreen(
+    frame.getByRole("heading", { name: "Your grocery draft" }),
+  );
+  assert.equal(await frame.locator(".intro").count(), 0);
   await page.evaluate(() => {
     window.frames[0]!.postMessage(
       {
