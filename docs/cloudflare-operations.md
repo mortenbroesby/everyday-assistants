@@ -649,3 +649,9 @@ logging and storage cost until stopped. External provider/platform limits remain
 Consumed CSRF hashes remain until signed expiry, with expired entries removed
 on the next action. Replay storage grows during that 15-minute lifetime and
 storage failures deny before provider work; no cleanup polling is introduced.
+
+### Catalogue photo delivery
+
+GET requests under `/ui/nemlig/photos/` accept numbered catalogue WebP filenames, including gallery angles such as `103368_2.webp`. Royal Gala's bundled static file wins before Worker routing. Other matching requests use the Worker and its regional cache, independently of Container startup or user sessions. Successful responses expire after four hours. Missing products are cached for one minute. Each public proxy invocation can count toward Workers usage, including cache hits. Browser caching reduces repeat requests. The family beta does not restrict who can request a public thumbnail URL.
+
+To suspend dynamic photo fetches, set the Worker environment variable `NEMLIG_PHOTO_PROXY_DISABLED=true` through the normal deployment configuration. The existing MCP kill switch also disables the dynamic route. Removing the photo override restores it. Already-cached browser copies can remain visible until expiry.

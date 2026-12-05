@@ -38,3 +38,16 @@ export function safeProductImageUrls(values: readonly unknown[]): string[] {
   }
   return [...urls];
 }
+
+export const CATALOGUE_PHOTO_ORIGIN = "https://product-images.nemlig.io";
+export const VIEWER_PHOTO_PREFIX = "/ui/nemlig/photos/";
+export const cataloguePhotoFilename = /^[1-9]\d{0,9}(?:_[1-9]\d?)?\.webp$/u;
+
+export function viewerPhotoPath(image: string): string | undefined {
+  const prefix = CATALOGUE_PHOTO_ORIGIN + "/";
+  const filename = image.slice(prefix.length);
+  if (image.startsWith(prefix) && cataloguePhotoFilename.test(filename)) {
+    return VIEWER_PHOTO_PREFIX + filename;
+  }
+  return undefined;
+}

@@ -1,5 +1,7 @@
 /// <reference types="@cloudflare/workers-types" />
 
+import { VIEWER_PHOTO_PREFIX } from "./product-images.js";
+import { serveCataloguePhoto } from "./photo-proxy.js";
 import { Container, getContainer } from "@cloudflare/containers";
 import type { OutboundHandlerContext } from "@cloudflare/containers";
 import type { OAuthTokenVerifier } from "@modelcontextprotocol/express";
@@ -58,6 +60,7 @@ interface ContainerEnv extends CloudflareEnv {
 }
 
 interface Env extends ContainerEnv {
+  NEMLIG_PHOTO_PROXY_DISABLED?: string;
   NEMLIG_LOCAL_BASKET_STORAGE: DurableObjectNamespace<OwnerLocalBasketStorage>;
 }
 
@@ -451,7 +454,20 @@ export { ContainerProxy } from "@cloudflare/containers";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    if (new URL(request.url).pathname.startsWith("/connect")) {
+    const pathname = new URL(request.url).pathname;
+    if (pathname.startsWith(VIEWER_PHOTO_PREFIX)) {
+      if (
+        env.MCP_ENABLED !== "true" ||
+        env.NEMLIG_PHOTO_PROXY_DISABLED === "true"
+      ) {
+        return new Response(null, { status: 503 });
+      }
+      return serveCataloguePhoto(
+        request,
+        await caches.open("nemlig-product-photos"),
+      );
+    }
+    if (pathname.startsWith("/connect")) {
       return handleOnboardingRequest(request, env, {
         async authenticate(token) {
           const config = loadGatewayConfig(env);
