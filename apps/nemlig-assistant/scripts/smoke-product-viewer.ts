@@ -553,6 +553,9 @@ try {
   ) => {
     const row = await openRowActions(targetFrame, productId);
     await row
+      .locator('.product-action-quantity [aria-expanded="false"]')
+      .click();
+    await row
       .getByRole("button", { name: `Increase quantity of ${label}` })
       .click();
   };
@@ -893,7 +896,8 @@ try {
   await capture("direct-draft-loading");
   await page.evaluate(() => window.resolveDeferredShow());
   await delayedFrame.locator(".progress-spinner").waitFor({ state: "hidden" });
-  await openRowActions(delayedFrame, 1);
+  const refreshed = await openRowActions(delayedFrame, 1);
+  await refreshed.getByRole("button", { name: /^Quantity of/ }).click();
   await delayedFrame
     .getByRole("button", { name: "Increase quantity of Synthetic milk" })
     .waitFor({ state: "visible" });
@@ -1207,6 +1211,9 @@ try {
     "show/select changed or cleaned up a native list",
   );
   const foreignRow = await openRowActions(pickerFrame, 8);
+  await foreignRow
+    .locator('.product-action-quantity [aria-expanded="false"]')
+    .click();
   await foreignRow
     .getByRole("button", { name: "Increase quantity of Foreign list product" })
     .click();

@@ -1433,6 +1433,9 @@ export const AppTabWalkthroughChecks: Story = {
       name: "Actions for Arla ØKO Minimælk",
     });
     await userEvent.click(
+      within(milkActions).getByRole("button", { name: /^Quantity of/ }),
+    );
+    await userEvent.click(
       within(milkActions).getByRole("button", {
         name: "Increase quantity of Arla ØKO Minimælk",
       }),

@@ -11,7 +11,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "../lab-ui/badge.js";
-import { type KeyboardEvent, type ReactNode, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { ProductView } from "../../product-presentation.js";
 import { safeNemligImageUrl } from "../../product-presentation.js";
 import { ViewerButton } from "./button.js";
@@ -139,26 +145,6 @@ const Chips = styled.span({
   display: "flex",
   flexWrap: "wrap",
   gap: "var(--space-1)",
-});
-const QuantityControlRoot = styled.div({
-  display: "grid",
-  width: "100%",
-  gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
-  alignItems: "center",
-  gap: "var(--space-2)",
-  marginTop: "var(--space-3)",
-  padding: "var(--space-2) 0",
-  borderTop: "1px solid var(--line)",
-  borderBottom: "1px solid var(--line)",
-  fontSize: ".82rem",
-  "& > :first-child": { gridColumn: "1 / -1" },
-  "& button": { width: "100%", padding: 0 },
-  "& [aria-live]": {
-    width: 28,
-    textAlign: "center",
-    fontWeight: 650,
-    fontVariantNumeric: "tabular-nums",
-  },
 });
 const Fact = styled.details({
   padding: 0,
@@ -485,37 +471,76 @@ export function QuantityControl({
   disabled: boolean;
   onQuantity?: (quantity: number) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const element = root.current;
+    if (!open || !element) {
+      return;
+    }
+    const dismiss = (event: PointerEvent) => {
+      if (!event.composedPath().includes(element)) {
+        setOpen(false);
+      }
+    };
+    element.ownerDocument.addEventListener("pointerdown", dismiss);
+    return () =>
+      element.ownerDocument.removeEventListener("pointerdown", dismiss);
+  }, [open]);
   return (
-    <QuantityControlRoot
+    <div
+      ref={root}
       className="product-action-quantity"
       data-viewer-component="quantity-control"
+      data-open={open}
+      onBlur={(event) => {
+        if (
+          event.relatedTarget &&
+          !event.currentTarget.contains(event.relatedTarget)
+        ) {
+          setOpen(false);
+        }
+      }}
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") {
+          event.stopPropagation();
+          setOpen(false);
+          toggle.current?.focus();
+        }
+      }}
     >
-      <span className="product-action-quantity-label">Quantity</span>
       <ViewerButton
+        ref={toggle}
         iconOnly
-        color="secondary"
-        aria-label={`Decrease quantity of ${label}`}
-        disabled={disabled || quantity <= 1}
-        onClick={() => onQuantity?.(quantity - 1)}
-      >
-        <Minus aria-hidden="true" />
-      </ViewerButton>
-      <span
-        className="product-action-quantity-value"
-        aria-live={disabled ? undefined : "polite"}
+        disabled={disabled}
+        aria-expanded={open}
+        aria-label={`Quantity of ${label}: ${quantity}`}
+        onClick={() => setOpen(!open)}
       >
         {quantity}
-      </span>
-      <ViewerButton
-        iconOnly
-        color="secondary"
-        aria-label={`Increase quantity of ${label}`}
-        disabled={disabled || quantity >= Number.MAX_SAFE_INTEGER}
-        onClick={() => onQuantity?.(quantity + 1)}
-      >
-        <Plus aria-hidden="true" />
       </ViewerButton>
-    </QuantityControlRoot>
+      <div className="quantity-options" inert={!open}>
+        <ViewerButton
+          iconOnly
+          color="secondary"
+          aria-label={`Decrease quantity of ${label}`}
+          disabled={disabled || quantity <= 1}
+          onClick={() => onQuantity?.(quantity - 1)}
+        >
+          <Minus aria-hidden="true" />
+        </ViewerButton>
+        <ViewerButton
+          iconOnly
+          color="secondary"
+          aria-label={`Increase quantity of ${label}`}
+          disabled={disabled || quantity >= Number.MAX_SAFE_INTEGER}
+          onClick={() => onQuantity?.(quantity + 1)}
+        >
+          <Plus aria-hidden="true" />
+        </ViewerButton>
+      </div>
+    </div>
   );
 }
 
