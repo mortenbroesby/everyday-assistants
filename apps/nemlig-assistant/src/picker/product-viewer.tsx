@@ -1,4 +1,9 @@
-import { useApp, useHostStyles } from "@modelcontextprotocol/ext-apps/react";
+import {
+  type AppState,
+  type UseAppOptions,
+  useApp,
+  useHostStyles,
+} from "@modelcontextprotocol/ext-apps/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   safeNemligImageUrl,
@@ -551,6 +556,27 @@ export function readPayload(value: unknown): ViewerScreen | undefined {
   }
   return undefined;
 }
+// A failed SDK handshake can only be restarted by mounting a new connection.
+// The card owns the draft and operation state across that restart.
+function ViewerConnection({
+  onAppCreated,
+  onChange,
+}: {
+  onAppCreated: NonNullable<UseAppOptions["onAppCreated"]>;
+  onChange: (state: AppState) => void;
+}) {
+  const { app, isConnected, error } = useApp({
+    appInfo: { name: "nemlig-product-viewer", version: "10.0.0" },
+    capabilities: {},
+    onAppCreated,
+  });
+  useHostStyles(app, app?.getHostContext());
+  useEffect(() => {
+    onChange({ app, isConnected, error });
+  }, [app, isConnected, error, onChange]);
+  return null;
+}
+
 // The adapter intentionally owns all host state and authority checks.
 // fallow-ignore-next-line complexity
 export function ProductViewer() {
@@ -924,61 +950,59 @@ export function ProductViewer() {
     },
     [deactivateReview],
   );
-  const {
-    app: connectedApp,
-    isConnected,
-    error,
-  } = useApp({
-    appInfo: { name: "nemlig-product-viewer", version: "10.0.0" },
-    capabilities: {},
-    onAppCreated: (host) => {
-      host.ontoolresult = (result) => applyPayload(result);
-      host.ontoolcancelled = () => {
-        cancelledCallPending.current = true;
+  const [connection, setConnection] = useState<AppState>({
+    app: null,
+    isConnected: false,
+    error: null,
+  });
+  const { app: connectedApp, isConnected, error } = connection;
+  const [connectionAttempt, setConnectionAttempt] = useState(0);
+  const onAppCreated: NonNullable<UseAppOptions["onAppCreated"]> = (host) => {
+    host.ontoolresult = (result) => applyPayload(result);
+    host.ontoolcancelled = () => {
+      cancelledCallPending.current = true;
+      cancellationEpoch.current++;
+      activeToolController.current?.abort();
+      if (
+        !recoverInterruptedDraft(
+          "The action was cancelled. Your current products and quantities remain visible; review them before continuing.",
+        )
+      ) {
+        ignorePassivePayloads.current = true;
+        deactivateReview();
+        setScreen({ kind: "cancelled" });
+        setMessage(
+          "Request cancelled. Continue in conversation when you are ready.",
+        );
+      }
+    };
+    host.onerror = () => {
+      if (cancelledCallPending.current) {
+        return;
+      }
+      if (
+        callLock.current &&
+        (activeReview.current?.review.shoppingListId !== undefined ||
+          activeDraftUpdate.current)
+      ) {
         cancellationEpoch.current++;
         activeToolController.current?.abort();
-        if (
-          !recoverInterruptedDraft(
-            "The action was cancelled. Your current products and quantities remain visible; review them before continuing.",
-          )
-        ) {
-          ignorePassivePayloads.current = true;
-          deactivateReview();
-          setScreen({ kind: "cancelled" });
-          setMessage(
-            "Request cancelled. Continue in conversation when you are ready.",
-          );
-        }
-      };
-      host.onerror = () => {
-        if (cancelledCallPending.current) {
-          return;
-        }
-        if (
-          callLock.current &&
-          (activeReview.current?.review.shoppingListId !== undefined ||
-            activeDraftUpdate.current)
-        ) {
-          cancellationEpoch.current++;
-          activeToolController.current?.abort();
-        }
-        if (
-          !recoverInterruptedDraft(
-            "The shopping-list connection failed. Your current products and quantities remain visible; review them before continuing.",
-          )
-        ) {
-          ignorePassivePayloads.current = true;
-          deactivateReview();
-          setScreen({
-            kind: "error",
-            message:
-              "The shopping-list connection failed. Refresh the list or continue in conversation.",
-          });
-        }
-      };
-    },
-  });
-  useHostStyles(connectedApp, connectedApp?.getHostContext());
+      }
+      if (
+        !recoverInterruptedDraft(
+          "The shopping-list connection failed. Your current products and quantities remain visible; review them before continuing.",
+        )
+      ) {
+        ignorePassivePayloads.current = true;
+        deactivateReview();
+        setScreen({
+          kind: "error",
+          message:
+            "The shopping-list connection failed. Refresh the list or continue in conversation.",
+        });
+      }
+    };
+  };
   useEffect(
     () => () => {
       activeToolController.current?.abort();
@@ -1605,7 +1629,12 @@ export function ProductViewer() {
   };
   const refreshCurrentDraftList = async () => {
     if (!connectedApp || !isConnected) {
-      setMessage("Reconnect to refresh the products shown in this card.");
+      if (error) {
+        autoRefreshListId.current = undefined;
+        setConnection({ app: null, isConnected: false, error: null });
+        setConnectionAttempt((attempt) => attempt + 1);
+      }
+      setMessage("Connecting to refresh the products shown in this card…");
       return;
     }
     const knownReview =
@@ -1809,7 +1838,7 @@ export function ProductViewer() {
     }
   }
 
-  return (
+  const card = (
     <ViewerPage
       model={{
         screen,
@@ -1817,7 +1846,10 @@ export function ProductViewer() {
         reviewDisclosures,
         pendingQuantities,
         thumbnails,
-        message,
+        message:
+          !isConnected && error && screen.kind === "review"
+            ? "The card could not connect. Refresh to reconnect and check this draft."
+            : message,
         connectionMessage: !isConnected
           ? error
             ? "Could not connect to the shopping-list host."
@@ -1881,5 +1913,15 @@ export function ProductViewer() {
         onSendFollowUp: (text) => void sendFollowUp(text),
       }}
     />
+  );
+  return (
+    <>
+      {card}
+      <ViewerConnection
+        key={connectionAttempt}
+        onAppCreated={onAppCreated}
+        onChange={setConnection}
+      />
+    </>
   );
 }
