@@ -38,7 +38,11 @@ export const viewerToolCallOptions = (signal: AbortSignal) => ({
 
 declare global {
   interface Window {
-    openai?: { toolOutput?: unknown };
+    openai?: {
+      toolOutput?: unknown;
+      widgetState?: unknown;
+      setWidgetState?: (state: Record<string, unknown>) => void | Promise<void>;
+    };
   }
 }
 
@@ -75,6 +79,9 @@ export function progressMessage(name: string, args: Record<string, unknown>) {
   }
   if (name === "save_basket_as_shopping_list") {
     return "Saving the entire current Nemlig basket as a shopping list…";
+  }
+  if (name === "recover_product_review") {
+    return "Recovering your temporary draft…";
   }
   if (name === "start_product_review") {
     return startReviewProgress(args);
@@ -343,6 +350,130 @@ function matchesDirectReplayTarget(
     review.reviewContextId === target.reviewContextId
   );
 }
+function hasDraftOperation(review: Review) {
+  return Boolean(
+    review.submissionAttempted ||
+    review.submission ||
+    review.operationStatus ||
+    review.saveStatus ||
+    review.updateStatus,
+  );
+}
+
+export function recoveredDraftTarget(
+  screen: ViewerScreen | undefined,
+  source: DirectReplayTarget | undefined,
+  previous: Review | undefined,
+) {
+  if (
+    !source ||
+    !previous ||
+    !matchesDirectReplayTarget(previous, source) ||
+    hasDraftOperation(previous) ||
+    screen?.kind !== "review" ||
+    screen.review.basketMode !== "direct-basket" ||
+    hasDraftOperation(screen.review)
+  ) {
+    return undefined;
+  }
+  const fresh = directReplayTarget(reviewTargetArgs(screen.review));
+  if (
+    !fresh ||
+    fresh.draftId === source.draftId ||
+    fresh.reviewContextId === source.reviewContextId
+  ) {
+    return undefined;
+  }
+  const quantities = new Map(
+    previous.items.map((item) => [item.product_id, item.quantity]),
+  );
+  if (
+    !quantities.size ||
+    quantities.size !== previous.items.length ||
+    quantities.size !== screen.review.items.length
+  ) {
+    return undefined;
+  }
+  for (const { product_id, quantity } of screen.review.items) {
+    if (quantities.get(product_id) !== quantity) {
+      return undefined;
+    }
+    quantities.delete(product_id);
+  }
+  return fresh;
+}
+
+type DraftBinding = { source: DirectReplayTarget; current: DirectReplayTarget };
+
+function readDraftBinding(state: unknown): DraftBinding | undefined {
+  const binding = isRecord(state) ? state.nemligDraftRecovery : undefined;
+  if (!isRecord(binding)) {
+    return undefined;
+  }
+  const valid = (target: unknown): target is DirectReplayTarget =>
+    isRecord(target) &&
+    typeof target.draftId === "string" &&
+    typeof target.reviewContextId === "string" &&
+    viewerReviewSchema.shape.draftId.safeParse(target.draftId).success &&
+    viewerReviewSchema.shape.reviewContextId.safeParse(target.reviewContextId)
+      .success;
+  return valid(binding.source) && valid(binding.current)
+    ? { source: binding.source, current: binding.current }
+    : undefined;
+}
+
+/** Persist identifiers only. Old product rows and approval state belong to the old target. */
+export function restoredDraftScreen(
+  screen: ViewerScreen | undefined,
+  state: unknown,
+): ViewerScreen | undefined {
+  const binding = readDraftBinding(state);
+  if (
+    !binding ||
+    screen?.kind !== "review" ||
+    !matchesDirectReplayTarget(screen.review, binding.source) ||
+    hasDraftOperation(screen.review)
+  ) {
+    return undefined;
+  }
+  return {
+    kind: "review",
+    active: false,
+    review: {
+      basketMode: "direct-basket",
+      ...binding.current,
+      destination: "ready",
+      items: [],
+    },
+  };
+}
+
+function rememberDraftBinding(
+  source: DirectReplayTarget,
+  current: DirectReplayTarget,
+) {
+  const host = window.openai;
+  if (!host?.setWidgetState) {
+    return;
+  }
+  const old = readDraftBinding(host.widgetState);
+  const original =
+    old?.current.draftId === source.draftId &&
+    old.current.reviewContextId === source.reviewContextId
+      ? old.source
+      : source;
+  try {
+    void Promise.resolve(
+      host.setWidgetState({
+        ...(isRecord(host.widgetState) ? host.widgetState : {}),
+        nemligDraftRecovery: { source: original, current },
+      }),
+    ).catch(() => undefined);
+  } catch {
+    // The host can decline persistence; the mounted card still owns the fresh target.
+  }
+}
+
 function isPositiveSafeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
@@ -619,15 +750,19 @@ function ViewerConnection({
 // fallow-ignore-next-line complexity
 export function ProductViewer() {
   const [screen, setScreen] = useState<ViewerScreen>(() => {
-    const initial =
-      typeof window === "undefined"
-        ? undefined
-        : readPayload(window.openai?.toolOutput);
-    return initial?.kind === "review"
-      ? { ...initial, active: false }
-      : initial?.kind === "replayed"
-        ? { kind: "loading" }
-        : (initial ?? { kind: "loading" });
+    const host = typeof window === "undefined" ? undefined : window.openai;
+    const initial = readPayload(host?.toolOutput);
+    if (initial?.kind === "review") {
+      return (
+        restoredDraftScreen(initial, host?.widgetState) ?? {
+          ...initial,
+          active: false,
+        }
+      );
+    }
+    return initial && initial.kind !== "replayed"
+      ? initial
+      : { kind: "loading" };
   });
   const [baskets, setBaskets] = useState<BasketSummary[]>(() =>
     screen.kind === "picker" ? screen.baskets : [],
@@ -692,7 +827,7 @@ export function ProductViewer() {
   >();
   const recreationAttempt = useRef<string | undefined>(undefined);
   const [recreationStatus, setRecreationStatus] = useState<
-    "sending" | "sent" | "unknown" | "manual"
+    "sending" | "unknown"
   >("sending");
   const submissionFailure = useRef<string | undefined>(undefined);
   const submissionNoWrite = useRef(false);
@@ -816,7 +951,12 @@ export function ProductViewer() {
       if (!current && callLock.current) {
         return true;
       }
-      const next = readPayload(payload);
+      const parsed = readPayload(payload);
+      const restored =
+        !current &&
+        !activeReview.current &&
+        restoredDraftScreen(parsed, window.openai?.widgetState);
+      const next = restored || parsed;
       if (!current && ignorePassivePayloads.current) {
         return true;
       }
@@ -910,7 +1050,9 @@ export function ProductViewer() {
         if (!transition.sameReview) {
           setReviewDisclosures(new Map());
         }
-        const { state } = transition;
+        const state = restored
+          ? { review: transition.state.review, active: false }
+          : transition.state;
         if (current && nextTargetId) {
           autoRefreshListId.current = nextTargetId;
         }
@@ -1289,7 +1431,7 @@ export function ProductViewer() {
     const requestController = new AbortController();
     activeToolController.current = requestController;
     activeDraftUpdate.current =
-      name === "update_product_review" &&
+      (name === "update_product_review" || name === "recover_product_review") &&
       activeReview.current?.review.basketMode === "direct-basket";
     if (!mode) {
       setPendingTool(name);
@@ -1333,6 +1475,17 @@ export function ProductViewer() {
           "The temporary draft response does not match this card.",
         );
       }
+      if (name === "recover_product_review") {
+        const replacement = recoveredDraftTarget(
+          response,
+          exactDraft,
+          activeReview.current?.review,
+        );
+        if (!replacement || !exactDraft) {
+          return false;
+        }
+        rememberDraftBinding(exactDraft, replacement);
+      }
       const targetOperation =
         name === "submit_product_review"
           ? "submit"
@@ -1357,7 +1510,9 @@ export function ProductViewer() {
       }
       if (
         !background &&
-        (name === "submit_product_review" || name === "update_product_review")
+        (name === "submit_product_review" ||
+          name === "update_product_review" ||
+          name === "recover_product_review")
       ) {
         ignorePassivePayloads.current = true;
       }
@@ -1379,6 +1534,9 @@ export function ProductViewer() {
       }
       return true;
     } catch (cause) {
+      if (name === "recover_product_review") {
+        return false;
+      }
       if (
         name === "update_product_review" &&
         !background &&
@@ -1643,38 +1801,46 @@ export function ProductViewer() {
         : "Continue in conversation to review or edit your temporary basket draft.",
     );
   };
-  const recreationPrompt =
+  const canRecover =
     screen.kind === "review" &&
     screen.exactDraftUnavailable &&
-    review?.draftId &&
+    review?.basketMode === "direct-basket" &&
+    review.draftId &&
+    review.reviewContextId &&
     review.items.length > 0 &&
     !submitBlocked &&
     !submissionFailure.current &&
-    !review.submissionAttempted &&
-    !review.submission &&
-    !review.operationStatus
-      ? "Use Nemlig Assistant to create one new temporary draft with start_product_review and the exact items below. Display it inline once with show_product_review using the returned draft and context IDs. Stop on uncertainty. Do not retry or carry over approvals. Do not access or modify the real basket or saved lists. Items: " +
-        JSON.stringify(
-          review.items.map(({ product_id, quantity }) => ({
-            product_id,
-            quantity,
-          })),
-        )
-      : undefined;
+    !hasDraftOperation(review);
   const recreateDraft = async () => {
     if (
-      !recreationPrompt ||
-      !review?.draftId ||
+      !canRecover ||
+      !review.draftId ||
+      callLock.current ||
+      !isConnected ||
       recreationAttempt.current === review.draftId
     ) {
       return;
     }
-    const draftId = review.draftId;
-    recreationAttempt.current = draftId;
+    const source = review.draftId;
+    recreationAttempt.current = source;
     setRecreationStatus("sending");
-    const status = await sendHostMessage(recreationPrompt);
-    if (recreationAttempt.current === draftId) {
-      setRecreationStatus(status);
+    const ok = await call(
+      "recover_product_review",
+      {
+        ...reviewTargetArgs(review),
+        items: review.items.map(({ product_id, quantity }) => ({
+          product_id,
+          quantity,
+        })),
+      },
+      true,
+      true,
+      false,
+      false,
+      selectionContext(),
+    );
+    if (!ok && recreationAttempt.current === source) {
+      setRecreationStatus("unknown");
     }
   };
   const openPicker = async () => {
@@ -2089,9 +2255,9 @@ export function ProductViewer() {
               ? "The card could not connect. It will check this draft again automatically."
               : "The card could not connect. Refresh to reconnect and check this list."
             : message,
-        recreation: recreationPrompt
+        recreation: canRecover
           ? {
-              prompt: recreationPrompt,
+              disabled: busy || !isConnected,
               status:
                 recreationAttempt.current === review?.draftId
                   ? recreationStatus

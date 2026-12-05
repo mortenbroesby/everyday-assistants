@@ -99,8 +99,8 @@ export type ViewerPageModel = {
   thumbnails: ReadonlyMap<ProductView, string>;
   message: string;
   recreation?: {
-    prompt: string;
-    status: "ready" | "sending" | "sent" | "manual" | "unknown";
+    disabled: boolean;
+    status: "ready" | "sending" | "unknown";
   };
   connectionMessage?: string;
   busy: boolean;
@@ -857,33 +857,23 @@ export function ViewerPage({ model, actions, hostResources }: ViewerPageProps) {
       {recreation.status === "ready" ? (
         <>
           <p>
-            Start a new temporary draft with the products and quantities shown
-            here. The new card will appear in this conversation for review.
+            Recover the products and quantities shown here in a new temporary
+            draft on this card.
           </p>
-          <Button color="primary" onClick={actions.onRecreateDraft}>
-            Recreate draft in conversation
+          <Button
+            color="primary"
+            disabled={recreation.disabled}
+            onClick={actions.onRecreateDraft}
+          >
+            Recover draft here
           </Button>
         </>
       ) : (
         <p role="status">
-          {
-            {
-              sending: "Sending the request to this conversation…",
-              sent: "Request sent. Look for the new draft in this conversation.",
-              manual:
-                "The card could not send a message. Copy the request into this conversation to create the draft.",
-              unknown:
-                "Delivery is unconfirmed. Check this conversation for the request.",
-            }[recreation.status]
-          }
+          {recreation.status === "sending"
+            ? "Recovering your temporary draft…"
+            : "Recovery could not be confirmed. Your last confirmed products remain visible."}
         </p>
-      )}
-      {recreation.status === "manual" && (
-        <textarea
-          readOnly
-          aria-label="New draft request"
-          value={recreation.prompt}
-        />
       )}
     </section>
   );

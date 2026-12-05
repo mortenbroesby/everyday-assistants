@@ -418,22 +418,23 @@ document.getElementById('cached').onclick = async () => {
   await fetch('/restart',{method:'POST'});
   frame.contentWindow.dispatchEvent(new Event('pageshow'));
   await wait(()=>widgetResults.at(-1)?.structuredContent?.unavailable===true);
-  const recreate=()=>[...doc().querySelectorAll('[role="dialog"] button')].find(button=>button.textContent.trim()==='Recreate draft in conversation');
-  await wait(()=>recreate());
-  check(conversationMessages===0&&widgetCalls.length===widgetCallCount+1,'Missing draft dispatched recreation without a tap');
-  recreate().click(); recreate()?.click();
-  await wait(()=>conversationMessages===1);
-  check(widgetCalls.length===widgetCallCount+1,'Card made an extra tool call while handing off recreation');
-  const handoff=window.lastConversationMessage;
-  const items=JSON.parse(handoff.split('Items: ')[1]);
-  check(JSON.stringify(items)===JSON.stringify(exact.items.map(({product_id,quantity})=>({product_id,quantity}))),'Recreation handoff changed the displayed selection');
-  check(!handoff.includes(exact.draftId)&&!handoff.includes(exact.reviewContextId)&&handoff.includes('Do not access or modify the real basket'),'Recreation handoff carried old authority');
-  const recreated=await call({name:'start_product_review',arguments:{items}});
-  const shown=await display(recreated);
-  check(shown.structuredContent?.review?.draftId!==exact.draftId&&shown.structuredContent?.review?.reviewContextId!==exact.reviewContextId&&JSON.stringify(shown.structuredContent?.review?.items.map(({product_id,quantity})=>({product_id,quantity})))===JSON.stringify(items),'Host follow-up did not open a new exact draft');
+  const recover=()=>[...doc().querySelectorAll('[role="dialog"] button')].find(button=>button.textContent.trim()==='Recover draft here');
+  await wait(()=>recover());
+  check(conversationMessages===0&&widgetCalls.length===widgetCallCount+1,'Missing draft dispatched recovery without a tap');
+  const originalDocument=doc();
+  recover().click(); recover()?.click();
+  await wait(()=>title()==='Your grocery draft'&&quantityText(1)==='2 ×');
+  const recoveryCalls=widgetCalls.filter(call=>call.name==='recover_product_review');
+  const replacement=widgetResults.find(result=>result.name==='recover_product_review')?.structuredContent?.review;
+  const items=exact.items.map(({product_id,quantity})=>({product_id,quantity}));
+  check(recoveryCalls.length===1&&doc()===originalDocument&&conversationMessages===0,'Recovery must stay in the same card without a chat message');
+  check(replacement?.draftId&&replacement.draftId!==exact.draftId&&replacement.reviewContextId&&replacement.reviewContextId!==exact.reviewContextId,'Replacement reused a stale identity');
+  check(JSON.stringify(replacement.items.map(({product_id,quantity})=>({product_id,quantity})))===JSON.stringify(items),'Recovery changed the selection');
+  frame.contentWindow.dispatchEvent(new Event('pageshow'));
+  await wait(()=>widgetCalls.some(call=>call.name==='update_product_review'&&call.arguments.action.kind==='show'&&call.arguments.draft_id===replacement.draftId&&call.arguments.review_context_id===replacement.reviewContextId));
   const finalStats=await fetch('/stats').then(r=>r.json());
-  check(finalStats.basketWrites===0&&finalStats.nativeListWrites===0&&finalStats.basketReads===0,'Recreation consulted the real basket or changed a saved list');
-  status.textContent='PASS: cached read survived outage; expired draft recreated by explicit host handoff';
+  check(finalStats.basketWrites===0&&finalStats.nativeListWrites===0&&finalStats.basketReads===0,'Recovery consulted the real basket or changed a saved list');
+  status.textContent='PASS: cached read survived outage; expired draft recovered in its original card';
  } catch(error){status.textContent='FAIL: '+error.message+' | screen: '+(title()||'unavailable')+' | calls: '+JSON.stringify(widgetCalls.map(call=>({name:call.name,action:call.arguments.action?.kind,draft_id:call.arguments.draft_id})))+' | results: '+JSON.stringify(widgetResults.map(result=>({name:result.name,isError:result.isError,text:result.text})));} finally{run.disabled=false;}
 };
 // Runs against the actual iframe DOM, MCP transport, and fake native-list provider.
@@ -862,6 +863,7 @@ const server = createServer((req, res) => {
       if (
         ![
           "start_product_review",
+          "recover_product_review",
           "show_product_review",
           "update_product_review",
           "submit_product_review",

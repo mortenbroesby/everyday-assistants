@@ -2432,3 +2432,95 @@ test("suggestions preserve every evidenced dietary label; explicit search preser
     );
   }
 });
+
+test("recovery never recreates a concurrently opening draft or one with a prior submission", async () => {
+  const target = {
+    draftId: "11111111-1111-4111-8111-111111111111",
+    reviewContextId: "22222222-2222-4222-8222-222222222222",
+  };
+  const items = [{ product_id: 7, quantity: 3 }];
+  const owner = "owner";
+  const service = new ProductReviewService(client);
+  const durable = createDurableReviewJournal(owner);
+  const recover = (
+    instance: ProductReviewService,
+    session = owner,
+    journal = durable.journal,
+  ) =>
+    instance.recoverDirectBasket(
+      session,
+      target,
+      items,
+      undefined,
+      journal,
+      owner,
+    );
+  const [first, second] = await Promise.allSettled([
+    recover(service),
+    recover(service, "another-session"),
+  ]);
+  assert.equal(first.status, "fulfilled");
+  assert.equal(second.status, "rejected");
+  assert.equal(first.value.submission, undefined);
+  const replacementId = first.value.draftId!;
+  for (const id of [replacementId, target.draftId]) {
+    const receipt = createDurableReviewJournal(owner);
+    await receipt.journal.write({
+      operationId: `direct-basket-submit:${id}`,
+      generation: "33333333-3333-4333-8333-333333333333",
+      accountIdentity: "fixture-account",
+      kind: "submit",
+      name: "Direct basket draft",
+      items: [{ productId: 7, quantity: 3 }],
+    });
+    const restarted = new ProductReviewService(client);
+    await assert.rejects(
+      recover(restarted, owner, receipt.journal),
+      /submission record/u,
+    );
+    assert.equal(restarted.active(owner), undefined);
+  }
+});
+
+test("an expired review requires its original exact identifiers and authenticated owner", async () => {
+  let now = 0;
+  const service = new ProductReviewService(client, { now: () => now });
+  const owner = "household\0conversation";
+  const items = [{ product_id: 7, quantity: 3 }];
+  const initial = await service.startDirectBasket(owner, items);
+  const target = {
+    draftId: initial.draftId!,
+    reviewContextId: initial.reviewContextId!,
+  };
+  now += DRAFT_IDLE_TIMEOUT_MS;
+  await assert.rejects(
+    service.recoverDirectBasket(
+      "elsewhere\0chat",
+      target,
+      items,
+      undefined,
+      undefined,
+      "elsewhere",
+    ),
+    /identifiers/u,
+  );
+  await assert.rejects(
+    service.recoverDirectBasket(
+      owner,
+      { ...target, reviewContextId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" },
+      items,
+    ),
+    /identifiers/u,
+  );
+  const replacement = await service.recoverDirectBasket(
+    owner,
+    target,
+    items,
+    undefined,
+    undefined,
+    "household",
+  );
+  assert.notEqual(replacement.draftId, initial.draftId);
+  assert.notEqual(replacement.reviewContextId, initial.reviewContextId);
+  assert.equal(replacement.items[0]?.quantity, 3);
+});

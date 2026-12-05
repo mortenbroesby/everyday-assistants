@@ -696,6 +696,7 @@ Only explicit Submit may add to the actual basket. Verify additive basket readba
       draftId?: string;
       reviewContextId?: string;
       allowMissingReviewContext?: boolean;
+      recovery?: boolean;
     },
   ): string => {
     const session = ctx.mcpReq._meta?.["openai/session"];
@@ -740,6 +741,9 @@ Only explicit Submit may add to the actual basket. Verify additive basket readba
       const principalPrefix = `${requestContext.principalKey}\0`;
       if (session) {
         return `${principalPrefix}${session}`;
+      }
+      if (target?.recovery) {
+        return `${principalPrefix}recovery\0${target.draftId}\0${target.reviewContextId}`;
       }
       // Stateless MCP requests cannot safely share an implicit list selection.
       return `${principalPrefix}${randomUUID()}`;
@@ -1572,6 +1576,48 @@ Only explicit Submit may add to the actual basket. Verify additive basket readba
           })
         : runAuthenticatedRead("update_product_review_conversation", perform);
     },
+  );
+
+  registerTool(
+    "recover_product_review",
+    {
+      title: "Recover this temporary basket draft",
+      description:
+        "After an explicit tap on an unavailable draft, prepare a replacement from the displayed exact products and quantities. This action only changes the temporary draft.",
+      inputSchema: z
+        .object({
+          draft_id: z.string().uuid().toLowerCase(),
+          review_context_id: z.string().uuid().toLowerCase(),
+          items: addReviewActionSchema.shape.items,
+        })
+        .strict(),
+      outputSchema: z.object({ review: reviewSnapshotSchema }),
+      annotations: reviewActionAnnotations,
+      _meta: { ui: { visibility: ["app"] }, "openai/widgetAccessible": true },
+    },
+    ({ draft_id, review_context_id, items }, ctx) =>
+      runMcpOperation("recover_product_review", async () => {
+        const target = {
+          draftId: draft_id,
+          reviewContextId: review_context_id,
+        };
+        const owner = reviewOwner(ctx, {
+          ...target,
+          recovery: true,
+          allowMissingReviewContext: true,
+        });
+        await ensureLoggedIn(client, loadCredentials);
+        return success({
+          review: await reviews.recoverDirectBasket(
+            owner,
+            target,
+            items,
+            ctx.mcpReq.signal,
+            reviewOperationJournal(ctx.mcpReq.signal),
+            requestContext?.principalKey,
+          ),
+        });
+      }),
   );
 
   // Keep these names for already-open supported cards using the current contract.

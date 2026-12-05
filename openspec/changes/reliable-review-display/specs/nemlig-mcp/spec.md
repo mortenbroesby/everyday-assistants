@@ -114,9 +114,14 @@ Display SHALL accept an exact draft/context pair or an existing active draft sel
 #### Scenario: Explicit request to recreate an unavailable draft
 
 - **WHEN** a card reads its exact temporary draft and the service confirms it is unavailable
-- **THEN** the card may offer to request a new temporary draft in conversation from the last displayed product IDs and quantities
-- **AND** only an explicit user choice initiates the handoff, without transferring old handles or basket approval
+- **THEN** the card SHALL offer to recover the last confirmed product IDs and quantities in the same card when the displayed draft is eligible
+- **AND** an explicit tap SHALL create or reconnect to the replacement temporary draft, with fresh identifiers and without sending a conversation message, accessing the real basket, or transferring approval
 - **AND** a connection error, mismatched response or unconfirmed basket operation cannot enable recreation or cause an automatic replay of a write
+
+#### Scenario: Continue editing after recovery
+
+- **WHEN** the service confirms an eligible replacement and the user edits its quantity or refreshes the card
+- **THEN** the card SHALL target only the confirmed replacement, even if the host repeats the old snapshot
 
 #### Scenario: Invalid explicit pair
 - **WHEN** a handle is foreign, stale, mismatched, or only one member of the pair is supplied

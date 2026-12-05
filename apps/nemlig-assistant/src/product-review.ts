@@ -8,7 +8,7 @@ import {
   type ApplyResult,
   NativeTransferUnconfirmedError,
 } from "./basket-result.js";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { NemligError } from "./nemlig-error.js";
 import {
   BasketAdditionError,
@@ -30,6 +30,36 @@ import { createProductView, type ProductView } from "./product-presentation.js";
 import type { ReviewItem, ReviewSnapshot } from "./review-schema.js";
 import { runReadPool } from "./read-coordination.js";
 import type { LocalBasketCommand, ReviewOperation } from "./local-basket.js";
+
+type DraftIdentifiers = { draftId: string; reviewContextId: string };
+
+// A name-based UUIDv8 binds retries to the same draft submission fence across restarts.
+const recoveryDraftId = (
+  principal: string,
+  target: DraftIdentifiers,
+): string => {
+  const bytes = createHash("sha256")
+    .update(
+      JSON.stringify([
+        "recover-product-review",
+        principal,
+        target.draftId,
+        target.reviewContextId,
+      ]),
+    )
+    .digest()
+    .subarray(0, 16);
+  bytes[6] = (bytes[6]! & 0x0f) | 0x80;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join("-");
+};
 
 export type ReviewDestination = ReviewSnapshot["destination"];
 /** Bounds transient draft payloads while allowing a full family shopping trip. */
@@ -251,8 +281,12 @@ const available = (view: ProductView): boolean =>
 /** Private, bounded, temporary state. Local edits cannot call a provider mutation. */
 export class ProductReviewService {
   private readonly drafts = new Map<string, StoredReview>();
-  private readonly expiredDraftIds = new Set<string>();
+  private readonly expiredDrafts = new Map<
+    string,
+    { owner: string; reviewContextId?: string }
+  >();
   private readonly startingOwners = new Set<string>();
+  private readonly recoveringDraftIds = new Set<string>();
   private readonly now: () => number;
 
   constructor(
@@ -334,12 +368,14 @@ export class ProductReviewService {
   private expireDraft(owner: string, stored: StoredReview): void {
     const draftId = stored.snapshot.draftId;
     if (draftId) {
-      const key = `${owner}\0${draftId}`;
-      this.expiredDraftIds.add(key);
-      if (this.expiredDraftIds.size > 32) {
-        const oldest = this.expiredDraftIds.values().next().value;
+      this.expiredDrafts.set(draftId, {
+        owner,
+        reviewContextId: stored.snapshot.reviewContextId,
+      });
+      if (this.expiredDrafts.size > 32) {
+        const oldest = this.expiredDrafts.keys().next().value;
         if (oldest) {
-          this.expiredDraftIds.delete(oldest);
+          this.expiredDrafts.delete(oldest);
         }
       }
     }
@@ -349,13 +385,21 @@ export class ProductReviewService {
   private readItems(
     items: Array<{ product_id: number; quantity: number }>,
     signal?: AbortSignal,
+    fresh = false,
   ): Promise<ReviewItem[]> {
     return runReadPool(
       items,
       async (item, readSignal): Promise<ReviewItem> => {
         let view: ProductView;
         try {
-          const product = await this.client.getProduct(
+          const readProduct = fresh
+            ? this.client.getFreshProduct
+            : this.client.getProduct;
+          if (!readProduct) {
+            throw new NemligError("Fresh catalogue reads are unavailable.");
+          }
+          const product = await readProduct.call(
+            this.client,
             item.product_id,
             readSignal,
           );
@@ -391,7 +435,7 @@ export class ProductReviewService {
     if (!draft) {
       if (
         expectedDraftId &&
-        this.expiredDraftIds.has(`${owner}\0${expectedDraftId}`)
+        this.expiredDrafts.get(expectedDraftId)?.owner === owner
       ) {
         throw new NemligError(
           "Unsaved draft expired. Start a new draft; its previous products cannot be restored.",
@@ -528,6 +572,7 @@ export class ProductReviewService {
     owner: string,
     items: Array<{ product_id: number; quantity: number }>,
     signal?: AbortSignal,
+    replacementId?: string,
   ): Promise<ProductReviewSnapshot> {
     if (!items.length) {
       throw new NemligError(
@@ -555,11 +600,15 @@ export class ProductReviewService {
       active.busy = true;
     }
     try {
-      const rows = await this.readItems(items, signal);
+      const rows = await this.readItems(
+        items,
+        signal,
+        replacementId !== undefined,
+      );
       const createdAt = this.now();
       const snapshot: ProductReviewSnapshot = {
         basketMode: "direct-basket",
-        draftId: randomUUID(),
+        draftId: replacementId ?? randomUUID(),
         draftExpiresAt: createdAt + DRAFT_IDLE_TIMEOUT_MS,
         destination: "ready",
         items: rows,
@@ -580,10 +629,118 @@ export class ProductReviewService {
     }
   }
 
+  private reconnectReplacement(
+    current: StoredReview,
+    replacementId: string,
+    items: ReviewedShoppingList["items"],
+  ): ProductReviewSnapshot {
+    const { snapshot } = current;
+    if (
+      snapshot.draftId !== replacementId ||
+      current.busy ||
+      snapshot.submissionAttempted ||
+      snapshot.submission ||
+      current.accountIdentity !== this.client.providerIdentity?.()
+    ) {
+      throw new NemligError(
+        "The active draft has changed. Refresh the current draft before continuing.",
+      );
+    }
+    const matches =
+      snapshot.items.length === items.length &&
+      items.every(({ product_id, quantity }, index) => {
+        const row = snapshot.items[index];
+        return row?.product_id === product_id && row.quantity === quantity;
+      });
+    if (!matches) {
+      throw new NemligError(
+        "The replacement draft has changed. Refresh the current draft before continuing.",
+      );
+    }
+    return structuredClone(snapshot);
+  }
+
+  private verifyUnavailableSource(
+    owner: string,
+    target: DraftIdentifiers,
+    replacementId: string,
+    principal?: string,
+  ): void {
+    this.pruneExpiredReviews();
+    for (const [draftOwner, { snapshot }] of this.drafts) {
+      if (
+        snapshot.draftId === target.draftId ||
+        snapshot.reviewContextId === target.reviewContextId ||
+        (snapshot.draftId === replacementId && draftOwner !== owner)
+      ) {
+        throw new NemligError(
+          "The exact draft is still present or its identifiers do not match. Refresh its original card.",
+        );
+      }
+    }
+    for (const [draftId, expired] of this.expiredDrafts) {
+      if (
+        draftId !== target.draftId &&
+        expired.reviewContextId !== target.reviewContextId
+      ) {
+        continue;
+      }
+      const sameOwner = principal
+        ? expired.owner.startsWith(`${principal}\0`)
+        : expired.owner === owner;
+      if (
+        !sameOwner ||
+        draftId !== target.draftId ||
+        expired.reviewContextId !== target.reviewContextId
+      ) {
+        throw new NemligError(
+          "The supplied identifiers do not match an available recovery target.",
+        );
+      }
+    }
+  }
+
+  async recoverDirectBasket(
+    owner: string,
+    target: DraftIdentifiers,
+    items: Array<{ product_id: number; quantity: number }>,
+    signal?: AbortSignal,
+    journal?: ReviewOperationJournal,
+    principal?: string,
+  ): Promise<ProductReviewSnapshot> {
+    const replacementId = recoveryDraftId(principal ?? owner, target);
+    if (journal) {
+      for (const id of [target.draftId, replacementId]) {
+        if (await journal.read(`direct-basket-submit:${id}`)) {
+          throw new NemligError(
+            "This draft has a basket submission record. Review its outcome before selecting products again.",
+          );
+        }
+      }
+    }
+    this.verifyUnavailableSource(owner, target, replacementId, principal);
+    const current = this.drafts.get(owner);
+    if (current) {
+      return this.reconnectReplacement(current, replacementId, items);
+    }
+    if (this.recoveringDraftIds.has(replacementId)) {
+      throw new NemligError(
+        "The replacement is being prepared. Refresh after the current request finishes.",
+      );
+    }
+    this.recoveringDraftIds.add(replacementId);
+    try {
+      return await this.startDirectBasket(owner, items, signal, replacementId);
+    } finally {
+      this.recoveringDraftIds.delete(replacementId);
+    }
+  }
+
   async startDirectBasket(
     owner: string,
     items: Array<{ product_id: number; quantity: number }>,
     signal?: AbortSignal,
+    replacementId?: string,
   ): Promise<ProductReviewSnapshot> {
     if (!this.client.providerIdentity) {
       throw new NemligError("Direct basket identity is unavailable.");
@@ -599,7 +756,7 @@ export class ProductReviewService {
         "Reconnect to the Nemlig account that owns this direct basket draft.",
       );
     }
-    const snapshot = await this.start(owner, items, signal);
+    const snapshot = await this.start(owner, items, signal, replacementId);
     const stored = this.get(owner, snapshot.draftId);
     if (
       stored.accountIdentity !== undefined &&
