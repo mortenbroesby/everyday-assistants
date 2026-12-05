@@ -3,7 +3,8 @@
  * cache a resource URI independently of tool metadata, so version churn makes
  * it easier to bind a current result to an obsolete card.
  */
-export const PRODUCT_VIEWER_RESOURCE_URI = "ui://nemlig/shell.html";
+export const PRODUCT_VIEWER_RESOURCE_URI = "ui://nemlig/shell-v2.html";
+export const PREVIOUS_SHELL_URI = "ui://nemlig/shell.html";
 
 /** Previously published identities remain readable, but never receive live shopping controls. */
 export const RETIRED_PRODUCT_VIEWER_RESOURCE_URIS = [

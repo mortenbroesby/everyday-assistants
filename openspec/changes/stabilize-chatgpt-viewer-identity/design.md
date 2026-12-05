@@ -43,9 +43,10 @@ Source context:
 
 ## Decisions
 
-### One permanent identity
+### One identity for new cards
 
-Use `ui://nemlig/shell.html` as the permanent resource. Retire the previously
+Bind new cards to `ui://nemlig/shell-v2.html` after the native photo-policy cutover.
+Keep `ui://nemlig/shell.html` readable with the same shell and policy for existing cards. Retire the previously
 current `ui://nemlig/draft-list.html` as well as the unversioned product-viewer
 URI and v1-v16. Keep both descriptor aliases equal and retain the existing MIME
 type.

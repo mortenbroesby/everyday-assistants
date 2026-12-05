@@ -20,7 +20,7 @@ still needs a small, evidence-backed use case and the normal verification gate.
 ## Nemlig UI evidence
 
 - All browser packages are MIT-licensed and exactly pinned. They remain development dependencies; the packed Node runtime does not install them.
-- Resource `ui://nemlig/shell.html` serves the stable React loader. Previous `draft-list.html` and product-viewer URIs, including the unversioned URI and v1-v16, are retained only as inert documents.
+- Resource `ui://nemlig/shell-v2.html` serves the stable React loader. Previous `draft-list.html` and product-viewer URIs, including the unversioned URI and v1-v16, are retained only as inert documents.
 - The browser smoke drives the built asset through a synthetic MCP Apps host and fake product data. It checks activation, local review actions, alternatives, quantity flush, exact prepare/confirm/submit boundaries, uncertainty, remount, foreign snapshots, and stale recovery without provider writes.
 - The package build includes the shell, manifest, and content-addressed assets beside the Node MCP server. The MCP server returns the shell; the existing Worker serves only those generated static assets without entering MCP. The existing deploy path validates and retains exactly one shell-era predecessor generation, and edge acceptance checks the public candidate assets.
 - Paired benchmark evidence is from the successful [PR #193 benchmark run](https://github.com/mortenbroesby/everyday-assistants/actions/runs/37578315194), checked out at PR head `4fee6125e33e49603d76a04777481f6133e022c1`. It compared the pinned v7 HTML fixture from `6b42384028eb5dc9f0addb0b97acadcab1509404` with the built React v8 artifact.

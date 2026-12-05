@@ -14,7 +14,7 @@ Product search and temporary-draft edits do not write a Nemlig shopping list or 
 
 ## Before starting
 
-- Record UTC time, deployed commit/workflow, installed plugin version, app ID, browser/device, new conversation, and `ui://nemlig/shell.html` marker. Refresh installed plugin instructions and tools separately when stale; a ZIP merge does not update them.
+- Record UTC time, deployed commit/workflow, installed plugin version, app ID, browser/device, new conversation, and `ui://nemlig/shell-v2.html` marker. Refresh installed plugin instructions and tools separately when stale; a ZIP merge does not update them.
 - Agree on exact products and positive quantities for a bounded test. Search-only requests remain read-only. Do not alter an existing family shopping conversation or select an unrelated saved list.
 - Obtain separate approval before any real basket write. Optional whole-basket list save is also a provider write and needs its own authorization. Do not treat permission to test a draft as either approval.
 

@@ -45,12 +45,15 @@ import {
   PRODUCT_VIEWER_CONNECT_DOMAINS,
   PRODUCT_VIEWER_MIME_TYPE,
   PRODUCT_VIEWER_RESOURCE_DOMAINS,
-  productViewerResourceMetadata,
+  PRODUCT_VIEWER_RESOURCE_METADATA,
   PRODUCT_VIEWER_RESOURCE_URI,
   productViewsToText,
   renderProductViewerHtml,
 } from "./product-viewer.js";
-import { RETIRED_PRODUCT_VIEWER_RESOURCE_URIS } from "./product-viewer-identity.js";
+import {
+  PREVIOUS_SHELL_URI,
+  RETIRED_PRODUCT_VIEWER_RESOURCE_URIS,
+} from "./product-viewer-identity.js";
 import { renderRetiredProductViewerHtml } from "./retired-product-viewer.js";
 import {
   MAX_DRAFT_PRODUCTS,
@@ -106,6 +109,7 @@ export const serviceAcceptanceToolInventory = [
 ] as const;
 export const serviceAcceptanceResourceInventory = [
   PRODUCT_VIEWER_RESOURCE_URI,
+  PREVIOUS_SHELL_URI,
   ...RETIRED_PRODUCT_VIEWER_RESOURCE_URIS,
 ] as const;
 
@@ -658,17 +662,7 @@ Only explicit Submit may add to the actual basket. Verify additive basket readba
       }),
     );
   registerViewer("nemlig-product-viewer", PRODUCT_VIEWER_RESOURCE_URI);
-  const trialEnabled =
-    requestContext &&
-    !allowedTools &&
-    env.NEMLIG_PHOTO_POLICY_URI_TRIAL === "true";
-  const reviewUri = trialEnabled
-    ? "ui://nemlig/shell-v2.html"
-    : PRODUCT_VIEWER_RESOURCE_URI;
-  if (trialEnabled) {
-    registerViewer("nemlig-photo-policy-trial", reviewUri);
-  }
-  const viewerMetadata = productViewerResourceMetadata(reviewUri);
+  registerViewer("nemlig-previous-shell", PREVIOUS_SHELL_URI);
   for (const [index, uri] of RETIRED_PRODUCT_VIEWER_RESOURCE_URIS.entries()) {
     server.registerResource(
       `nemlig-retired-product-viewer-v${index}`,
@@ -1486,9 +1480,9 @@ Only explicit Submit may add to the actual basket. Verify additive basket readba
         openWorldHint: true,
       },
       _meta: {
-        ...(requestContext ? viewerMetadata : {}),
+        ...(requestContext ? PRODUCT_VIEWER_RESOURCE_METADATA : {}),
         ui: {
-          ...(requestContext ? viewerMetadata.ui : {}),
+          ...(requestContext ? PRODUCT_VIEWER_RESOURCE_METADATA.ui : {}),
           visibility: ["model"],
         },
         "openai/toolInvocation/invoking": "Opening your temporary draft…",

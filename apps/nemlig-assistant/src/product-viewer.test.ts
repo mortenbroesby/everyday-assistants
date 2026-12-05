@@ -6,7 +6,7 @@ import type { ProductView } from "./product-presentation.js";
 import {
   PRODUCT_VIEWER_BUILD_MARKER,
   PRODUCT_VIEWER_MIME_TYPE,
-  productViewerResourceMetadata,
+  PRODUCT_VIEWER_RESOURCE_METADATA,
   PRODUCT_VIEWER_RESOURCE_URI,
   productViewsToText,
   readProductViewerArtifact,
@@ -39,9 +39,9 @@ const complete: ProductView = {
 };
 
 test("permanent viewer identity and complete headless fallback stay in sync", () => {
-  assert.equal(PRODUCT_VIEWER_RESOURCE_URI, "ui://nemlig/shell.html");
+  assert.equal(PRODUCT_VIEWER_RESOURCE_URI, "ui://nemlig/shell-v2.html");
   assert.equal(PRODUCT_VIEWER_MIME_TYPE, "text/html;profile=mcp-app");
-  assert.deepEqual(productViewerResourceMetadata(PRODUCT_VIEWER_RESOURCE_URI), {
+  assert.deepEqual(PRODUCT_VIEWER_RESOURCE_METADATA, {
     ui: { resourceUri: PRODUCT_VIEWER_RESOURCE_URI },
     "openai/outputTemplate": PRODUCT_VIEWER_RESOURCE_URI,
   });

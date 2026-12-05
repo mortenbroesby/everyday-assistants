@@ -194,10 +194,6 @@ A reported policy block means the browser observed an enforced image policy
 violation. Other failed loads can have several causes. If copying is unavailable,
 select the report text and copy it manually.
 
-For a reproduced native policy block, the
-[controlled resource URI comparison](../../docs/chatgpt-connector-recovery.md#controlled-photo-policy-uri-comparison)
-tests the same shell and permissions under a fresh binding on an isolated endpoint.
-
 From a terminal, run `pnpm nemlig diagnostics`. In chat, ask “Use
 `get_nemlig_diagnostics` to check the currently served Nemlig versions.”
 These read the hosted versions. The loaded build and image counts are available
@@ -445,7 +441,8 @@ repository root with `pnpm --filter nemlig-assistant build:storybook` and serves
 `apps/nemlig-assistant/.codex/storybook-static`. Keep the project free of
 credentials and real user data; it is a visual fixture site, not the MCP app.
 
-The MCP resource uses the permanent `ui://nemlig/shell.html` identity. Its
+The MCP resource advertises `ui://nemlig/shell-v2.html` for new cards. Existing cards
+can still read the same shell at `ui://nemlig/shell.html`. Its
 small HTML shell fetches `/ui/nemlig/manifest.json` without credentials or
 cache, validates the manifest and fixed-origin content-addressed JS/CSS with
 SRI, then loads that bundle once for the current mount. The existing Worker

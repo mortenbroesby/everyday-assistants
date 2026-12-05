@@ -47,13 +47,24 @@ import {
   PRODUCT_VIEWER_RESOURCE_URI,
   readProductViewerArtifact,
 } from "./product-viewer.js";
-import { RETIRED_PRODUCT_VIEWER_RESOURCE_URIS } from "./product-viewer-identity.js";
+import {
+  PREVIOUS_SHELL_URI,
+  RETIRED_PRODUCT_VIEWER_RESOURCE_URIS,
+} from "./product-viewer-identity.js";
 import { NEMLIG_CODENAME, NEMLIG_VERSION } from "./runtime.js";
 
 const expectedProductViewerResources = [
   {
     uri: PRODUCT_VIEWER_RESOURCE_URI,
     name: "nemlig-product-viewer",
+    title: "Nemlig Assistant",
+    description:
+      "Products and the shared Local basket supplied by Nemlig Assistant.",
+    mimeType: "text/html;profile=mcp-app",
+  },
+  {
+    uri: PREVIOUS_SHELL_URI,
+    name: "nemlig-previous-shell",
     title: "Nemlig Assistant",
     description:
       "Products and the shared Local basket supplied by Nemlig Assistant.",
@@ -2205,13 +2216,13 @@ test("authenticated HTTP request context preserves stdio tool and resource metad
   );
 });
 
-test("photo policy trial binds the hosted review to a fresh URI with identical resource contents", async () => {
+test("hosted review binds the fresh URI by default and the previous shell stays compatible", async () => {
   const trialUri = "ui://nemlig/shell-v2.html";
   await withMcpClient(
     createMcpServer(
       fakeClient(),
       testCredentials,
-      { NEMLIG_PHOTO_POLICY_URI_TRIAL: "true" },
+      {},
       { principalKey: "trial-owner", policyRevision: "test-v1" },
     ),
     async (mcp) => {
@@ -2223,7 +2234,7 @@ test("photo policy trial binds the hosted review to a fresh URI with identical r
       });
       assert.equal(show?._meta?.["openai/outputTemplate"], trialUri);
       const original = await mcp.readResource({
-        uri: PRODUCT_VIEWER_RESOURCE_URI,
+        uri: "ui://nemlig/shell.html",
       });
       const trial = await mcp.readResource({ uri: trialUri });
       assert.deepEqual(trial.contents, [
