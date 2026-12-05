@@ -263,6 +263,21 @@ export async function verifyDirectDraftJourney(
     (await toggle.boundingBox())!.x,
     (left + (await plus.boundingBox())!.x) / 2,
   );
+  const trash = tray.getByRole("button", { name: "Remove product" });
+  assert.equal(
+    await trash.evaluate((button) => getComputedStyle(button).borderTopWidth),
+    "0px",
+  );
+  await plus.focus();
+  await plus.press("Tab");
+  assert.ok(
+    await trash.evaluate(
+      (button) =>
+        button.matches(":focus-visible") &&
+        getComputedStyle(button).boxShadow !== "none",
+    ),
+  );
+  await tray.evaluate((panel) => panel.scrollIntoView({ block: "center" }));
   const actionGaps = await tray
     .locator(".product-action-controls")
     .evaluate((controls) => {

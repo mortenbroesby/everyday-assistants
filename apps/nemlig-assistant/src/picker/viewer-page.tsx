@@ -305,6 +305,7 @@ function ProductCard({
     >
       <Button
         iconOnly
+        variant="ghost"
         aria-label="Remove product"
         title="Remove product"
         disabled={!onRemove || disabled}
