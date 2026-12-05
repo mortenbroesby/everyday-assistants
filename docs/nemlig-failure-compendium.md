@@ -201,6 +201,13 @@ IDs, or shopping data.
 - **Next investigation:** Decide language behavior separately; do not treat
   this observation as a provider or draft failure.
 
+### NEM-CHATGPT-009 — Expanded card exceeded the visible phone area
+
+- **Observed on iPhone (FAIL, before change).** The owner reported that the lower product details could not be reached by scrolling and gallery navigation was difficult to discover.
+- **Observed on ChatGPT web.** On revision `c7c7b125`, the eight-row draft reserved 1,240 CSS pixels when its dialog opened. The dialog also measured 1,240 pixels tall, leaving its inner scroll region without scrollable overflow for the inspected item. The supplied two-image gallery was present. A real device trace would be needed to attribute native touch behavior to the same cause.
+- **Browser regression.** The artifact smoke exercises one, eight and 24 rows, a constrained host height, footer clearance, scrolling through long copy, and touch and keyboard gallery navigation. Original images include transparent and opaque WebPs. The presentation preserves their bytes.
+- **Native acceptance (NOT RUN, after change).** In the iPhone app, open a multi-photo row, swipe and use both arrows, swipe vertically over the image, and scroll to the end of a long description. Check Back, quantity controls, the last draft row and the primary action in both themes. Record the viewer revision with native screenshots. Browser and simulated touch evidence alone cannot close this entry.
+
 ## Investigation log — 2026-10-25
 
 Scope: read-only diagnosis of NEM-CHATGPT-003 on deployed revision

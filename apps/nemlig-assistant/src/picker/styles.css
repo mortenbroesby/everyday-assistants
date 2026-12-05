@@ -12,9 +12,15 @@
     )
   );
 }
-/* The fixed detail dialog does not contribute to the host's measured card height. */
+/* The portaled dialog cannot size the inline iframe. Reserve its reading height
+   in normal flow so host auto-sizing also works for a one-product draft. */
+:root {
+  --detail-height: min(34rem, var(--host-card-height, 34rem));
+}
 body:has(.product-detail-modal) .viewer {
-  min-height: var(--viewer-height);
+  height: var(--detail-height);
+  min-height: 0;
+  overflow: hidden;
 }
 body:has(.app-frame) {
   padding-block: 0;
@@ -237,8 +243,8 @@ h2 {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   width: min(100%, 620px);
-  height: 100dvh;
-  max-height: none;
+  height: min(100dvh, var(--detail-height));
+  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
   overflow: hidden;
   border: 0;
   border-radius: 0;
@@ -334,20 +340,23 @@ h2 {
   overflow-wrap: anywhere;
 }
 .product-overlay-scroll {
-  display: grid;
-  align-content: start;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding-bottom: var(--space-5);
 }
 .product-overlay-details > .product-action-controls {
   margin: 0;
-  padding: var(--space-3) var(--space-4)
-    calc(var(--space-3) + env(safe-area-inset-bottom));
+  padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--line);
   background: var(--surface);
 }
 .detail-gallery {
   display: grid;
+  min-width: 0;
+}
+.detail-gallery-stage {
+  position: relative;
   min-width: 0;
 }
 .detail-photo-track {
@@ -362,12 +371,20 @@ h2 {
   scroll-snap-align: start;
 }
 .detail-photo-navigation {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
+  position: absolute;
+  inset: 50% 0 auto;
+  transform: translateY(-50%);
+  display: flex;
+  justify-content: space-between;
   padding-inline: var(--space-2);
+  pointer-events: none;
 }
-.detail-photo-navigation > button {
+.detail-photo-navigation > button[data-slot="button"] {
+  pointer-events: auto;
+  background: white;
+  color: #23332a;
+  border: 1px solid #d5dad6;
+  border-radius: 50%;
   min-width: 44px;
   min-height: 44px;
 }
@@ -623,6 +640,9 @@ h2 {
   overflow-wrap: anywhere;
 }
 
+.viewer:has(.draft-submit-bar) .product-list {
+  padding-block-end: var(--space-4);
+}
 .draft-submit-bar {
   position: sticky;
   bottom: calc(-1 * var(--space-4));

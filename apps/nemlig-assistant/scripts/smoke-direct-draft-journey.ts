@@ -221,7 +221,13 @@ export async function verifyDirectDraftJourney(
     await milkPhoto.evaluate(async (node) => {
       const photo = node as HTMLImageElement;
       await photo.decode();
-      return photo.naturalWidth > 0 && photo.getBoundingClientRect().width > 0;
+      return (
+        photo.naturalWidth > 0 &&
+        photo.getBoundingClientRect().width > 0 &&
+        getComputedStyle(photo).objectFit === "contain" &&
+        getComputedStyle(photo.parentElement!).backgroundColor ===
+          "rgb(255, 255, 255)"
+      );
     }),
   );
   await milkRow
@@ -239,6 +245,15 @@ export async function verifyDirectDraftJourney(
   assert.ok(dotBox.y + dotBox.height <= nameBox.y + 1);
   const previousPhoto = gallery.getByRole("button", { name: "Previous photo" });
   const nextPhoto = gallery.getByRole("button", { name: "Next photo" });
+  const previousBox = (await previousPhoto.boundingBox())!;
+  const nextBox = (await nextPhoto.boundingBox())!;
+  for (const buttonBox of [previousBox, nextBox]) {
+    assert.ok(buttonBox.width >= 44 && buttonBox.height >= 44);
+    const centerY = buttonBox.y + buttonBox.height / 2;
+    assert.ok(Math.abs(centerY - (photoBox.y + photoBox.height / 2)) <= 2);
+  }
+  assert.ok(previousBox.x < photoBox.x + photoBox.width / 2);
+  assert.ok(nextBox.x > photoBox.x + photoBox.width / 2);
   assert.equal(await previousPhoto.isDisabled(), true);
   await nextPhoto.click();
   await secondDot.and(gallery.locator('[aria-current="true"]')).waitFor();
@@ -255,6 +270,14 @@ export async function verifyDirectDraftJourney(
     photoBox.width * 0.6,
   );
   await firstDot.and(gallery.locator('[aria-current="true"]')).waitFor();
+  await swipe(page, gallery.locator(".detail-photo-track"), 0, false, -95);
+  await page.waitForFunction(() => {
+    const scroller = document
+      .querySelector("iframe")
+      ?.contentDocument?.querySelector(".product-overlay-scroll");
+    return scroller && scroller.scrollTop > 0;
+  });
+  assert.equal(await firstDot.getAttribute("aria-current"), "true");
   await detail.getByRole("button", { name: "Back to shopping list" }).click();
   const spacing = await milkRow.evaluate((row) => {
     const viewer = row.closest(".viewer");
