@@ -649,6 +649,10 @@ export function ProductViewer() {
   const [recoveryOperation, setRecoveryOperation] = useState<
     "submit" | "update" | "list" | undefined
   >();
+  const recreationAttempt = useRef<string | undefined>(undefined);
+  const [recreationStatus, setRecreationStatus] = useState<
+    "sending" | "sent" | "unknown" | "manual"
+  >("sending");
   const submissionFailure = useRef<string | undefined>(undefined);
   const submissionNoWrite = useRef(false);
   const [pendingQuantities, setPendingQuantities] = useState<
@@ -766,7 +770,7 @@ export function ProductViewer() {
       current = false,
       adoptPresentationDestination = false,
       acknowledgePartialList = false,
-      replayTarget?: DirectReplayTarget,
+      correlatedTarget?: DirectReplayTarget & { operation: "submit" | "show" },
     ) => {
       if (!current && callLock.current) {
         return true;
@@ -792,9 +796,12 @@ export function ProductViewer() {
       if (next.kind === "replayed") {
         if (
           !current ||
-          !replayTarget ||
-          selectedBasketIdRef.current !== replayTarget.draftId ||
-          !matchesDirectReplayTarget(activeReview.current?.review, replayTarget)
+          correlatedTarget?.operation !== "submit" ||
+          selectedBasketIdRef.current !== correlatedTarget.draftId ||
+          !matchesDirectReplayTarget(
+            activeReview.current?.review,
+            correlatedTarget,
+          )
         ) {
           return !current;
         }
@@ -913,7 +920,14 @@ export function ProductViewer() {
           const inactive = { review: cachedReview, active: false };
           activeReview.current = inactive;
           setPresentationDestination(cachedReview.destination);
-          setScreen({ kind: "review", ...inactive });
+          setScreen({
+            kind: "review",
+            ...inactive,
+            exactDraftUnavailable:
+              current &&
+              correlatedTarget?.operation === "show" &&
+              matchesDirectReplayTarget(cachedReview, correlatedTarget),
+          });
           showRecovery(
             cachedReview.basketMode === "direct-basket" ||
               cachedReview.shoppingListId !== undefined
@@ -1228,6 +1242,14 @@ export function ProductViewer() {
           "The temporary draft response does not match this card.",
         );
       }
+      const targetOperation =
+        name === "submit_product_review"
+          ? "submit"
+          : name === "update_product_review" &&
+              isRecord(requestArgs.action) &&
+              requestArgs.action.kind === "show"
+            ? "show"
+            : undefined;
       if (
         !background &&
         !applyPayload(
@@ -1235,8 +1257,8 @@ export function ProductViewer() {
           true,
           adoptPresentationDestination,
           acknowledgePartialList,
-          name === "submit_product_review"
-            ? directReplayTarget(requestArgs)
+          exactDraft && targetOperation
+            ? { ...exactDraft, operation: targetOperation }
             : undefined,
         )
       ) {
@@ -1501,26 +1523,61 @@ export function ProductViewer() {
     }
     setPresentationDestination(next);
   };
-  const sendFollowUp = async (text: string) => {
+  const sendHostMessage = async (
+    text: string,
+  ): Promise<"sent" | "unknown" | "manual"> => {
     if (!connectedApp || !isConnected) {
-      setMessage(
-        "Continue in conversation to review or edit your temporary basket draft.",
-      );
-      return;
+      return "manual";
     }
     try {
       const result = await connectedApp.sendMessage({
         role: "user",
         content: [{ type: "text", text }],
       });
-      if (result.isError) {
-        throw new Error("Host rejected the follow-up.");
-      }
-      setMessage("Follow-up sent to conversation.");
-    } catch {
-      setMessage(
-        "Continue in conversation to review or edit your temporary basket draft.",
-      );
+      return result.isError ? "unknown" : "sent";
+    } catch (error) {
+      return isRecord(error) && error.code === -32601 ? "manual" : "unknown";
+    }
+  };
+  const sendFollowUp = async (text: string) => {
+    setMessage(
+      (await sendHostMessage(text)) === "sent"
+        ? "Follow-up sent to conversation."
+        : "Continue in conversation to review or edit your temporary basket draft.",
+    );
+  };
+  const recreationPrompt =
+    screen.kind === "review" &&
+    screen.exactDraftUnavailable &&
+    review?.draftId &&
+    review.items.length > 0 &&
+    !submitBlocked &&
+    !submissionFailure.current &&
+    !review.submissionAttempted &&
+    !review.submission &&
+    !review.operationStatus
+      ? "Use Nemlig Assistant to create one new temporary draft with start_product_review and the exact items below. Display it inline once with show_product_review using the returned draft and context IDs. Stop on uncertainty. Do not retry or carry over approvals. Do not access or modify the real basket or saved lists. Items: " +
+        JSON.stringify(
+          review.items.map(({ product_id, quantity }) => ({
+            product_id,
+            quantity,
+          })),
+        )
+      : undefined;
+  const recreateDraft = async () => {
+    if (
+      !recreationPrompt ||
+      !review?.draftId ||
+      recreationAttempt.current === review.draftId
+    ) {
+      return;
+    }
+    const draftId = review.draftId;
+    recreationAttempt.current = draftId;
+    setRecreationStatus("sending");
+    const status = await sendHostMessage(recreationPrompt);
+    if (recreationAttempt.current === draftId) {
+      setRecreationStatus(status);
     }
   };
   const openPicker = async () => {
@@ -1850,6 +1907,15 @@ export function ProductViewer() {
           !isConnected && error && screen.kind === "review"
             ? "The card could not connect. Refresh to reconnect and check this draft."
             : message,
+        recreation: recreationPrompt
+          ? {
+              prompt: recreationPrompt,
+              status:
+                recreationAttempt.current === review?.draftId
+                  ? recreationStatus
+                  : "ready",
+            }
+          : undefined,
         connectionMessage: !isConnected
           ? error
             ? "Could not connect to the shopping-list host."
@@ -1868,6 +1934,7 @@ export function ProductViewer() {
       actions={{
         onNavigate: navigate,
         onRefresh: () => void refreshCurrentDraftList(),
+        onRecreateDraft: () => void recreateDraft(),
         onOpenPicker: () => void openPicker(),
         onAbandonDraft: () => void abandonDirectDraft(),
         onSaveCurrentBasketAsShoppingList: () =>
