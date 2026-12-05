@@ -8,7 +8,8 @@ const ViewerRoot = styled.div({
 });
 const Viewer = styled.main({
   width: "min(100%, 560px)",
-  maxHeight: "var(--viewer-height)",
+  height:
+    "calc(var(--card-height) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
   margin: "0 auto",
   overflowY: "auto",
   overscrollBehaviorY: "contain",

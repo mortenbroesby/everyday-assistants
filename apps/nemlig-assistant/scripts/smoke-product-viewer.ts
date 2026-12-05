@@ -1614,7 +1614,8 @@ try {
     const modal = layout.getByRole("dialog");
     const modalBounds = (await modal.boundingBox())!;
     assert.ok(
-      modalBounds.height <= 400,
+      modalBounds.height === 400 &&
+        (await viewer.boundingBox())!.height === 400,
       "dialog exceeds the reported host height",
     );
     if (count === 24) {

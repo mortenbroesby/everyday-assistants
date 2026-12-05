@@ -75,6 +75,7 @@ async function assertNarrowPhone(
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: 320, height: size.height });
   try {
+    await control.scrollIntoViewIfNeeded();
     await assertOnPhoneScreen(control);
     assert.ok(
       await frame
@@ -179,7 +180,15 @@ export async function verifyDirectDraftJourney(
     const card = document
       .querySelector("iframe")
       ?.contentDocument?.querySelector("main");
-    return card?.clientHeight === 1240 && window.reportedViewerHeight === 1240;
+    if (!card) {
+      return false;
+    }
+    const height =
+      34 *
+      parseFloat(getComputedStyle(card.ownerDocument.documentElement).fontSize);
+    return (
+      card.clientHeight === height && window.reportedViewerHeight === height
+    );
   });
   await page.evaluate(() => {
     const iframe = document.querySelector("iframe")!;
@@ -196,7 +205,13 @@ export async function verifyDirectDraftJourney(
     const iframe = document.querySelector("iframe")!;
     return (
       iframe.contentDocument?.querySelector("main")?.clientHeight ===
-      iframe.clientHeight
+      Math.min(
+        iframe.clientHeight,
+        34 *
+          parseFloat(
+            getComputedStyle(iframe.contentDocument!.documentElement).fontSize,
+          ),
+      )
     );
   });
   // Organic dairy milk is the last product in the server's original 12-line order.
@@ -255,7 +270,9 @@ export async function verifyDirectDraftJourney(
   assert.ok(previousBox.x < photoBox.x + photoBox.width / 2);
   assert.ok(nextBox.x > photoBox.x + photoBox.width / 2);
   assert.equal(await previousPhoto.isDisabled(), true);
+  await gallery.getByText("Photo 1 of 2").waitFor();
   await nextPhoto.click();
+  await gallery.getByText("Photo 2 of 2").waitFor();
   await secondDot.and(gallery.locator('[aria-current="true"]')).waitFor();
   assert.equal(await nextPhoto.isDisabled(), true);
   await previousPhoto.focus();
@@ -507,9 +524,11 @@ export async function verifyDirectDraftJourney(
   await assertNarrowPhone(page, frame, replace);
   await assertOnPhoneScreen(replace);
   await assertTextContrast(replace);
-  await assertOnPhoneScreen(
-    frame.getByRole("button", { name: "Replace with Semi-skimmed milk" }),
-  );
+  const secondReplacement = frame.getByRole("button", {
+    name: "Replace with Semi-skimmed milk",
+  });
+  await secondReplacement.scrollIntoViewIfNeeded();
+  await assertOnPhoneScreen(secondReplacement);
   const withoutPhoto = frame
     .locator(".product-comparison")
     .filter({ hasText: "Semi-skimmed milk" });

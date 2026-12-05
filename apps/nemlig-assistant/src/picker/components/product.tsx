@@ -395,11 +395,16 @@ function DetailPhotos({
   ]);
   if (photos.length < 2) {
     return (
-      <ProductThumbnail
-        view={view}
-        thumbnailSrc={thumbnailSrc ?? photos[0]}
-        layout="detail"
-      />
+      <>
+        <ProductThumbnail
+          view={view}
+          thumbnailSrc={thumbnailSrc ?? photos[0]}
+          layout="detail"
+        />
+        {photos.length === 1 && (
+          <span className="detail-photo-count">1 photo</span>
+        )}
+      </>
     );
   }
   return (
@@ -483,6 +488,9 @@ export function ProductPhotoGallery({
         </span>
       </span>
       <span className="detail-photo-dots">
+        <span className="detail-photo-count">
+          Photo {index + 1} of {photos.length}
+        </span>
         {photos.map((photo, position) => (
           <button
             key={photo}
