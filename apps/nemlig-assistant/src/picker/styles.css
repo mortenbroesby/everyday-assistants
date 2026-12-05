@@ -132,7 +132,7 @@ h2 {
   inset: 0;
   display: grid;
   align-content: safe center;
-  gap: var(--space-2);
+  gap: var(--space-6);
   overflow: auto;
   padding: var(--row-inset);
   border-bottom: 1px solid var(--line);
@@ -264,7 +264,7 @@ h2 {
 }
 .product-action-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(2, var(--button-size));
+  grid-template-columns: minmax(0, 1fr) var(--button-size);
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) 0;
@@ -288,7 +288,10 @@ h2 {
     width 100ms ease-in,
     visibility 0s 100ms;
 }
-.quantity-options:last-child {
+.quantity-remove {
+  margin-inline-start: var(--space-2);
+}
+.product-action-quantity > button + .quantity-options {
   justify-content: flex-end;
 }
 .product-action-quantity[data-open="true"] .quantity-options {

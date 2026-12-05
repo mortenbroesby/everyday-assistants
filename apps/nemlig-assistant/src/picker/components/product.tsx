@@ -465,7 +465,9 @@ export function QuantityControl({
   quantity,
   disabled,
   onQuantity,
+  children,
 }: {
+  children: ReactNode;
   label: string;
   quantity: number;
   disabled: boolean;
@@ -513,7 +515,7 @@ export function QuantityControl({
       <div className="quantity-options" inert={!open}>
         <ViewerButton
           iconOnly
-          color="secondary"
+          color="primary"
           aria-label={`Decrease quantity of ${label}`}
           disabled={disabled || quantity <= 1}
           onClick={() => onQuantity?.(quantity - 1)}
@@ -534,7 +536,7 @@ export function QuantityControl({
       <div className="quantity-options" inert={!open}>
         <ViewerButton
           iconOnly
-          color="secondary"
+          color="primary"
           aria-label={`Increase quantity of ${label}`}
           disabled={disabled || quantity >= Number.MAX_SAFE_INTEGER}
           onClick={() => onQuantity?.(quantity + 1)}
@@ -542,6 +544,7 @@ export function QuantityControl({
           <Plus aria-hidden="true" />
         </ViewerButton>
       </div>
+      {open && <div className="quantity-remove">{children}</div>}
     </div>
   );
 }
