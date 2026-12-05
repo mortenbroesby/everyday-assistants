@@ -20,28 +20,32 @@ function combine(
 // Keep only bounded observations. A policy or blocked URI can contain private paths.
 const violations = new WeakMap<
   HTMLImageElement,
-  { cdn: Observation; listed: Observation }
+  { cdn: Observation; listed: Observation; fallback: Observation }
 >();
 
-function explicitCdnSource(policy: string): Observation {
+function imageSources(policy: string) {
   const directives = policy
     .split(";")
     .map((part) => part.trim().toLowerCase().split(/\s+/u));
   const sources =
     directives.find(([name]) => name === "img-src") ??
     directives.find(([name]) => name === "default-src");
+  return sources;
+}
+
+function explicitCdnSource(
+  sources: readonly string[] | undefined,
+): Observation {
   if (!sources) {
     return "unknown";
   }
-  return sources
-    .slice(1)
-    .some(
-      (source) =>
-        source === photoCdn ||
-        source === photoCdn + "/" ||
-        source === photoCdn + ":443" ||
-        source === photoCdn + ":443/",
-    )
+  return sources.some(
+    (source) =>
+      source === photoCdn ||
+      source === photoCdn + "/" ||
+      source === photoCdn + ":443" ||
+      source === photoCdn + ":443/",
+  )
     ? "yes"
     : "no";
 }
@@ -60,7 +64,13 @@ export function observePhotoPolicy(doc: Document) {
     } catch {
       // The browser may omit or redact the blocked URI.
     }
-    const listed = explicitCdnSource(event.originalPolicy);
+    const sources = imageSources(event.originalPolicy);
+    const listed = explicitCdnSource(sources?.slice(1));
+    const fallback = sources
+      ? sources[0] === "default-src"
+        ? "yes"
+        : "no"
+      : "unknown";
     for (const image of doc.querySelectorAll<HTMLImageElement>(photoSelector)) {
       if (event.target === image || image.src === event.blockedURI) {
         image.dataset.policyBlocked = "true";
@@ -68,6 +78,7 @@ export function observePhotoPolicy(doc: Document) {
         violations.set(image, {
           cdn: combine(prior?.cdn, cdn),
           listed: combine(prior?.listed, listed),
+          fallback: combine(prior?.fallback, fallback),
         });
       }
     }
@@ -84,6 +95,7 @@ function photoCounts(doc: Document) {
   };
   let cdn: Observation | undefined;
   let listed: Observation | undefined;
+  let fallback: Observation | undefined;
   for (const row of doc.querySelectorAll(".product-action-row")) {
     const photo = row.querySelector<HTMLImageElement>(photoSelector);
     if (!photo) {
@@ -97,14 +109,15 @@ function photoCounts(doc: Document) {
       const observation = violations.get(photo);
       cdn = combine(cdn, observation?.cdn ?? "unknown");
       listed = combine(listed, observation?.listed ?? "unknown");
+      fallback = combine(fallback, observation?.fallback ?? "unknown");
     } else {
       counts.failed++;
     }
   }
-  return { ...counts, cdn, listed };
+  return { ...counts, cdn, listed, fallback };
 }
 
-async function diagnosticReport() {
+async function diagnosticReport(hostResources?: readonly string[]) {
   const meta = document.querySelector<HTMLMetaElement>(
     'meta[name="nemlig-viewer-bundle"]',
   );
@@ -129,6 +142,8 @@ async function diagnosticReport() {
       ? [
           `Blocked request targeted the product photo CDN: ${counts.cdn}`,
           `Blocking image source list explicitly names the CDN origin: ${counts.listed}`,
+          `Blocking policy fell back to default-src: ${counts.fallback}`,
+          `Host-reported resource domains explicitly name the CDN origin: ${explicitCdnSource(hostResources)}`,
         ]
       : []),
   ].join("\n");
@@ -155,7 +170,7 @@ async function writeReport(report: Promise<string>) {
   }
 }
 
-export function useViewerDiagnostics() {
+export function useViewerDiagnostics(hostResources?: readonly string[]) {
   const reportField = useRef<HTMLTextAreaElement>(null);
   const [report, setReport] = useState("");
   const [status, setStatus] = useState("");
@@ -172,7 +187,7 @@ export function useViewerDiagnostics() {
   async function copy() {
     setBusy(true);
     try {
-      const snapshot = diagnosticReport();
+      const snapshot = diagnosticReport(hostResources);
       const copying = writeReport(snapshot);
       setReport(await snapshot);
       setStatus(await copying);
