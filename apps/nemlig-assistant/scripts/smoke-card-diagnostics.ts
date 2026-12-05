@@ -127,13 +127,8 @@ export async function verifyCardDiagnostics(
     overrides.set(VIEWER_MANIFEST_PATH, {
       body: JSON.stringify({ build: served }),
     });
-    const warning = frame.getByRole("complementary", {
-      name: "Product photos",
-    });
-    await warning.getByText("Details", { exact: true }).click();
-    await warning
-      .getByText("The card’s security policy blocked a product photo.")
-      .waitFor();
+    assert.equal(await frame.getByText("Details", { exact: true }).count(), 0);
+    assert.equal(await button.count(), 0);
     assert.equal(
       await frame
         .locator(
@@ -157,10 +152,8 @@ export async function verifyCardDiagnostics(
       await illustrations.count(),
       (await frame.locator(".product-action-row").count()) - 1,
     );
-    const warningCopy = warning.getByRole("button", {
-      name: "Copy diagnostics",
-    });
-    await warningCopy.evaluate(() => {
+    await menu.click();
+    await button.evaluate(() => {
       Object.defineProperty(navigator, "clipboard", {
         configurable: true,
         value: undefined,
@@ -168,7 +161,7 @@ export async function verifyCardDiagnostics(
     });
     const rendered = await frame.locator(".product-action-row").count();
     const calls = await page.evaluate(() => window.calls.length);
-    await warningCopy.click();
+    await button.click();
     await frame.getByText("Select and copy the diagnostics below.").waitFor();
     const report = frame.getByRole("textbox", { name: "Diagnostics report" });
     await report.and(frame.locator(":focus")).waitFor();
@@ -179,11 +172,7 @@ export async function verifyCardDiagnostics(
         }
         const bounds = field.getBoundingClientRect();
         return (
-          Boolean(
-            field.compareDocumentPosition(
-              document.querySelector(".product-list")!,
-            ) & Node.DOCUMENT_POSITION_PRECEDING,
-          ) &&
+          Boolean(field.closest(".basket-menu-options")) &&
           bounds.top >= 0 &&
           bounds.bottom <= innerHeight &&
           field.selectionStart === 0 &&
@@ -213,7 +202,6 @@ export async function verifyCardDiagnostics(
     await context.grantPermissions(["clipboard-read", "clipboard-write"], {
       origin: base,
     });
-    await menu.click();
     await button.evaluate(() => Reflect.deleteProperty(navigator, "clipboard"));
     await button.click();
     await frame.getByText("Diagnostics copied.").waitFor();
@@ -242,7 +230,7 @@ export async function verifyCardDiagnostics(
         return photo.naturalWidth > 0;
       }),
     );
-    assert.equal(await warning.isVisible(), false);
+    assert.equal(await frame.getByText("Details", { exact: true }).count(), 0);
     assert.deepEqual(external, []);
     console.log(
       "Synthetic card diagnostics passed build comparison, photo outcomes, clipboard readback and manual copying.",

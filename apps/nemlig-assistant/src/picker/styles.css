@@ -23,12 +23,15 @@ h2 {
   font-weight: 650;
 }
 .basket-menu {
+  margin-inline-start: auto;
   position: relative;
   flex: none;
 }
 .basket-menu-options {
   position: absolute;
   z-index: 5;
+  max-height: calc(100dvh - 64px);
+  overflow-y: auto;
   top: 48px;
   right: 0;
   width: min(260px, calc(100vw - 48px));
@@ -536,30 +539,6 @@ h2 {
   box-sizing: border-box;
   width: 100%;
   overflow-wrap: anywhere;
-}
-
-.photo-warning,
-.photo-policy-reason {
-  display: none;
-}
-.viewer:has(.product-action-row [data-photo-failed]) > .photo-warning,
-.viewer:has(
-    .product-action-row [data-photo-failed] img[data-policy-blocked="true"]
-  )
-  > .photo-warning
-  .photo-policy-reason {
-  display: block;
-}
-.photo-warning {
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-.photo-warning p {
-  margin: 0 0 var(--space-1);
-}
-.photo-warning summary {
-  cursor: pointer;
-  padding: var(--space-2) 0;
 }
 
 .draft-submit-bar {

@@ -804,13 +804,13 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
     uncertainSubmission ||
     partialSubmission ||
     (confirmedSubmission && !continueSubmitted);
-  const basketMenu = review && (
+  const editableReview = Boolean(review && !editsBlocked);
+  const basketMenu = (
     <div className="basket-menu">
       <Button
         iconOnly
-        aria-label="Shopping list options"
+        aria-label={editableReview ? "Shopping list options" : "Card options"}
         aria-expanded={basketMenuOpen}
-        disabled={editsBlocked}
         onClick={() => setBasketMenuOpen((open) => !open)}
       >
         <Layers3 aria-hidden="true" />
@@ -821,22 +821,24 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
           role="menu"
           aria-label="Shopping list actions"
         >
-          <p>
-            {review.basketMode === "direct-basket"
-              ? "Temporary basket draft"
-              : "Shopping list"}
-          </p>
-          {directDraft && (
+          {editableReview && (
+            <p>
+              {review?.basketMode === "direct-basket"
+                ? "Temporary basket draft"
+                : "Shopping list"}
+            </p>
+          )}
+          {editableReview && directDraft && (
             <p>
               Edits stay in this draft until you add them to your basket. The
               draft can expire after two hours of inactivity or a restart.
             </p>
           )}
-          {directDraft && (
+          {editableReview && directDraft && (
             <Button
               color="secondary"
               role="menuitem"
-              disabled={editsBlocked || pendingQuantities.size > 0}
+              disabled={pendingQuantities.size > 0}
               onClick={() => {
                 setBasketMenuOpen(false);
                 actions.onRefresh();
@@ -850,13 +852,12 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
             role="menuitem"
             disabled={diagnostics.busy}
             onClick={() => {
-              setBasketMenuOpen(false);
               void diagnostics.copy();
             }}
           >
             {diagnostics.label}
           </Button>
-          {review.basketMode !== "direct-basket" && (
+          {editableReview && review?.basketMode !== "direct-basket" && (
             <Button
               color="secondary"
               role="menuitem"
@@ -869,7 +870,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
               Choose another shopping list
             </Button>
           )}
-          {review.basketMode === "direct-basket" && (
+          {editableReview && review?.basketMode === "direct-basket" && (
             <Button
               color="secondary"
               role="menuitem"
@@ -881,6 +882,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
               Discard temporary draft
             </Button>
           )}
+          {diagnostics.panel}
         </div>
       )}
     </div>
@@ -976,22 +978,6 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
       headerActions={basketMenu}
       busy={busy || screen.kind === "loading"}
     >
-      <aside className="photo-warning" aria-label="Product photos">
-        <p>Some product photos couldn’t load.</p>
-        <details>
-          <summary>Details</summary>
-          <p className="photo-policy-reason">
-            The card’s security policy blocked a product photo.
-          </p>
-          <Button
-            color="secondary"
-            disabled={diagnostics.busy}
-            onClick={() => void diagnostics.copy()}
-          >
-            {diagnostics.label}
-          </Button>
-        </details>
-      </aside>
       {busy && message && (
         <ProgressStatus message={message} visuallyHidden={submitting} />
       )}
@@ -1784,16 +1770,6 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-      {(!review || editsBlocked || outcomeOnly) && (
-        <Button
-          color="secondary"
-          disabled={diagnostics.busy}
-          onClick={() => void diagnostics.copy()}
-        >
-          {diagnostics.label}
-        </Button>
-      )}
-      {diagnostics.panel}
     </ViewerShell>
   );
 }
