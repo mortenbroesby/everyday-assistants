@@ -301,7 +301,7 @@ test("pending quantity edits are labeled until Nemlig confirms them", () => {
   assert.match(markup, /Add to Nemlig basket/u);
 });
 
-test("an active temporary draft exposes Refresh directly on the card", () => {
+test("an active temporary draft checks automatically without a Refresh button", () => {
   const pageProps = props();
   if (pageProps.model.screen.kind !== "review") {
     throw new Error("review fixture missing");
@@ -312,10 +312,10 @@ test("an active temporary draft exposes Refresh directly on the card", () => {
     reviewContextId: "22222222-2222-4222-8222-222222222222",
   });
   const markup = renderToStaticMarkup(createElement(ViewerPage, pageProps));
-  assert.match(markup, />Refresh this draft<\/button>/u);
+  assert.doesNotMatch(markup, />Refresh this draft<\/button>/u);
 });
 
-test("an in-progress direct draft blocks conflicting controls but keeps exact refresh available", () => {
+test("an in-progress direct draft blocks conflicting controls while waiting for automatic recovery", () => {
   for (const operationStatus of ["editing", "submitting"] as const) {
     const pageProps = props();
     if (pageProps.model.screen.kind !== "review") {
@@ -350,14 +350,13 @@ test("an in-progress direct draft blocks conflicting controls but keeps exact re
     );
     assert.ok(edit);
     assert.match(edit, /\sdisabled(?:="")?(?=[\s>])/u);
-    assert.ok(refresh);
-    assert.doesNotMatch(refresh, /\sdisabled(?:="")?(?=[\s>])/u);
+    assert.equal(refresh, undefined);
     assert.ok(submit);
     assert.match(submit, /\sdisabled(?:="")?(?=[\s>])/u);
   }
 });
 
-test("an empty in-progress direct draft still exposes its exact refresh", () => {
+test("an empty in-progress direct draft waits for automatic recovery", () => {
   const pageProps = props();
   if (pageProps.model.screen.kind !== "review") {
     throw new Error("review fixture missing");
@@ -373,7 +372,7 @@ test("an empty in-progress direct draft still exposes its exact refresh", () => 
   const markup = renderToStaticMarkup(createElement(ViewerPage, pageProps));
 
   assert.match(markup, /being updated in another card/u);
-  assert.match(markup, />Refresh this draft<\/button>/u);
+  assert.doesNotMatch(markup, />Refresh this draft<\/button>/u);
 });
 
 test("a result-only completed replay is truthful about unavailable products", () => {
@@ -610,7 +609,7 @@ test("an inactive empty temporary draft retains an exact refresh action", () => 
   const markup = renderToStaticMarkup(createElement(ViewerPage, pageProps));
   assert.match(markup, /This temporary draft is read only/u);
   assert.match(markup, /<h1[^>]*>Temporary draft needs review<\/h1>/u);
-  assert.match(markup, />Refresh this draft<\/button>/u);
+  assert.doesNotMatch(markup, />Refresh this draft<\/button>/u);
   assert.doesNotMatch(
     markup,
     /Shopping list unavailable|Refresh shopping list|Add to Nemlig basket/u,

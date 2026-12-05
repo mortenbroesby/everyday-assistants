@@ -56,6 +56,8 @@ declare global {
       | "partial"
       | "uncertain";
     failMessageNext?: string;
+    rejectRecoveryReads?: boolean;
+    deferNextShow?: boolean;
     deferGenericNext: boolean;
     holdQuantityResponse?: boolean;
     releaseQuantityResponse?: () => void;
@@ -305,7 +307,7 @@ window.addEventListener('message',event=>{
  if(message.method==='ui/message'){const text=message.params.content.map(block=>block.type==='text'?block.text:'').join('');window.messages.push(text);if(window.nextMessageError){const code=window.nextMessageError;delete window.nextMessageError;return post(event,{jsonrpc:'2.0',id:message.id,error:{code,message:'Synthetic host rejected message'}})}post(event,{jsonrpc:'2.0',id:message.id,result:{}});return}
  if(message.method==='tools/call'){
   const {name,arguments:args}=message.params; window.calls.push({name,args});
-  if(name==='update_product_review' && args.action?.kind==='show' && delayedShowPending){delayedShowPending=false;deferredShow=()=>post(event,{jsonrpc:'2.0',id:message.id,result:result(review)});return}
+  if(name==='update_product_review' && args.action?.kind==='show' && (delayedShowPending || window.deferNextShow)){delayedShowPending=false;window.deferNextShow=false;deferredShow=()=>post(event,{jsonrpc:'2.0',id:message.id,result:result(review)});return}
   if(name==='update_product_review' && args.action?.kind==='show' && unavailableShowPending){unavailableShowPending=false;return post(event,{jsonrpc:'2.0',id:message.id,result:payload({unavailable:true})})}
   if(name==='submit_product_review'){
    window.submissionAttempts++;
@@ -315,7 +317,7 @@ window.addEventListener('message',event=>{
    for(const item of args.reviewed_list.items)simulatedBasket.set(item.product_id,(simulatedBasket.get(item.product_id)??0)+item.quantity);
    return post(event,{jsonrpc:'2.0',id:message.id,result:result({...review,submissionAttempted:true,submission:{submission_id:args.submission_id,status:'submitted',review:{}}})});
   }
-  if(name==='update_product_review' && window.nextReviewResponse){
+  if(name==='update_product_review' && window.nextReviewResponse && !(window.failMessageNext && window.nextReviewResponse==='tool' && args.action?.kind!=='quantity')){
     const kind=window.nextReviewResponse;
     window.nextReviewResponse=undefined;
     const responses={
@@ -329,6 +331,9 @@ window.addEventListener('message',event=>{
     };
     if(kind==='tool') window.failMessageNext=undefined;
     return post(event,{jsonrpc:'2.0',id:message.id,result:responses[kind]});
+  }
+  if(window.rejectRecoveryReads && args.action?.kind==='show' && !window.failMessageNext){
+    return post(event,{jsonrpc:'2.0',id:message.id,result:{isError:true,content:[{type:'text',text:'Temporary draft connection failed'}]}});
   }
   if(name==='update_product_review' && window.failGenericNext){window.failGenericNext=false;if(window.deferGenericNext){window.deferGenericNext=false;deferredGeneric={event,message};return}const failure=window.failMessageNext??'Temporary synthetic failure';window.failMessageNext=undefined;return post(event,{jsonrpc:'2.0',id:message.id,error:{code:-32000,message:failure}})}
   try {
@@ -658,11 +663,8 @@ try {
   const reconnectFrame = await open("/host-reconnect");
   await page.locator("body[data-rejected]").waitFor();
   await reconnectFrame
-    .getByRole("button", { name: "Refresh this draft" })
-    .waitFor();
-  await reconnectFrame
     .getByText(
-      "The card could not connect. Refresh to reconnect and check this draft.",
+      "The card could not connect. It will check this draft again automatically.",
     )
     .waitFor();
   assert.equal(
@@ -673,9 +675,7 @@ try {
   await page.evaluate(() => {
     document.body.dataset.retryAllowed = "true";
   });
-  await reconnectFrame
-    .getByRole("button", { name: "Refresh this draft" })
-    .click();
+
   await reconnectFrame
     .getByRole("button", { name: /^Add .* to Nemlig basket/u })
     .waitFor();
@@ -700,7 +700,25 @@ try {
     .getByRole("button", { name: /^Add .* to Nemlig basket/u })
     .waitFor();
   await directFrame.locator('main:not([aria-busy="true"])').waitFor();
+  const initialShows = await countActionCalls("show");
   await page.evaluate(() => {
+    window.deferNextShow = true;
+  });
+  await directFrame
+    .locator("body")
+    .evaluate(() => window.dispatchEvent(new Event("pageshow")));
+  await page.waitForFunction(
+    (count) =>
+      window.calls.filter((c) => c.args.action?.kind === "show").length > count,
+    initialShows,
+  );
+  await directFrame
+    .getByRole("button", { name: /^Add .* to Nemlig basket/u })
+    .click();
+  await page.evaluate(() => window.resolveDeferredShow());
+  assert.equal(await page.evaluate(() => window.submissionAttempts), 0);
+  await page.evaluate(() => {
+    window.rejectRecoveryReads = true;
     window.nextReviewResponse = "tool";
     window.failMessageNext =
       "This direct basket draft is unavailable. token=synthetic-private-value";
@@ -710,7 +728,7 @@ try {
     name: "Temporary draft needs review",
   });
   await directRecovery.waitFor();
-  assert.match(await directRecovery.innerText(), /exact temporary draft/u);
+  assert.match(await directRecovery.innerText(), /temporary draft/u);
   assert.doesNotMatch(
     await directRecovery.innerText(),
     /synthetic-private-value/u,
@@ -733,48 +751,22 @@ try {
     0,
     "A failed edit cannot confirm draft expiry",
   );
-  for (const response of [
-    "unavailable",
-    "malformed",
-    "products",
-    "mismatched",
-  ] as const) {
+  for (const response of ["malformed", "products", "mismatched"] as const) {
     await page.evaluate((kind) => {
       window.nextReviewResponse = kind;
     }, response);
-    await directRecovery
-      .getByRole("button", { name: "Refresh this draft" })
-      .click();
-    await directRecovery.waitFor();
+    const previousShows = await countActionCalls("show");
+    await directFrame
+      .locator("body")
+      .evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    await page.waitForFunction(
+      (count) =>
+        window.calls.filter((c) => c.args.action?.kind === "show").length >
+        count,
+      previousShows,
+    );
     await directFrame.locator('main:not([aria-busy="true"])').waitFor();
-    if (response === "unavailable") {
-      await page.evaluate(() => {
-        window.nextMessageError = -32601;
-      });
-      await recreate.click();
-      const request = directRecovery.getByRole("textbox", {
-        name: "New draft request",
-      });
-      await request.waitFor();
-      const items = directFixture.items.map(({ product_id, quantity }) => ({
-        product_id,
-        quantity,
-      }));
-      assert.ok((await request.inputValue()).endsWith(JSON.stringify(items)));
-      assert.equal(
-        await recreate.count(),
-        0,
-        "Failed handoff could be dispatched twice",
-      );
-    } else {
-      assert.equal(
-        await directRecovery
-          .getByRole("region", { name: "New temporary draft" })
-          .count(),
-        0,
-        "Malformed or mismatched read enabled recreation",
-      );
-    }
+    assert.equal(await recreate.count(), 0, "Invalid read enabled recreation");
     assert.equal(await directFrame.locator(".product-list article").count(), 5);
     assert.equal(
       await countActionCalls("quantity"),
@@ -782,9 +774,12 @@ try {
       "recovery retried a draft edit",
     );
   }
-  await directRecovery
-    .getByRole("button", { name: "Refresh this draft" })
-    .click();
+  await page.evaluate(() => {
+    window.rejectRecoveryReads = false;
+  });
+  await directFrame
+    .locator("body")
+    .evaluate(() => window.dispatchEvent(new Event("pageshow")));
   await directRecovery.waitFor({ state: "detached" });
   await directFrame.locator('main:not([aria-busy="true"])').waitFor();
   const recoveredDraftCalls = await page.evaluate(() => window.calls);
@@ -814,8 +809,8 @@ try {
     window.nextMessageError = -32000;
   });
   await expiredFrame
-    .getByRole("button", { name: "Refresh this draft" })
-    .click();
+    .locator("body")
+    .evaluate(() => window.dispatchEvent(new Event("pageshow")));
   const expiredDialog = expiredFrame.getByRole("dialog", {
     name: "Temporary draft needs review",
   });
@@ -841,6 +836,39 @@ try {
   );
   assert.equal(await page.evaluate(() => window.messages.length), 1);
 
+  const manualFrame = await open("/host-direct");
+  await manualFrame
+    .getByRole("button", { name: /^Add .* to Nemlig basket/u })
+    .waitFor();
+  await manualFrame.locator('main:not([aria-busy="true"])').waitFor();
+  await page.evaluate(() => {
+    window.nextReviewResponse = "unavailable";
+    window.nextMessageError = -32601;
+  });
+  await manualFrame
+    .locator("body")
+    .evaluate(() => window.dispatchEvent(new Event("pageshow")));
+  const manualDialog = manualFrame.getByRole("dialog", {
+    name: "Temporary draft needs review",
+  });
+  await manualDialog
+    .getByRole("button", { name: "Recreate draft in conversation" })
+    .click();
+  const manualRequest = manualDialog.getByRole("textbox", {
+    name: "New draft request",
+  });
+  await manualRequest.waitFor();
+  const items = directFixture.items.map(({ product_id, quantity }) => ({
+    product_id,
+    quantity,
+  }));
+  assert.ok((await manualRequest.inputValue()).endsWith(JSON.stringify(items)));
+  assert.equal(
+    await manualDialog
+      .getByRole("button", { name: "Recreate draft in conversation" })
+      .count(),
+    0,
+  );
   const activeFrame = await open("/host");
   await activeFrame
     .getByRole("heading", { name: "Synthetic saved list", exact: true })

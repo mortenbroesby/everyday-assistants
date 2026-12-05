@@ -416,8 +416,7 @@ document.getElementById('cached').onclick = async () => {
   check(after.basketWrites===before.basketWrites&&after.nativeListWrites===before.nativeListWrites,'Cached display wrote to the provider');
   const widgetCallCount=widgetCalls.length;
   await fetch('/restart',{method:'POST'});
-  const refresh=[...doc().querySelectorAll('button')].find(button=>button.textContent.trim()==='Refresh this draft');
-  check(refresh&&!refresh.disabled,'Cached card was missing its refresh action'); refresh.click();
+  frame.contentWindow.dispatchEvent(new Event('pageshow'));
   await wait(()=>widgetResults.at(-1)?.structuredContent?.unavailable===true);
   const recreate=()=>[...doc().querySelectorAll('[role="dialog"] button')].find(button=>button.textContent.trim()==='Recreate draft in conversation');
   await wait(()=>recreate());
@@ -479,8 +478,7 @@ document.getElementById('run').onclick = async () => {
   const plus=()=>[...doc().querySelectorAll('.product-action-row')].find(item=>item.textContent.includes('Smoke product 2'))?.querySelector('.product-inline-actions [data-viewer-component="quantity-control"] button[aria-label^="Increase quantity"]');
   await wait(()=>plus()&&!plus().disabled);
   plus().click();
-  await wait(()=>button('Refresh this draft'));
-  check(button('Refresh this draft').disabled,'Refresh must preserve a queued quantity change');
+  frame.contentWindow.dispatchEvent(new Event('pageshow'));
   await wait(()=>widgetResults.some(result=>result.name==='update_product_review'&&result.structuredContent.review.items.some(item=>item.product_id===2&&item.quantity===3)));
   transcript.structuredContent.review=widgetResults.findLast(result=>result.name==='update_product_review').structuredContent.review;
   const editedStats=await fetch('/stats').then(r=>r.json());
@@ -506,8 +504,7 @@ document.getElementById('flow').onclick = async () => {
   check(!added.isError&&added.structuredContent?.review?.items.some(item=>item.product_id===3),'Conversation did not add the new row');
   const originalCard=doc(), originalCalls=widgetCalls.length;
   check(quantityText(1)==='1 ×'&&!quantityText(3),'Original card should still show the preceding quantities and rows');
-  await wait(()=>button('Refresh this draft'));
-  click('Refresh this draft');
+  check(!button('Refresh this draft'),'Routine refresh control is visible');
   await wait(()=>quantityText(1)==='2 ×');
   check(doc()===originalCard&&quantityText(2)==='3 ×'&&quantityText(3)==='1 ×','Refreshed rows or quantities did not match the same draft');
   const refreshCalls=widgetCalls.slice(originalCalls);
@@ -1127,10 +1124,6 @@ try {
   if ((await pendingAdd.count()) !== 0) {
     throw new Error("Empty in-progress draft rendered a basket addition");
   }
-  const refresh = busyFrame.getByRole("button", { name: "Refresh this draft" });
-  if (await refresh.isDisabled()) {
-    throw new Error("In-progress draft hid its exact refresh action");
-  }
   const firstRefreshResponse = browserPage.waitForResponse(
     (response) => {
       if (!isSmokeCallResponse(response)) {
@@ -1143,7 +1136,7 @@ try {
     },
     { timeout: 10_000 },
   );
-  await refresh.click();
+
   const firstRefresh = (await firstRefreshResponse).json() as Promise<{
     structuredContent?: unknown;
   }>;
@@ -1159,7 +1152,7 @@ try {
         .toolCallInFlight === "false",
   );
   await fetch(new URL("/release-edit", origin), { method: "POST" });
-  await refresh.click();
+
   await busyFrame.locator('.product-action-row[data-product-id="2"]').waitFor();
   const settledSubmit = busyFrame.getByRole("button", {
     name: /^Add .*to Nemlig basket/u,

@@ -1028,15 +1028,6 @@ export function ViewerPage({ model, actions, hostResources }: ViewerPageProps) {
       headerActions={basketMenu}
       busy={busy || screen.kind === "loading"}
     >
-      {directDraft && active && !terminalSubmission && !operationStatus && (
-        <Button
-          color="secondary"
-          disabled={editsBlocked || pendingQuantities.size > 0}
-          onClick={actions.onRefresh}
-        >
-          Refresh this draft
-        </Button>
-      )}
       {busy && message && (
         <ProgressStatus message={message} visuallyHidden={submitting} />
       )}
@@ -1122,9 +1113,9 @@ export function ViewerPage({ model, actions, hostResources }: ViewerPageProps) {
               ? "This temporary draft is read only until its current contents are confirmed."
               : "This shopping list is read only until Nemlig confirms its current contents."}
           </p>
-          {(directDraft || review.items.length > 0) && (
+          {!directDraft && review.items.length > 0 && (
             <Button color="primary" disabled={busy} onClick={actions.onRefresh}>
-              {directDraft ? "Refresh this draft" : "Refresh shopping list"}
+              Refresh shopping list
             </Button>
           )}
           {message && <p role="status">{message}</p>}
@@ -1320,12 +1311,9 @@ export function ViewerPage({ model, actions, hostResources }: ViewerPageProps) {
         <OutcomeSurface tone="warning" title="Draft update in progress">
           <p role="status">
             {operationStatus === "submitting"
-              ? "This draft is being added in another card. Refresh this exact draft after it finishes."
-              : "This draft is being updated in another card. Refresh this exact draft after it finishes."}
+              ? "This draft is being added in another card. This card checks for the result automatically."
+              : "This draft is being updated in another card. This card checks for the result automatically."}
           </p>
-          <Button color="secondary" disabled={busy} onClick={actions.onRefresh}>
-            Refresh this draft
-          </Button>
         </OutcomeSurface>
       )}
       {review &&
@@ -1752,18 +1740,18 @@ export function ViewerPage({ model, actions, hostResources }: ViewerPageProps) {
               {recoveryOperation === "update" ||
               recoveryOperation === "list" ? (
                 <>
-                  <Button
-                    color="primary"
-                    disabled={busy}
-                    onClick={() => {
-                      actions.onDismissSubmitError();
-                      actions.onRefresh();
-                    }}
-                  >
-                    {directDraft && recoveryOperation === "update"
-                      ? "Refresh this draft"
-                      : "Refresh shopping list"}
-                  </Button>
+                  {!(directDraft && recoveryOperation === "update") && (
+                    <Button
+                      color="primary"
+                      disabled={busy}
+                      onClick={() => {
+                        actions.onDismissSubmitError();
+                        actions.onRefresh();
+                      }}
+                    >
+                      Refresh shopping list
+                    </Button>
+                  )}
                   <Button
                     color="secondary"
                     disabled={busy}

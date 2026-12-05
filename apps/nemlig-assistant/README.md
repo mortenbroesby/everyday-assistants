@@ -109,11 +109,10 @@ this includes existing basket rows and does not clear the basket.
   the basket.
 - Failed draft edits or alternatives requests keep visible products and
   quantities. Recovery names the temporary draft, describes recognized failures
-  without exposing raw host errors, and offers **Refresh this draft**. Refresh
-  reconnects the card after a failed host connection and checks the exact draft.
-  In an open card, tap **Refresh this draft** directly on the card to see
-  product and quantity changes made in conversation. The action becomes available
-  after pending edits finish. If an exact read confirms the draft is gone,
+  without exposing raw host errors. The visible card checks the exact draft
+  on return and briefly after opening, reconnecting automatically after a failed
+  host connection. Checks pause for pending edits and stop while offscreen.
+  If an exact read confirms the draft is gone,
   **Recreate draft in conversation** requests a new temporary draft with the
   displayed products and quantities. It opens separately for review, with fresh
   draft and context IDs and no basket approval. A host without message support
