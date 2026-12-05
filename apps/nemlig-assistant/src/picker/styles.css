@@ -3,23 +3,10 @@
 * {
   box-sizing: border-box;
 }
-.app-frame {
-  --viewer-height: min(
-    1240px,
-    calc(
-      var(--host-card-height, 1240px) - env(safe-area-inset-top, 0px) -
-        env(safe-area-inset-bottom, 0px)
-    )
-  );
-}
-/* The portaled dialog cannot size the inline iframe. Reserve its reading height
-   in normal flow so host auto-sizing also works for a one-product draft. */
 :root {
-  --detail-height: min(34rem, var(--host-card-height, 34rem));
+  --card-height: min(34rem, var(--host-card-height, 34rem));
 }
 body:has(.product-detail-modal) .viewer {
-  height: var(--detail-height);
-  min-height: 0;
   overflow: hidden;
 }
 body:has(.app-frame) {
@@ -52,7 +39,7 @@ h2 {
 .basket-menu-options {
   position: absolute;
   z-index: 5;
-  max-height: calc(100dvh - 64px);
+  max-height: calc(min(100dvh, var(--card-height)) - 64px);
   overflow-y: auto;
   top: 48px;
   right: 0;
@@ -243,7 +230,7 @@ h2 {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   width: min(100%, 620px);
-  height: min(100dvh, var(--detail-height));
+  height: min(100dvh, var(--card-height));
   padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
   overflow: hidden;
   border: 0;
@@ -333,23 +320,12 @@ h2 {
     transition: none;
   }
 }
-.product-overlay-details {
-  display: grid;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr) auto;
-  overflow-wrap: anywhere;
-}
 .product-overlay-scroll {
+  overflow-wrap: anywhere;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
   padding-bottom: var(--space-5);
-}
-.product-overlay-details > .product-action-controls {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-top: 1px solid var(--line);
-  background: var(--surface);
 }
 .detail-gallery {
   display: grid;
@@ -381,12 +357,28 @@ h2 {
 }
 .detail-photo-navigation > button[data-slot="button"] {
   pointer-events: auto;
-  background: white;
-  color: #23332a;
-  border: 1px solid #d5dad6;
+  background: #193e31;
+  color: white;
+  border: 2px solid white;
   border-radius: 50%;
   min-width: 44px;
   min-height: 44px;
+}
+.detail-photo-navigation > button[data-slot="button"]:disabled {
+  background: #555f5a;
+  color: white;
+  opacity: 1;
+}
+.detail-photo-navigation > button[data-slot="button"] svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.5;
+}
+.detail-photo-count {
+  align-self: center;
+  font-size: var(--type-meta);
+  color: var(--ink);
+  text-align: center;
 }
 .detail-photo-dots {
   display: flex;
@@ -408,10 +400,12 @@ h2 {
   width: var(--space-2);
   height: var(--space-2);
   border-radius: 50%;
-  background: var(--lab-control-border);
+  background: var(--muted);
 }
 .detail-photo-dots button[aria-current]::after {
-  background: var(--lab-accent);
+  width: var(--space-3);
+  border-radius: 999px;
+  background: var(--ink);
 }
 .detail-photo-dots button:focus-visible {
   outline: 2px solid var(--lab-focus);
@@ -635,6 +629,8 @@ h2 {
   max-width: 46rem;
 }
 .viewer-diagnostics textarea {
+  field-sizing: fixed;
+  max-height: calc(var(--card-height) / 2);
   box-sizing: border-box;
   width: 100%;
   overflow-wrap: anywhere;
@@ -644,10 +640,6 @@ h2 {
   padding-block-end: var(--space-4);
 }
 .draft-submit-bar {
-  position: sticky;
-  bottom: calc(-1 * var(--space-4));
-  z-index: 1;
-  background: var(--surface);
   padding: var(--space-2) 0 max(var(--space-2), env(safe-area-inset-bottom));
   margin-top: var(--space-1);
 }

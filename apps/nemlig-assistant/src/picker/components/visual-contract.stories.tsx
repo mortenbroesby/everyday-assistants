@@ -1461,8 +1461,21 @@ export const AppTabWalkthroughChecks: Story = {
       "dialog",
       { name: "Arla ØKO Minimælk" },
     );
+    expect(
+      within(details).queryByRole("button", { name: /^Quantity of/ }),
+    ).toBeNull();
+    expect(
+      within(details).queryByRole("button", { name: "Find alternatives" }),
+    ).toBeNull();
     await userEvent.click(
-      within(details).getByRole("button", { name: "Find alternatives" }),
+      within(details).getByRole("button", { name: "Back to shopping list" }),
+    );
+    await fireEvent.keyDown(milkSummary, { key: "F10", shiftKey: true });
+    const rowActions = await canvas.findByRole("group", {
+      name: "Actions for Arla ØKO Minimælk",
+    });
+    await userEvent.click(
+      within(rowActions).getByRole("button", { name: "Find alternatives" }),
     );
     await canvas.findByRole("heading", { name: "Find an alternative" });
     const search = canvas.getByRole("searchbox");

@@ -33,9 +33,6 @@ export function summarizeDraft(
   const estimate = priced ? money(subtotalCents / 100) : "Total unavailable";
   return {
     items: [...choices, ...ready],
-    summary: choices.length
-      ? `${ready.length} ready · ${choices.length} ${choices.length === 1 ? "needs" : "need"} a choice`
-      : `${ready.length} ready`,
     action: `${action} to Nemlig basket`,
     estimate,
     units,

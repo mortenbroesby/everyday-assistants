@@ -114,7 +114,7 @@ test("direct basket review offers explicit submit and describes its temporary dr
   };
   const markup = renderToStaticMarkup(createElement(ViewerPage, direct));
   assert.match(markup, /Your grocery draft/u);
-  assert.match(markup, /1 ready/u);
+  assert.doesNotMatch(markup, /1 ready/u);
   assert.match(markup, /Add 1 item to Nemlig basket · 10.00 kr/u);
   assert.doesNotMatch(markup, /needs a choice|two hours of inactivity/u);
   assert.doesNotMatch(markup, /Choose another shopping list/u);
@@ -145,7 +145,10 @@ test("direct draft estimates eligible units and never prices an unknown item at 
   page.model.pendingQuantities = new Map([[7, 3]]);
   const render = () => renderToStaticMarkup(createElement(ViewerPage, page));
   const markup = render();
-  assert.match(markup, /1 ready · 1 needs a choice/u);
+  assert.doesNotMatch(
+    markup,
+    /1 ready|Tap for details|swipe left for actions/u,
+  );
   assert.ok(
     markup.indexOf('data-product-id="8"') <
       markup.indexOf('data-product-id="7"'),
@@ -629,7 +632,7 @@ test("shared viewer page uses its supplied fixture thumbnail and keeps unsafe in
   assert.match(withFixture, /<h1[^>]*id="title"[^>]*>Shopping list<\/h1>/u);
   assert.match(withFixture, /Show details for Fixture yoghurt/u);
   assert.doesNotMatch(withFixture, /aria-label="Edit Fixture yoghurt"/u);
-  assert.match(withFixture, /swipe left for actions/u);
+  assert.doesNotMatch(withFixture, /swipe left for actions/u);
   assert.doesNotMatch(withFixture, /Actions for Fixture yoghurt/u);
   assert.doesNotMatch(
     withFixture,

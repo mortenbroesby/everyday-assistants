@@ -1562,8 +1562,14 @@ try {
     true,
     "viewer overflows 320px viewport",
   );
-  // The host can report a smaller inline card than the iframe viewport.
-  for (const count of [1, 8, 24]) {
+  // An accommodating host must not make a long draft expand into the conversation.
+  for (const [count, hostHeight] of [
+    [1, 400],
+    [8, 400],
+    [24, 400],
+    [1, 1600],
+    [48, 1600],
+  ] as const) {
     const items = Array.from({ length: count }, (_, index) => {
       const id = index + 1;
       const view = fixtureView(id, "Layout product " + id);
@@ -1571,50 +1577,92 @@ try {
         "Long description. ".repeat(120) + "End of description.";
       return { product_id: id, quantity: 1, state: "ready", view };
     });
-    const path = "/host-layout-" + count;
+    const path = "/host-layout-" + count + "-" + hostHeight;
     hostDocuments.set(
       path,
       parentDocument(JSON.stringify({ ...directFixture, items })),
     );
     const layout = await open(path);
-    await page.evaluate(() =>
-      window.frames[0]!.postMessage(
-        {
-          jsonrpc: "2.0",
-          method: "ui/notifications/host-context-changed",
-          params: { containerDimensions: { maxHeight: 400 } },
-        },
-        location.origin,
-      ),
+    await page.evaluate(
+      (maxHeight) =>
+        window.frames[0]!.postMessage(
+          {
+            jsonrpc: "2.0",
+            method: "ui/notifications/host-context-changed",
+            params: { containerDimensions: { maxHeight } },
+          },
+          location.origin,
+        ),
+      hostHeight,
     );
     const viewer = layout.locator(".viewer");
-    await page.waitForFunction(
-      () =>
-        document
-          .querySelector("iframe")
-          ?.contentDocument?.documentElement.style.getPropertyValue(
-            "--host-card-height",
-          ) === "400px",
+    const expectedHeight = await viewer.evaluate(
+      (el, host) =>
+        Math.min(
+          host,
+          34 *
+            parseFloat(
+              getComputedStyle(el.ownerDocument.documentElement).fontSize,
+            ),
+        ),
+      hostHeight,
     );
+    await page.waitForFunction(
+      ({ hostHeight, expectedHeight }) => {
+        const doc = document.querySelector("iframe")?.contentDocument;
+        return (
+          doc?.documentElement.style.getPropertyValue("--host-card-height") ===
+            hostHeight + "px" &&
+          doc.querySelector("main")?.clientHeight === expectedHeight &&
+          window.reportedViewerHeight === expectedHeight
+        );
+      },
+      { hostHeight, expectedHeight },
+    );
+    if (count === 48) {
+      await capture("48-product-draft");
+    }
     await viewer.evaluate((el) => (el.scrollTop = el.scrollHeight));
     const last = layout.locator(
       '.product-action-row[data-product-id="' + count + '"]',
     );
     await last.waitFor();
-    await viewer.evaluate((el) => (el.scrollTop = el.scrollHeight));
-    const rowBounds = (await last.boundingBox())!;
-    const footer = (await layout.locator(".draft-submit-bar").boundingBox())!;
-    assert.ok(
-      footer.y - (rowBounds.y + rowBounds.height) >= 12,
-      "last row needs clearance before footer for " + count,
-    );
+    // Virtual rows replace estimated sizes after rendering. Follow the actual
+    // end while they settle, then verify both the gap and the visible footer.
+    await page.waitForFunction((id) => {
+      const doc = document.querySelector("iframe")?.contentDocument;
+      const main = doc?.querySelector("main");
+      const row = main?.querySelector(
+        '.product-action-row[data-product-id="' + id + '"]',
+      );
+      const footer = main?.querySelector(".draft-submit-bar");
+      if (!main || !row || !footer) {
+        return false;
+      }
+      main.scrollTop = main.scrollHeight;
+      const rowBounds = row.getBoundingClientRect();
+      const bounds = main.getBoundingClientRect();
+      const action = footer.getBoundingClientRect();
+      return (
+        rowBounds.top >= bounds.top &&
+        action.bottom <= bounds.bottom + 1 &&
+        action.top - rowBounds.bottom >= 12
+      );
+    }, count);
     await last
       .getByRole("button", { name: "Show details for Layout product " + count })
       .click();
     const modal = layout.getByRole("dialog");
+    assert.equal(
+      await modal
+        .getByRole("button", { name: /^(Quantity of|Find alternatives)/ })
+        .count(),
+      0,
+    );
     const modalBounds = (await modal.boundingBox())!;
     assert.ok(
-      modalBounds.height <= 400,
+      modalBounds.height === expectedHeight &&
+        (await viewer.boundingBox())!.height === expectedHeight,
       "dialog exceeds the reported host height",
     );
     if (count === 24) {
@@ -1642,6 +1690,7 @@ try {
     const back = modal.getByRole("button", { name: "Back to shopping list" });
     await back.click();
     assert.equal(await modal.count(), 0);
+    assert.equal((await viewer.boundingBox())!.height, expectedHeight);
   }
   const longFrame = await open("/host-long");
   await longFrame.locator('.product-list [data-index="0"]').waitFor();

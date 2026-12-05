@@ -342,7 +342,6 @@ function ProductCard({
         title="Remove product"
         disabled={!onRemove || disabled}
         onClick={() => {
-          setOverlayOpen(false);
           rowRef.current?.closest<HTMLElement>(".viewer")?.focus();
           onRemove?.();
         }}
@@ -361,7 +360,6 @@ function ProductCard({
         disabled={!onOpenAlternatives || disabled}
         onClick={(event) => {
           setActionsOpen(false);
-          setOverlayOpen(false);
           onOpenAlternatives?.(event.currentTarget);
         }}
       >
@@ -564,12 +562,9 @@ function ProductCard({
                 </Button>
               </Dialog.Close>
             </div>
-            <div className="product-overlay-details">
-              <div className="product-overlay-scroll">
-                {detailSummary}
-                {details}
-              </div>
-              {item && actionControls}
+            <div className="product-overlay-scroll">
+              {detailSummary}
+              {details}
             </div>
           </Dialog.Content>
         </Dialog.Portal>
@@ -995,16 +990,9 @@ export function ViewerPage({ model, actions, hostResources }: ViewerPageProps) {
     ? review && active
       ? review.items.length === 0
         ? "Start a shopping list in conversation."
-        : safeTitle === "Find an alternative"
+        : safeTitle === "Find an alternative" || directDraft
           ? undefined
-          : review.basketMode === "direct-basket"
-            ? [
-                draftSummary?.summary,
-                "Tap for details or swipe left for actions.",
-              ]
-                .filter(Boolean)
-                .join(" · ")
-            : "Changes save to this Nemlig shopping list automatically. Tap a product for details or swipe left for actions."
+          : "Changes save to this Nemlig shopping list automatically."
       : basket
         ? "Your current Nemlig basket. This view cannot change it."
         : screen.kind === "picker"
@@ -1559,7 +1547,9 @@ export function ViewerPage({ model, actions, hostResources }: ViewerPageProps) {
                 </>
               )}
             <ActionFooter
-              sticky={directDraft && review.submission?.status !== "prepared"}
+              draftSubmit={
+                directDraft && review.submission?.status !== "prepared"
+              }
             >
               {review.submission?.status !== "prepared" && (
                 <Button

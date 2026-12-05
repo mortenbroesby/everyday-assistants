@@ -75,6 +75,7 @@ async function assertNarrowPhone(
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: 320, height: size.height });
   try {
+    await control.scrollIntoViewIfNeeded();
     await assertOnPhoneScreen(control);
     assert.ok(
       await frame
@@ -84,21 +85,6 @@ async function assertNarrowPhone(
   } finally {
     await page.setViewportSize(size);
   }
-}
-
-async function assertStickyAction(frame: FrameLocator, action: Locator) {
-  await assertOnPhoneScreen(action);
-  const card = frame.getByRole("main");
-  const distance = await card.evaluate((element) => {
-    element.scrollTop = 320;
-    return element.scrollTop;
-  });
-  assert.ok(
-    distance > 100,
-    "long draft must scroll to exercise the sticky action",
-  );
-  await assertOnPhoneScreen(action);
-  await card.evaluate((element) => (element.scrollTop = 0));
 }
 
 async function swipe(
@@ -163,8 +149,10 @@ export async function verifyDirectDraftJourney(
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto(base + "/host-decision-first");
   const frame = page.frameLocator('iframe[title="viewer"]');
-  await frame.getByRole("heading", { name: "Your grocery draft" }).waitFor();
-  await assertOnPhoneScreen(frame.getByText(/^11 ready · 1 needs a choice\b/u));
+  await assertOnPhoneScreen(
+    frame.getByRole("heading", { name: "Your grocery draft" }),
+  );
+  assert.equal(await frame.locator(".intro").count(), 0);
   await page.evaluate(() => {
     window.frames[0]!.postMessage(
       {
@@ -179,7 +167,15 @@ export async function verifyDirectDraftJourney(
     const card = document
       .querySelector("iframe")
       ?.contentDocument?.querySelector("main");
-    return card?.clientHeight === 1240 && window.reportedViewerHeight === 1240;
+    if (!card) {
+      return false;
+    }
+    const height =
+      34 *
+      parseFloat(getComputedStyle(card.ownerDocument.documentElement).fontSize);
+    return (
+      card.clientHeight === height && window.reportedViewerHeight === height
+    );
   });
   await page.evaluate(() => {
     const iframe = document.querySelector("iframe")!;
@@ -196,7 +192,13 @@ export async function verifyDirectDraftJourney(
     const iframe = document.querySelector("iframe")!;
     return (
       iframe.contentDocument?.querySelector("main")?.clientHeight ===
-      iframe.clientHeight
+      Math.min(
+        iframe.clientHeight,
+        34 *
+          parseFloat(
+            getComputedStyle(iframe.contentDocument!.documentElement).fontSize,
+          ),
+      )
     );
   });
   // Organic dairy milk is the last product in the server's original 12-line order.
@@ -255,7 +257,9 @@ export async function verifyDirectDraftJourney(
   assert.ok(previousBox.x < photoBox.x + photoBox.width / 2);
   assert.ok(nextBox.x > photoBox.x + photoBox.width / 2);
   assert.equal(await previousPhoto.isDisabled(), true);
+  await gallery.getByText("Photo 1 of 2").waitFor();
   await nextPhoto.click();
+  await gallery.getByText("Photo 2 of 2").waitFor();
   await secondDot.and(gallery.locator('[aria-current="true"]')).waitFor();
   assert.equal(await nextPhoto.isDisabled(), true);
   await previousPhoto.focus();
@@ -311,7 +315,17 @@ export async function verifyDirectDraftJourney(
     name: /^Add 11 available items to Nemlig basket.*207\.90 kr/u,
   });
   await assertNarrowPhone(page, frame, initialAction);
-  await assertStickyAction(frame, initialAction);
+  await frame.getByRole("main").evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  assert.ok(
+    await initialAction.evaluate(
+      (button) =>
+        button.getBoundingClientRect().top >=
+        button.closest("main")!.getBoundingClientRect().bottom,
+    ),
+    "The submit action must scroll offscreen above the end of a long draft",
+  );
   await capture("direct-draft-first-screen");
 
   const salmon = frame.locator('.product-action-row[data-product-id="100"]');
@@ -507,9 +521,11 @@ export async function verifyDirectDraftJourney(
   await assertNarrowPhone(page, frame, replace);
   await assertOnPhoneScreen(replace);
   await assertTextContrast(replace);
-  await assertOnPhoneScreen(
-    frame.getByRole("button", { name: "Replace with Semi-skimmed milk" }),
-  );
+  const secondReplacement = frame.getByRole("button", {
+    name: "Replace with Semi-skimmed milk",
+  });
+  await secondReplacement.scrollIntoViewIfNeeded();
+  await assertOnPhoneScreen(secondReplacement);
   const withoutPhoto = frame
     .locator(".product-comparison")
     .filter({ hasText: "Semi-skimmed milk" });
@@ -522,6 +538,8 @@ export async function verifyDirectDraftJourney(
   const finalAction = frame.getByRole("button", {
     name: /^Add 13 items to Nemlig basket.*309\.75 kr/u,
   });
+  // Wait for the replacement row measurements and the reachable submit target.
+  await finalAction.click({ trial: true });
   await assertOnPhoneScreen(finalAction);
   await capture("direct-draft-ready-to-submit");
   assert.equal(await page.evaluate(() => window.submissionAttempts), 0);
@@ -556,6 +574,6 @@ export async function verifyDirectDraftJourney(
   );
   await page.setViewportSize(viewport);
   console.log(
-    "375px direct draft: exception visible, salmon doubled, milk replaced, sticky 13-unit total verified and simulated basket read back.",
+    "375px direct draft: exception visible, salmon doubled, milk replaced, end-of-list 13-unit total verified and simulated basket read back.",
   );
 }
