@@ -191,7 +191,12 @@ In the affected draft, open **Shopping list options → Copy diagnostics**.
 The report shows the viewer build loaded in that card, the currently served
 viewer build and backend revision, and photo counts for the rendered rows.
 A reported policy block means the browser observed an enforced image policy
-violation. Other failed loads can have several causes. If copying is unavailable,
+violation. For blocked photos the report says whether the blocked request targeted
+the product photo CDN and whether the blocking policy explicitly listed that
+HTTPS origin in its image sources (or its default sources when image sources
+were absent). A wildcard or scheme can allow an origin without naming it.
+Multiple observations can be mixed; unavailable evidence is unknown. The report
+omits image URLs and policy text. Other failed loads can have several causes. If copying is unavailable,
 select the report text and copy it manually.
 
 From a terminal, run `pnpm nemlig diagnostics`. In chat, ask “Use
