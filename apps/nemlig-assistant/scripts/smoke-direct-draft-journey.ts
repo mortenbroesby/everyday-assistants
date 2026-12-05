@@ -538,7 +538,8 @@ export async function verifyDirectDraftJourney(
   const finalAction = frame.getByRole("button", {
     name: /^Add 13 items to Nemlig basket.*309\.75 kr/u,
   });
-  await finalAction.scrollIntoViewIfNeeded();
+  // Wait for the replacement row measurements and the reachable submit target.
+  await finalAction.click({ trial: true });
   await assertOnPhoneScreen(finalAction);
   await capture("direct-draft-ready-to-submit");
   assert.equal(await page.evaluate(() => window.submissionAttempts), 0);
