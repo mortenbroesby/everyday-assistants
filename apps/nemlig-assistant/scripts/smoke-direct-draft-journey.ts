@@ -165,6 +165,40 @@ export async function verifyDirectDraftJourney(
   const frame = page.frameLocator('iframe[title="viewer"]');
   await frame.getByRole("heading", { name: "Your grocery draft" }).waitFor();
   await assertOnPhoneScreen(frame.getByText(/^11 ready · 1 needs a choice\b/u));
+  await page.evaluate(() => {
+    window.frames[0]!.postMessage(
+      {
+        jsonrpc: "2.0",
+        method: "ui/notifications/host-context-changed",
+        params: { containerDimensions: { maxHeight: 1600 } },
+      },
+      location.origin,
+    );
+  });
+  await page.waitForFunction(() => {
+    const card = document
+      .querySelector("iframe")
+      ?.contentDocument?.querySelector("main");
+    return card?.clientHeight === 1240 && window.reportedViewerHeight === 1240;
+  });
+  await page.evaluate(() => {
+    const iframe = document.querySelector("iframe")!;
+    iframe.contentWindow!.postMessage(
+      {
+        jsonrpc: "2.0",
+        method: "ui/notifications/host-context-changed",
+        params: { containerDimensions: { height: iframe.clientHeight } },
+      },
+      location.origin,
+    );
+  });
+  await page.waitForFunction(() => {
+    const iframe = document.querySelector("iframe")!;
+    return (
+      iframe.contentDocument?.querySelector("main")?.clientHeight ===
+      iframe.clientHeight
+    );
+  });
   // Organic dairy milk is the last product in the server's original 12-line order.
   const milkRow = frame.getByRole("group", {
     name: "Organic dairy milk",

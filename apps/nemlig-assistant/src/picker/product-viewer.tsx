@@ -577,6 +577,32 @@ function ViewerConnection({
   });
   useHostStyles(app, app?.getHostContext());
   useEffect(() => {
+    if (!app || !isConnected) {
+      return;
+    }
+    const style = document.documentElement.style;
+    const syncHeight = () => {
+      const bounds = app.getHostContext()?.containerDimensions;
+      const height =
+        bounds && ("height" in bounds ? bounds.height : bounds.maxHeight);
+      if (
+        typeof height === "number" &&
+        Number.isFinite(height) &&
+        height >= 0
+      ) {
+        style.setProperty("--host-card-height", height + "px");
+      } else {
+        style.removeProperty("--host-card-height");
+      }
+    };
+    syncHeight();
+    app.addEventListener("hostcontextchanged", syncHeight);
+    return () => {
+      app.removeEventListener("hostcontextchanged", syncHeight);
+      style.removeProperty("--host-card-height");
+    };
+  }, [app, isConnected]);
+  useEffect(() => {
     onChange({ app, isConnected, error });
   }, [app, isConnected, error, onChange]);
   return null;

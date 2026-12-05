@@ -17,6 +17,7 @@ import { VIEWER_MANIFEST_PATH } from "../src/viewer-assets.js";
 
 declare global {
   interface Window {
+    reportedViewerHeight?: number;
     calls: Array<{
       name: string;
       args: {
@@ -297,8 +298,9 @@ let deferredGeneric; window.cancelPendingTool=()=>frame.contentWindow.postMessag
 window.addEventListener('message',event=>{
  if(event.source!==frame.contentWindow || event.origin!==location.origin) return;
  const message=event.data; if(!message || message.jsonrpc!=='2.0') return;
+ if(message.method==='ui/notifications/size-changed') {window.reportedViewerHeight=message.params.height;return;}
  if(message.method==='ui/initialize' && mode==='reconnect' && !document.body.dataset.retryAllowed){document.body.dataset.rejected='true'; return post(event,{jsonrpc:'2.0',id:message.id,error:{code:-32000,message:'Synthetic host offline'}})}
- if(message.method==='ui/initialize') return post(event,{jsonrpc:'2.0',id:message.id,result:{protocolVersion:message.params.protocolVersion,hostInfo:{name:'synthetic-host',version:'1'},hostCapabilities:{},hostContext:{theme:'light'}}});
+ if(message.method==='ui/initialize') return post(event,{jsonrpc:'2.0',id:message.id,result:{protocolVersion:message.params.protocolVersion,hostInfo:{name:'synthetic-host',version:'1'},hostCapabilities:{},hostContext:{theme:'light',containerDimensions:{height:frame.clientHeight}}}});
  if(message.method==='ui/notifications/initialized'){const initial=mode==='picker'?payload({shoppingLists:inventory,selectionRequired:true}):mode==='idless'?payload({review:hostSnapshot,shoppingLists:inventory,selectionRequired:true}):result(hostSnapshot);return post(event,{jsonrpc:'2.0',method:'ui/notifications/tool-result',params:initial})}
  if(message.method==='ui/message'){const text=message.params.content.map(block=>block.type==='text'?block.text:'').join('');window.messages.push(text);if(window.nextMessageError){const code=window.nextMessageError;delete window.nextMessageError;return post(event,{jsonrpc:'2.0',id:message.id,error:{code,message:'Synthetic host rejected message'}})}post(event,{jsonrpc:'2.0',id:message.id,result:{}});return}
  if(message.method==='tools/call'){
