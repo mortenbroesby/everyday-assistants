@@ -746,7 +746,6 @@ try {
   // Persist quantity, removal, and replacement, then replay the original host snapshot on remount.
   await incrementQuantity(activeFrame, 1, "Synthetic milk", 2);
   let row = await openRowActions(activeFrame, 1);
-  await row.locator('.product-action-quantity [aria-expanded="false"]').click();
   const increase = row.getByRole("button", {
     name: "Increase quantity of Synthetic milk",
   });
