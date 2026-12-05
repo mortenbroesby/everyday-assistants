@@ -41,7 +41,8 @@ declare global {
       };
     }>;
     messages: string[];
-    nextMessageError?: number;
+    rejectRecovery?: boolean;
+    storedCardState?: Record<string, unknown>;
     hostErrors: string[];
     providerWrites: number;
     failNext: boolean;
@@ -305,11 +306,16 @@ window.addEventListener('message',event=>{
  if(message.method==='ui/initialize' && mode==='reconnect' && !document.body.dataset.retryAllowed){document.body.dataset.rejected='true'; return post(event,{jsonrpc:'2.0',id:message.id,error:{code:-32000,message:'Synthetic host offline'}})}
  if(message.method==='ui/initialize') return post(event,{jsonrpc:'2.0',id:message.id,result:{protocolVersion:message.params.protocolVersion,hostInfo:{name:'synthetic-host',version:'1'},hostCapabilities:{},hostContext:{theme:'light',containerDimensions:{height:frame.clientHeight}}}});
  if(message.method==='ui/notifications/initialized'){const initial=mode==='picker'?payload({shoppingLists:inventory,selectionRequired:true}):mode==='idless'?payload({review:hostSnapshot,shoppingLists:inventory,selectionRequired:true}):result(hostSnapshot);return post(event,{jsonrpc:'2.0',method:'ui/notifications/tool-result',params:initial})}
- if(message.method==='ui/message'){const text=message.params.content.map(block=>block.type==='text'?block.text:'').join('');window.messages.push(text);if(window.nextMessageError){const code=window.nextMessageError;delete window.nextMessageError;return post(event,{jsonrpc:'2.0',id:message.id,error:{code,message:'Synthetic host rejected message'}})}post(event,{jsonrpc:'2.0',id:message.id,result:{}});return}
+ if(message.method==='ui/message'){const text=message.params.content.map(block=>block.type==='text'?block.text:'').join('');window.messages.push(text);post(event,{jsonrpc:'2.0',id:message.id,result:{}});return}
  if(message.method==='tools/call'){
   const {name,arguments:args}=message.params; window.calls.push({name,args});
   if(name==='update_product_review' && args.action?.kind==='show' && (delayedShowPending || window.deferNextShow)){delayedShowPending=false;window.deferNextShow=false;deferredShow=()=>post(event,{jsonrpc:'2.0',id:message.id,result:result(review)});return}
   if(name==='update_product_review' && args.action?.kind==='show' && unavailableShowPending){unavailableShowPending=false;return post(event,{jsonrpc:'2.0',id:message.id,result:payload({unavailable:true})})}
+  if(name==='recover_product_review'){
+   if(window.rejectRecovery)return post(event,{jsonrpc:'2.0',id:message.id,error:{code:-32000,message:'Recovery could not be confirmed'}});
+   review={...review,draftId:'12345678-1234-4234-8234-123456789bbb',reviewContextId:'12345678-1234-4234-8234-123456789ccc'};
+   return post(event,{jsonrpc:'2.0',id:message.id,result:result(review)});
+  }
   if(name==='submit_product_review'){
    window.submissionAttempts++;
    if(window.deferSubmitNext){window.deferSubmitNext=false;deferredSubmit=()=>post(event,{jsonrpc:'2.0',id:message.id,result:result({...review,submissionAttempted:true,submission:{submission_id:args.submission_id,status:'submitted',review:{}}})});return}
@@ -745,7 +751,7 @@ try {
     "passive payload re-enabled a failed direct draft",
   );
   const recreate = directRecovery.getByRole("button", {
-    name: "Recreate draft in conversation",
+    name: "Recover draft here",
   });
   assert.equal(
     await recreate.count(),
@@ -800,6 +806,20 @@ try {
   assert.equal(await countActionCalls("quantity"), 2);
   assert.equal(await page.evaluate(() => window.submissionAttempts), 0);
 
+  await page.addInitScript(() => {
+    if (
+      location.pathname === "/resource" &&
+      document.referrer.endsWith("/host-direct")
+    ) {
+      window.openai = {
+        widgetState: window.parent.storedCardState,
+        setWidgetState(state) {
+          window.parent.storedCardState = state;
+          window.openai!.widgetState = state;
+        },
+      };
+    }
+  });
   const expiredFrame = await open("/host-direct");
   await expiredFrame
     .getByRole("button", { name: /^Add .* to Nemlig basket/u })
@@ -807,7 +827,6 @@ try {
   await expiredFrame.locator('main:not([aria-busy="true"])').waitFor();
   await page.evaluate(() => {
     window.nextReviewResponse = "unavailable";
-    window.nextMessageError = -32000;
   });
   await expiredFrame
     .locator("body")
@@ -816,60 +835,95 @@ try {
     name: "Temporary draft needs review",
   });
   await expiredDialog
-    .getByRole("button", { name: "Recreate draft in conversation" })
+    .getByRole("button", { name: "Recover draft here" })
     .click();
-  await expiredDialog
-    .getByText(
-      "Delivery is unconfirmed. Check this conversation for the request.",
-    )
+  await expiredDialog.waitFor({ state: "detached" });
+  await expiredFrame
+    .getByRole("heading", { name: "Your grocery draft" })
     .waitFor();
-  assert.equal(
-    await expiredDialog
-      .getByRole("button", { name: "Recreate draft in conversation" })
-      .count(),
-    0,
+  const recoveredTarget = await page.evaluate(() => window.getReview());
+  assert.notEqual(recoveredTarget.draftId, directFixture.draftId);
+  assert.notEqual(
+    recoveredTarget.reviewContextId,
+    directFixture.reviewContextId,
   );
+  assert.equal(await page.evaluate(() => window.messages.length), 0);
   assert.equal(
-    await expiredDialog
-      .getByRole("textbox", { name: "New draft request" })
-      .count(),
-    0,
+    await page.evaluate(
+      () =>
+        window.calls.filter((c) => c.name === "recover_product_review").length,
+    ),
+    1,
   );
-  assert.equal(await page.evaluate(() => window.messages.length), 1);
-
-  const manualFrame = await open("/host-direct");
-  await manualFrame
+  await page.evaluate(() => window.sendPassive());
+  await clickQuantityIncrease(expiredFrame, 1, "Synthetic milk");
+  await page.waitForFunction(
+    ({ draftId, contextId }) =>
+      window.calls.some(
+        (c) =>
+          c.args.action?.kind === "quantity" &&
+          c.args.draft_id === draftId &&
+          c.args.review_context_id === contextId,
+      ),
+    {
+      draftId: recoveredTarget.draftId,
+      contextId: recoveredTarget.reviewContextId,
+    },
+  );
+  assert.equal(await page.evaluate(() => window.submissionAttempts), 0);
+  await page.waitForFunction(
+    () =>
+      window.getReview().items[0]?.quantity === 2 && !!window.storedCardState,
+  );
+  const oldShowCount = await countActionCalls("show");
+  await page.locator('iframe[title="viewer"]').evaluate((el) => {
+    const iframe = el as HTMLIFrameElement;
+    iframe.contentWindow!.location.reload();
+  });
+  await page.waitForFunction(
+    ({ before, id }) =>
+      window.calls.filter((c) => c.args.action?.kind === "show").length >
+        before &&
+      window.calls.filter((c) => c.args.action?.kind === "show").at(-1)?.args
+        .draft_id === id,
+    { before: oldShowCount, id: recoveredTarget.draftId },
+  );
+  await expiredFrame.getByText("2 ×", { exact: true }).first().waitFor();
+  assert.equal(
+    await page.evaluate(
+      () =>
+        window.calls.filter((c) => c.name === "recover_product_review").length,
+    ),
+    1,
+  );
+  const failedFrame = await open("/host-direct");
+  await failedFrame
     .getByRole("button", { name: /^Add .* to Nemlig basket/u })
     .waitFor();
-  await manualFrame.locator('main:not([aria-busy="true"])').waitFor();
+  await failedFrame.locator('main:not([aria-busy="true"])').waitFor();
   await page.evaluate(() => {
     window.nextReviewResponse = "unavailable";
-    window.nextMessageError = -32601;
+    window.rejectRecovery = true;
   });
-  await manualFrame
+  await failedFrame
     .locator("body")
     .evaluate(() => window.dispatchEvent(new Event("pageshow")));
-  const manualDialog = manualFrame.getByRole("dialog", {
+  const failedDialog = failedFrame.getByRole("dialog", {
     name: "Temporary draft needs review",
   });
-  await manualDialog
-    .getByRole("button", { name: "Recreate draft in conversation" })
+  await failedDialog
+    .getByRole("button", { name: "Recover draft here" })
     .click();
-  const manualRequest = manualDialog.getByRole("textbox", {
-    name: "New draft request",
-  });
-  await manualRequest.waitFor();
-  const items = directFixture.items.map(({ product_id, quantity }) => ({
-    product_id,
-    quantity,
-  }));
-  assert.ok((await manualRequest.inputValue()).endsWith(JSON.stringify(items)));
+  await page.waitForFunction(() =>
+    window.calls.some((c) => c.name === "recover_product_review"),
+  );
   assert.equal(
-    await manualDialog
-      .getByRole("button", { name: "Recreate draft in conversation" })
+    await failedFrame
+      .getByRole("button", { name: /^Add .* to Nemlig basket/u })
       .count(),
     0,
   );
+  assert.equal(await page.evaluate(() => window.messages.length), 0);
   const activeFrame = await open("/host");
   await activeFrame
     .getByRole("heading", { name: "Synthetic saved list", exact: true })

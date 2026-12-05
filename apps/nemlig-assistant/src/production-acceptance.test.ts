@@ -49,6 +49,10 @@ const userToolMetadata = {
   start_product_review: { ui: { visibility: ["model"] } },
   update_product_review_conversation: { ui: { visibility: ["model"] } },
   submit_product_review_conversation: { ui: { visibility: ["model"] } },
+  recover_product_review: {
+    ui: { visibility: ["app"] },
+    "openai/widgetAccessible": true,
+  },
   update_product_review: {
     ui: { visibility: ["app"] },
     "openai/widgetAccessible": true,

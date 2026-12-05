@@ -112,13 +112,10 @@ this includes existing basket rows and does not clear the basket.
   without exposing raw host errors. The visible card checks the exact draft
   on return and briefly after opening, reconnecting automatically after a failed
   host connection. Checks pause for pending edits and stop while offscreen.
-  If an exact read confirms the draft is gone,
-  **Recreate draft in conversation** requests a new temporary draft with the
-  displayed products and quantities. It opens separately for review, with fresh
-  draft and context IDs and no basket approval. A host without message support
-  offers the exact request to copy. Editing
-  stays disabled until a response confirms the same draft and context; a
-  malformed response or another draft cannot replace the cached selection.
+  If an exact read confirms an eligible draft is gone, use **Recover draft here**
+  in the original card. Recovery uses the displayed product IDs and quantities
+  to prepare a fresh temporary draft. Once confirmed, you can review and edit
+  it in place. Recovery sends no chat message and adds nothing to the basket.
   Dismissing an error does not replay the failed edit or a provider write.
 - Show the current operation while loading a saved list, editing the draft,
   submitting additions, or saving the basket; keep products visible while

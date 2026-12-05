@@ -732,6 +732,7 @@ test("direct draft catalog exposes its input contract and loading status", async
         )?.visibility?.includes("app"),
       );
       assert.deepEqual(appTools.map(({ name }) => name).sort(), [
+        "recover_product_review",
         "save_basket_as_shopping_list",
         "submit_product_review",
         "update_product_review",
@@ -3464,4 +3465,63 @@ test("basket deletion reviews expire before a provider write", async (t) => {
     /unavailable/u,
   );
   assert.equal(writes, 0);
+});
+
+test("the recovery tool returns one editable replacement for an exact unavailable card", async () => {
+  const reads: number[] = [];
+  const provider = fakeClient({
+    getFreshProduct: async (id) => {
+      reads.push(id);
+      return { ...product, id };
+    },
+  });
+  const server = createMcpServer(provider, testCredentials);
+  await withMcpClient(server, async (mcp) => {
+    const source = { draft_id: randomUUID(), review_context_id: randomUUID() };
+    const args = { ...source, items: [{ product_id: 7, quantity: 3 }] };
+    const recover = () =>
+      mcp.callTool({ name: "recover_product_review", arguments: args });
+    const first = await recover();
+    assert.equal(first.isError, undefined, toolText(first));
+    const { review } = first.structuredContent as {
+      review: ProductReviewSnapshot;
+    };
+    assert.notEqual(review.draftId, source.draft_id);
+    assert.notEqual(review.reviewContextId, source.review_context_id);
+    assert.equal(review.items[0]?.quantity, 3);
+    const replay = await recover();
+    assert.equal(replay.isError, undefined, toolText(replay));
+    assert.deepEqual(replay.structuredContent, first.structuredContent);
+    assert.deepEqual(reads, [7]);
+    const edit = await mcp.callTool({
+      name: "update_product_review",
+      arguments: {
+        draft_id: review.draftId,
+        review_context_id: review.reviewContextId,
+        action: { kind: "quantity", product_id: 7, quantity: 2 },
+      },
+    });
+    assert.equal(edit.isError, undefined, toolText(edit));
+    const stale = await recover();
+    assert.equal(stale.isError, true);
+    assert.equal(
+      (
+        await mcp.callTool({
+          name: "recover_product_review",
+          arguments: { ...args, draft_id: review.draftId },
+        })
+      ).isError,
+      true,
+    );
+    assert.equal(
+      (
+        await mcp.callTool({
+          name: "recover_product_review",
+          arguments: { ...args, review_context_id: review.reviewContextId },
+        })
+      ).isError,
+      true,
+    );
+    assert.deepEqual(reads, [7]);
+  });
 });

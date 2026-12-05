@@ -39,6 +39,7 @@ export const productionToolInventory = {
     "submit_product_review_conversation",
   ],
   appActions: [
+    "recover_product_review",
     "update_product_review",
     "submit_product_review",
     "save_basket_as_shopping_list",
@@ -199,6 +200,7 @@ export function assertProductionInventory(
     );
   }
   for (const name of [
+    "recover_product_review",
     "update_product_review",
     "submit_product_review",
   ] as const) {

@@ -8,6 +8,8 @@ import {
   isKnownNoWriteFailure,
   progressMessage,
   readPayload,
+  recoveredDraftTarget,
+  restoredDraftScreen,
   reconcileReviewState,
   reviewSubmissionBlockTransition,
   submitFailureCopy,
@@ -422,4 +424,72 @@ test("draft recovery explains that exact refresh cannot restore an expired draft
       /private|Refresh this exact draft before continuing/u,
     );
   }
+});
+
+test("recovery accepts only new handles for the exact unsubmitted products", () => {
+  const prior = draftReview();
+  const source = {
+    draftId: prior.draftId!,
+    reviewContextId: prior.reviewContextId!,
+  };
+  const fresh = {
+    draftId: "44000000-0000-4000-8000-000000000001",
+    reviewContextId: "44000000-0000-4000-8000-000000000002",
+  };
+  const result = (review: Review) =>
+    recoveredDraftTarget(
+      { kind: "review", active: true, review },
+      source,
+      prior,
+    );
+  assert.deepEqual(result({ ...prior, ...fresh }), fresh);
+  assert.equal(result({ ...prior, draftId: fresh.draftId }), undefined);
+  assert.equal(result({ ...prior, ...fresh, items: [] }), undefined);
+  assert.equal(
+    result({
+      ...prior,
+      ...fresh,
+      items: prior.items.map((item) => ({
+        ...item,
+        quantity: item.quantity + 1,
+      })),
+    }),
+    undefined,
+  );
+  assert.equal(
+    result({ ...prior, ...fresh, submissionAttempted: true }),
+    undefined,
+  );
+});
+
+test("widget state binds only the original card and restores a read-only target until confirmed", () => {
+  const prior = draftReview();
+  const source = {
+    draftId: prior.draftId!,
+    reviewContextId: prior.reviewContextId!,
+  };
+  const current = {
+    draftId: "44000000-0000-4000-8000-000000000001",
+    reviewContextId: "44000000-0000-4000-8000-000000000002",
+  };
+  const restore = (review: Review) =>
+    restoredDraftScreen(
+      { kind: "review", active: true, review },
+      { nemligDraftRecovery: { source, current } },
+    );
+  assert.deepEqual(restore(prior), {
+    kind: "review",
+    active: false,
+    review: {
+      basketMode: "direct-basket",
+      destination: "ready",
+      ...current,
+      items: [],
+    },
+  });
+  assert.equal(
+    restore({ ...prior, reviewContextId: current.reviewContextId }),
+    undefined,
+  );
+  assert.equal(restore({ ...prior, submissionAttempted: true }), undefined);
 });
