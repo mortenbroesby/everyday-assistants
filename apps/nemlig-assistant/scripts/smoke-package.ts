@@ -58,7 +58,10 @@ try {
   const packedViewerAssets = packedPaths.filter((path) =>
     path.startsWith("dist/ui-static/ui/nemlig/"),
   );
-  assert.equal(packedViewerAssets.length, 3);
+  assert.equal(packedViewerAssets.length, 4);
+  assert.ok(
+    packedViewerAssets.includes("dist/ui-static/ui/nemlig/photos/2301197.webp"),
+  );
   assert.ok(
     packedViewerAssets.includes("dist/ui-static/ui/nemlig/manifest.json"),
   );

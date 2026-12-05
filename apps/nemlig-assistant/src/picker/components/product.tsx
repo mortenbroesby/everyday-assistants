@@ -1,3 +1,4 @@
+import { VIEWER_ASSET_ORIGIN } from "../../viewer-asset-contract.js";
 import { safeProductImageUrls } from "../../product-images.js";
 import styled from "@emotion/styled";
 import {
@@ -320,7 +321,11 @@ function ProductVisualImage({
     >
       {image && (
         <ProductImage
-          src={image}
+          src={
+            image === "https://product-images.nemlig.io/2301197.webp"
+              ? VIEWER_ASSET_ORIGIN + "/ui/nemlig/photos/2301197.webp"
+              : image
+          }
           draggable={false}
           alt={alt}
           style={imageFailed ? { display: "none" } : undefined}
