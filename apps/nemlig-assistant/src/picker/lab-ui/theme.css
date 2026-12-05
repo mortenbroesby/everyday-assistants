@@ -24,7 +24,7 @@
   --space-6: calc(6 * var(--spacing));
   --button-size: calc(9 * var(--spacing));
   --row-inset: var(--space-3);
-  --product-row-min-height: calc(6 * var(--space-6));
+  --product-row-min-height: calc(7 * var(--space-6));
   font:
     14px/1.45 Geist,
     ui-sans-serif,

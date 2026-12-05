@@ -1450,6 +1450,9 @@ export const AppTabWalkthroughChecks: Story = {
       name: "Actions for Lurpak Smørbar",
     });
     await userEvent.click(
+      within(butterActions).getByRole("button", { name: /^Quantity of/ }),
+    );
+    await userEvent.click(
       within(butterActions).getByRole("button", { name: "Remove product" }),
     );
 

@@ -552,6 +552,8 @@ document.getElementById('alternatives').onclick = async () => {
   const originalSummary=original?.querySelector('[data-viewer-component="product-summary"]'); check(originalSummary,'Original product summary missing after alternatives');
   originalSummary.dispatchEvent(new KeyboardEvent('keydown',{key:'F10',shiftKey:true,bubbles:true,cancelable:true}));
   await wait(()=>original.querySelector('.product-inline-actions'));
+  original.querySelector(".product-action-quantity [aria-expanded]").click();
+  await wait(()=>original.querySelector('[aria-label="Remove product"]'));
   original.querySelector('[aria-label="Remove product"]').click();
   await wait(()=>!doc().querySelector('.product-action-row[data-product-id="1"]'));
   check(doc().activeElement?.isConnected&&doc().activeElement?.closest('.viewer'),'Removing a product lost focus outside the viewer');
