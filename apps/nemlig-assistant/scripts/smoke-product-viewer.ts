@@ -1617,6 +1617,14 @@ try {
       modalBounds.height <= 400,
       "dialog exceeds the reported host height",
     );
+    if (count === 24) {
+      // Moving the virtual window away from the owner must preserve the open dialog.
+      await viewer.evaluate((el) => {
+        el.scrollTop = 0;
+      });
+      await layout.locator('.product-list [data-index="0"]').waitFor();
+      assert.equal(await modal.count(), 1);
+    }
     const scroller = modal.locator(".product-overlay-scroll");
     await scroller.hover();
     await page.mouse.wheel(0, 3200);
