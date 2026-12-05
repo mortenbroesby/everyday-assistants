@@ -40,6 +40,7 @@ declare global {
       };
     }>;
     messages: string[];
+    nextMessageError?: number;
     hostErrors: string[];
     providerWrites: number;
     failNext: boolean;
@@ -290,7 +291,7 @@ window.addEventListener('message',event=>{
  if(message.method==='ui/initialize' && mode==='reconnect' && !document.body.dataset.retryAllowed){document.body.dataset.rejected='true'; return post(event,{jsonrpc:'2.0',id:message.id,error:{code:-32000,message:'Synthetic host offline'}})}
  if(message.method==='ui/initialize') return post(event,{jsonrpc:'2.0',id:message.id,result:{protocolVersion:message.params.protocolVersion,hostInfo:{name:'synthetic-host',version:'1'},hostCapabilities:{},hostContext:{theme:'light'}}});
  if(message.method==='ui/notifications/initialized'){const initial=mode==='picker'?payload({shoppingLists:inventory,selectionRequired:true}):mode==='idless'?payload({review:hostSnapshot,shoppingLists:inventory,selectionRequired:true}):result(hostSnapshot);return post(event,{jsonrpc:'2.0',method:'ui/notifications/tool-result',params:initial})}
- if(message.method==='ui/message'){const text=message.params.content.map(block=>block.type==='text'?block.text:'').join('');window.messages.push(text);post(event,{jsonrpc:'2.0',id:message.id,result:{}});return}
+ if(message.method==='ui/message'){const text=message.params.content.map(block=>block.type==='text'?block.text:'').join('');window.messages.push(text);if(window.nextMessageError){const code=window.nextMessageError;delete window.nextMessageError;return post(event,{jsonrpc:'2.0',id:message.id,error:{code,message:'Synthetic host rejected message'}})}post(event,{jsonrpc:'2.0',id:message.id,result:{}});return}
  if(message.method==='tools/call'){
   const {name,arguments:args}=message.params; window.calls.push({name,args});
   if(name==='update_product_review' && args.action?.kind==='show' && delayedShowPending){delayedShowPending=false;deferredShow=()=>post(event,{jsonrpc:'2.0',id:message.id,result:result(review)});return}
@@ -708,6 +709,14 @@ try {
     0,
     "passive payload re-enabled a failed direct draft",
   );
+  const recreate = directRecovery.getByRole("button", {
+    name: "Recreate draft in conversation",
+  });
+  assert.equal(
+    await recreate.count(),
+    0,
+    "A failed edit cannot confirm draft expiry",
+  );
   for (const response of [
     "unavailable",
     "malformed",
@@ -722,6 +731,34 @@ try {
       .click();
     await directRecovery.waitFor();
     await directFrame.locator('main:not([aria-busy="true"])').waitFor();
+    if (response === "unavailable") {
+      await page.evaluate(() => {
+        window.nextMessageError = -32601;
+      });
+      await recreate.click();
+      const request = directRecovery.getByRole("textbox", {
+        name: "New draft request",
+      });
+      await request.waitFor();
+      const items = directFixture.items.map(({ product_id, quantity }) => ({
+        product_id,
+        quantity,
+      }));
+      assert.ok((await request.inputValue()).endsWith(JSON.stringify(items)));
+      assert.equal(
+        await recreate.count(),
+        0,
+        "Failed handoff could be dispatched twice",
+      );
+    } else {
+      assert.equal(
+        await directRecovery
+          .getByRole("region", { name: "New temporary draft" })
+          .count(),
+        0,
+        "Malformed or mismatched read enabled recreation",
+      );
+    }
     assert.equal(await directFrame.locator(".product-list article").count(), 5);
     assert.equal(
       await countActionCalls("quantity"),
@@ -750,6 +787,43 @@ try {
   await page.waitForFunction(() => window.getReview().items[0]?.quantity === 2);
   assert.equal(await countActionCalls("quantity"), 2);
   assert.equal(await page.evaluate(() => window.submissionAttempts), 0);
+
+  const expiredFrame = await open("/host-direct");
+  await expiredFrame
+    .getByRole("button", { name: /^Add .* to Nemlig basket/u })
+    .waitFor();
+  await expiredFrame.locator('main:not([aria-busy="true"])').waitFor();
+  await page.evaluate(() => {
+    window.nextReviewResponse = "unavailable";
+    window.nextMessageError = -32000;
+  });
+  await expiredFrame
+    .getByRole("button", { name: "Refresh this draft" })
+    .click();
+  const expiredDialog = expiredFrame.getByRole("dialog", {
+    name: "Temporary draft needs review",
+  });
+  await expiredDialog
+    .getByRole("button", { name: "Recreate draft in conversation" })
+    .click();
+  await expiredDialog
+    .getByText(
+      "Delivery is unconfirmed. Check this conversation for the request.",
+    )
+    .waitFor();
+  assert.equal(
+    await expiredDialog
+      .getByRole("button", { name: "Recreate draft in conversation" })
+      .count(),
+    0,
+  );
+  assert.equal(
+    await expiredDialog
+      .getByRole("textbox", { name: "New draft request" })
+      .count(),
+    0,
+  );
+  assert.equal(await page.evaluate(() => window.messages.length), 1);
 
   const activeFrame = await open("/host");
   await activeFrame
@@ -1026,13 +1100,9 @@ try {
     2,
     "partial creation acknowledgement invented the missing third product",
   );
-  assert.equal(
-    await partialCreateFrame
-      .getByText(/Only 2 of 3 selected products were confirmed/u)
-      .count(),
-    0,
-    "acknowledging confirmed products did not clear the partial warning",
-  );
+  await partialCreateFrame
+    .getByText(/Only 2 of 3 selected products were confirmed/u)
+    .waitFor({ state: "detached" });
   await incrementQuantity(partialCreateFrame, 1, "Synthetic milk", 2);
   assert.equal(
     await partialCreateFrame

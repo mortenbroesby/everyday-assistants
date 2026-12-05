@@ -886,6 +886,7 @@ Only explicit Submit may add to the actual basket. Verify additive basket readba
       reviewContextId?: string;
     },
     signal: AbortSignal,
+    reportMissingForWidgetRead = false,
   ) => {
     if (targets.draftId) {
       if (targets.shoppingListId !== undefined) {
@@ -894,6 +895,17 @@ Only explicit Submit may add to the actual basket. Verify additive basket readba
         );
       }
       const active = reviews.active(owner, targets.draftId);
+      if (
+        !active &&
+        reportMissingForWidgetRead &&
+        targets.reviewContextId &&
+        action.kind === "show"
+      ) {
+        return success(
+          { unavailable: true as const },
+          "This exact temporary draft is unavailable.",
+        );
+      }
       if (!active || active.basketMode !== "direct-basket") {
         throw new NemligError("This direct basket draft is unavailable.");
       }
@@ -1594,6 +1606,7 @@ Only explicit Submit may add to the actual basket. Verify additive basket readba
             reviewContextId: review_context_id,
           },
           ctx.mcpReq.signal,
+          true,
         );
       };
       const writesShoppingList = [

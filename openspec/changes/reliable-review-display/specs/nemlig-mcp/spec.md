@@ -111,6 +111,13 @@ Display SHALL accept an exact draft/context pair or an existing active draft sel
 - **WHEN** no safe target exists, including after expiry or service restart
 - **THEN** the result explains unavailability and an explicit next action without recreating the lost draft or leaking another conversation
 
+#### Scenario: Explicit request to recreate an unavailable draft
+
+- **WHEN** a card reads its exact temporary draft and the service confirms it is unavailable
+- **THEN** the card may offer to request a new temporary draft in conversation from the last displayed product IDs and quantities
+- **AND** only an explicit user choice initiates the handoff, without transferring old handles or basket approval
+- **AND** a connection error, mismatched response or unconfirmed basket operation cannot enable recreation or cause an automatic retry
+
 #### Scenario: Invalid explicit pair
 - **WHEN** a handle is foreign, stale, mismatched, or only one member of the pair is supplied
 - **THEN** the request is rejected or reported unavailable without revealing draft contents, selecting a fallback, or mutating state

@@ -79,7 +79,12 @@ export type ViewerScreen =
   | { kind: "error"; message: string }
   | { kind: "cancelled" }
   | { kind: "products"; payload: ViewerPayload; views: ProductView[] }
-  | { kind: "review"; review: Review; active: boolean }
+  | {
+      kind: "review";
+      review: Review;
+      active: boolean;
+      exactDraftUnavailable?: boolean;
+    }
   | { kind: "replayed"; result: CompletedReplayReceipt }
   | { kind: "picker"; baskets: BasketSummary[]; selectedBasketId?: string }
   | { kind: "unavailable"; review?: Review }
@@ -93,6 +98,10 @@ export type ViewerPageModel = {
   pendingQuantities: ReadonlyMap<number, number>;
   thumbnails: ReadonlyMap<ProductView, string>;
   message: string;
+  recreation?: {
+    prompt: string;
+    status: "ready" | "sending" | "sent" | "manual" | "unknown";
+  };
   connectionMessage?: string;
   busy: boolean;
   submitting?: boolean;
@@ -130,6 +139,7 @@ export type ViewerPageActions = {
     expanded: boolean,
   ) => void;
   onRefresh: () => void;
+  onRecreateDraft?: () => void;
   onOpenPicker: () => void;
   onAbandonDraft: () => void;
   onSaveCurrentBasketAsShoppingList: () => void;
@@ -804,6 +814,42 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
     uncertainSubmission ||
     partialSubmission ||
     (confirmedSubmission && !continueSubmitted);
+  const recreation = model.recreation;
+  const recreateOffer = recreation && (
+    <section aria-label="New temporary draft">
+      {recreation.status === "ready" ? (
+        <>
+          <p>
+            Start a new temporary draft with the products and quantities shown
+            here. The new card will appear in this conversation for review.
+          </p>
+          <Button color="primary" onClick={actions.onRecreateDraft}>
+            Recreate draft in conversation
+          </Button>
+        </>
+      ) : (
+        <p role="status">
+          {
+            {
+              sending: "Sending the request to this conversation…",
+              sent: "Request sent. Look for the new draft in this conversation.",
+              manual:
+                "The card could not send a message. Copy the request into this conversation to create the draft.",
+              unknown:
+                "Delivery is unconfirmed. Check this conversation for the request.",
+            }[recreation.status]
+          }
+        </p>
+      )}
+      {recreation.status === "manual" && (
+        <textarea
+          readOnly
+          aria-label="New draft request"
+          value={recreation.prompt}
+        />
+      )}
+    </section>
+  );
   const editableReview = Boolean(review && !editsBlocked);
   const basketMenu = (
     <div className="basket-menu">
@@ -833,19 +879,6 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
               Edits stay in this draft until you add them to your basket. The
               draft can expire after two hours of inactivity or a restart.
             </p>
-          )}
-          {editableReview && directDraft && (
-            <Button
-              color="secondary"
-              role="menuitem"
-              disabled={pendingQuantities.size > 0}
-              onClick={() => {
-                setBasketMenuOpen(false);
-                actions.onRefresh();
-              }}
-            >
-              Refresh this draft
-            </Button>
           )}
           <Button
             color="secondary"
@@ -978,6 +1011,15 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
       headerActions={basketMenu}
       busy={busy || screen.kind === "loading"}
     >
+      {directDraft && active && !terminalSubmission && !operationStatus && (
+        <Button
+          color="secondary"
+          disabled={editsBlocked || pendingQuantities.size > 0}
+          onClick={actions.onRefresh}
+        >
+          Refresh this draft
+        </Button>
+      )}
       {busy && message && (
         <ProgressStatus message={message} visuallyHidden={submitting} />
       )}
@@ -1069,6 +1111,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
             </Button>
           )}
           {message && <p role="status">{message}</p>}
+          {!submitErrorOpen && recreateOffer}
         </section>
       )}
       {review && !active && !terminalSubmission && review.items.length > 0 && (
@@ -1085,6 +1128,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
               key={item.product_id}
               view={item.view}
               thumbnailSrc={thumbnail(item.view)}
+              item={item}
               disabled
             />
           ))}
@@ -1686,6 +1730,7 @@ export function ViewerPage({ model, actions }: ViewerPageProps) {
                       ? "No basket write was sent. Review the current list before submitting again."
                       : "Nemlig did not confirm the basket addition. Do not submit this list again until you inspect the actual basket.")}
             </Dialog.Description>
+            {recoveryOperation === "update" && recreateOffer}
             <div className="submission-recovery-actions">
               {recoveryOperation === "update" ||
               recoveryOperation === "list" ? (

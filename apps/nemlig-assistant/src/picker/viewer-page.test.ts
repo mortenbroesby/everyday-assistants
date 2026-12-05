@@ -301,6 +301,20 @@ test("pending quantity edits are labeled until Nemlig confirms them", () => {
   assert.match(markup, /Add to Nemlig basket/u);
 });
 
+test("an active temporary draft exposes Refresh directly on the card", () => {
+  const pageProps = props();
+  if (pageProps.model.screen.kind !== "review") {
+    throw new Error("review fixture missing");
+  }
+  Object.assign(pageProps.model.screen.review, {
+    basketMode: "direct-basket",
+    draftId: "11111111-1111-4111-8111-111111111111",
+    reviewContextId: "22222222-2222-4222-8222-222222222222",
+  });
+  const markup = renderToStaticMarkup(createElement(ViewerPage, pageProps));
+  assert.match(markup, />Refresh this draft<\/button>/u);
+});
+
 test("an in-progress direct draft blocks conflicting controls but keeps exact refresh available", () => {
   for (const operationStatus of ["editing", "submitting"] as const) {
     const pageProps = props();
