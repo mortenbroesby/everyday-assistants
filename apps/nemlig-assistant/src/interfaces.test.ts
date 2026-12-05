@@ -2205,6 +2205,34 @@ test("authenticated HTTP request context preserves stdio tool and resource metad
   );
 });
 
+test("photo policy trial binds the hosted review to a fresh URI with identical resource contents", async () => {
+  const trialUri = "ui://nemlig/shell-v2.html";
+  await withMcpClient(
+    createMcpServer(
+      fakeClient(),
+      testCredentials,
+      { NEMLIG_PHOTO_POLICY_URI_TRIAL: "true" },
+      { principalKey: "trial-owner", policyRevision: "test-v1" },
+    ),
+    async (mcp) => {
+      const tools = (await mcp.listTools()).tools;
+      const show = tools.find(({ name }) => name === "show_product_review");
+      assert.deepEqual(show?._meta?.ui, {
+        resourceUri: trialUri,
+        visibility: ["model"],
+      });
+      assert.equal(show?._meta?.["openai/outputTemplate"], trialUri);
+      const original = await mcp.readResource({
+        uri: PRODUCT_VIEWER_RESOURCE_URI,
+      });
+      const trial = await mcp.readResource({ uri: trialUri });
+      assert.deepEqual(trial.contents, [
+        { ...original.contents[0], uri: trialUri },
+      ]);
+    },
+  );
+});
+
 test("MCP distinguishes the Local basket from the actual Nemlig basket", async () => {
   await withMcpClient(
     createMcpServer(fakeClient(), testCredentials),

@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { IMAGE_ORIGINS, type ProductView } from "./product-presentation.js";
-import { PRODUCT_VIEWER_RESOURCE_URI } from "./product-viewer-identity.js";
 import { VIEWER_ASSET_ORIGIN } from "./viewer-asset-contract.js";
 
 export { PRODUCT_VIEWER_RESOURCE_URI } from "./product-viewer-identity.js";
@@ -147,10 +146,9 @@ const html = `<!doctype html>
 </html>`;
 
 /** Metadata shared by MCP tool registrations when they advertise the viewer. */
-export const PRODUCT_VIEWER_RESOURCE_METADATA = Object.freeze({
-  ui: Object.freeze({ resourceUri: PRODUCT_VIEWER_RESOURCE_URI }),
-  "openai/outputTemplate": PRODUCT_VIEWER_RESOURCE_URI,
-});
+export function productViewerResourceMetadata(resourceUri: string) {
+  return { ui: { resourceUri }, "openai/outputTemplate": resourceUri };
+}
 
 const formatNumber = (value: unknown): string | undefined =>
   typeof value === "number" && Number.isFinite(value)

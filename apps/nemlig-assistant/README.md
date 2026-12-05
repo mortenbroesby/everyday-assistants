@@ -194,6 +194,10 @@ A reported policy block means the browser observed an enforced image policy
 violation. Other failed loads can have several causes. If copying is unavailable,
 select the report text and copy it manually.
 
+For a reproduced native policy block, the
+[controlled resource URI comparison](../../docs/chatgpt-connector-recovery.md#controlled-photo-policy-uri-comparison)
+tests the same shell and permissions under a fresh binding on an isolated endpoint.
+
 From a terminal, run `pnpm nemlig diagnostics`. In chat, ask “Use
 `get_nemlig_diagnostics` to check the currently served Nemlig versions.”
 These read the hosted versions. The loaded build and image counts are available

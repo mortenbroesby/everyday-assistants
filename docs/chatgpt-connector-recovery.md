@@ -81,6 +81,24 @@ shopping card. Do not rotate a URI to try to invalidate a ChatGPT cache, and do
 not infer current rendered code from a successful deployment, resource read,
 or metadata refresh.
 
+### Controlled photo-policy URI comparison
+
+On an isolated test MCP endpoint, first open a temporary banana draft in native
+ChatGPT with the default binding. Record the photograph or fallback, copied
+diagnostics and loaded build. Continue only if this control reproduces an
+enforced image-policy block. A newly registered endpoint may already behave
+differently from the affected installation.
+
+On that same endpoint and registration, set `NEMLIG_PHOTO_POLICY_URI_TRIAL=true`
+on the test server. Confirm the discovered `show_product_review` descriptor
+advertises `ui://nemlig/shell-v2.html` in both binding fields. Use the same
+device, product and viewer build, open a fresh card once and collect the same
+evidence. The trial serves identical shell HTML and CSP at both URIs. It uses
+the existing authenticated owner flow and requires no basket submission.
+If the descriptor is stale, the trial is inconclusive. A visible photograph
+and one loaded, zero blocked on the trial after a blocked control support a
+resource-cache explanation. Disable the flag to restore the control binding.
+
 For the approved forward-only cutover, first deploy reviewed code and retain
 the exact source/artifact evidence. The operator then cleanly installs or
 reconnects the intended existing MCP endpoint and opens a new chat. Record the

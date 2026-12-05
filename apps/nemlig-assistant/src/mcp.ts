@@ -45,7 +45,7 @@ import {
   PRODUCT_VIEWER_CONNECT_DOMAINS,
   PRODUCT_VIEWER_MIME_TYPE,
   PRODUCT_VIEWER_RESOURCE_DOMAINS,
-  PRODUCT_VIEWER_RESOURCE_METADATA,
+  productViewerResourceMetadata,
   PRODUCT_VIEWER_RESOURCE_URI,
   productViewsToText,
   renderProductViewerHtml,
@@ -624,38 +624,51 @@ Only explicit Submit may add to the actual basket. Verify additive basket readba
       handler,
     );
   };
-  server.registerResource(
-    "nemlig-product-viewer",
-    PRODUCT_VIEWER_RESOURCE_URI,
-    {
-      title: "Nemlig Assistant",
-      description:
-        "Products and the shared Local basket supplied by Nemlig Assistant.",
-      mimeType: PRODUCT_VIEWER_MIME_TYPE,
-    },
-    async (uri) => ({
-      contents: [
-        {
-          uri: uri.href,
-          mimeType: PRODUCT_VIEWER_MIME_TYPE,
-          text: renderProductViewerHtml(),
-          _meta: {
-            "openai/widgetCSP": {
-              connect_domains: [...PRODUCT_VIEWER_CONNECT_DOMAINS],
-              resource_domains: [...PRODUCT_VIEWER_RESOURCE_DOMAINS],
-            },
-            ui: {
-              csp: {
-                connectDomains: [...PRODUCT_VIEWER_CONNECT_DOMAINS],
-                resourceDomains: [...PRODUCT_VIEWER_RESOURCE_DOMAINS],
+  const registerViewer = (name: string, resourceUri: string) =>
+    server.registerResource(
+      name,
+      resourceUri,
+      {
+        title: "Nemlig Assistant",
+        description:
+          "Products and the shared Local basket supplied by Nemlig Assistant.",
+        mimeType: PRODUCT_VIEWER_MIME_TYPE,
+      },
+      async (uri) => ({
+        contents: [
+          {
+            uri: uri.href,
+            mimeType: PRODUCT_VIEWER_MIME_TYPE,
+            text: renderProductViewerHtml(),
+            _meta: {
+              "openai/widgetCSP": {
+                connect_domains: [...PRODUCT_VIEWER_CONNECT_DOMAINS],
+                resource_domains: [...PRODUCT_VIEWER_RESOURCE_DOMAINS],
               },
-              prefersBorder: true,
+              ui: {
+                csp: {
+                  connectDomains: [...PRODUCT_VIEWER_CONNECT_DOMAINS],
+                  resourceDomains: [...PRODUCT_VIEWER_RESOURCE_DOMAINS],
+                },
+                prefersBorder: true,
+              },
             },
           },
-        },
-      ],
-    }),
-  );
+        ],
+      }),
+    );
+  registerViewer("nemlig-product-viewer", PRODUCT_VIEWER_RESOURCE_URI);
+  const trialEnabled =
+    requestContext &&
+    !allowedTools &&
+    env.NEMLIG_PHOTO_POLICY_URI_TRIAL === "true";
+  const reviewUri = trialEnabled
+    ? "ui://nemlig/shell-v2.html"
+    : PRODUCT_VIEWER_RESOURCE_URI;
+  if (trialEnabled) {
+    registerViewer("nemlig-photo-policy-trial", reviewUri);
+  }
+  const viewerMetadata = productViewerResourceMetadata(reviewUri);
   for (const [index, uri] of RETIRED_PRODUCT_VIEWER_RESOURCE_URIS.entries()) {
     server.registerResource(
       `nemlig-retired-product-viewer-v${index}`,
@@ -1473,11 +1486,9 @@ Only explicit Submit may add to the actual basket. Verify additive basket readba
         openWorldHint: true,
       },
       _meta: {
-        ...(requestContext ? PRODUCT_VIEWER_RESOURCE_METADATA : {}),
+        ...(requestContext ? viewerMetadata : {}),
         ui: {
-          ...(requestContext
-            ? { resourceUri: PRODUCT_VIEWER_RESOURCE_URI }
-            : {}),
+          ...(requestContext ? viewerMetadata.ui : {}),
           visibility: ["model"],
         },
         "openai/toolInvocation/invoking": "Opening your temporary draft…",
