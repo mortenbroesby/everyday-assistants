@@ -32,7 +32,13 @@ export async function verifyCardDiagnostics(
     const page = await context.newPage();
     page.setDefaultTimeout(10_000);
     await page.route(base + "/diagnostics", (route) =>
-      route.fulfill({ contentType: "text/html", body: host }),
+      route.fulfill({
+        contentType: "text/html",
+        body: host.replace(
+          "hostCapabilities:{}",
+          'hostCapabilities:{sandbox:{csp:{resourceDomains:["https://product-images.nemlig.io"]}}}',
+        ),
+      }),
     );
     let imageSources = "https://www.nemlig.com";
     await page.route(base + "/resource", async (route) => {
@@ -191,6 +197,8 @@ export async function verifyCardDiagnostics(
         `Photos in rendered rows: 1 loaded, ${rendered - 3} missing, 1 failed, 1 blocked by CSP, 0 pending`,
         "Blocked request targeted the product photo CDN: yes",
         "Blocking image source list explicitly names the CDN origin: no",
+        "Blocking policy fell back to default-src: no",
+        "Host-reported resource domains explicitly name the CDN origin: yes",
       ].join("\n"),
     );
     overrides.set("/revision", {

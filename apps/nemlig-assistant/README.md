@@ -201,7 +201,9 @@ A reported policy block means the browser observed an enforced image policy
 violation. For blocked photos the report says whether the blocked request targeted
 the product photo CDN and whether the blocking policy explicitly listed that
 HTTPS origin in its image sources (or its default sources when image sources
-were absent). A wildcard or scheme can allow an origin without naming it.
+were absent). It identifies default-source fallback and, when the host supplies
+its approved resource domains, reports whether they explicitly name the CDN.
+A wildcard or scheme can allow an origin without naming it.
 Multiple observations can be mixed; unavailable evidence is unknown. The report
 omits image URLs and policy text. Other failed loads can have several causes. If copying is unavailable,
 select the report text and copy it manually.

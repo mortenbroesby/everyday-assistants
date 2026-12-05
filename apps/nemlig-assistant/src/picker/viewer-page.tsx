@@ -163,6 +163,7 @@ export type ViewerPageActions = {
 };
 
 export type ViewerPageProps = {
+  hostResources?: readonly string[] | undefined;
   model: ViewerPageModel;
   actions: ViewerPageActions;
 };
@@ -669,11 +670,11 @@ function BasketList({
 
 // The existing screen state machine is rendered here so production and Storybook cannot drift.
 // fallow-ignore-next-line complexity
-export function ViewerPage({ model, actions }: ViewerPageProps) {
+export function ViewerPage({ model, actions, hostResources }: ViewerPageProps) {
   const [replacementPendingId, setReplacementPendingId] = useState<
     number | undefined
   >();
-  const diagnostics = useViewerDiagnostics();
+  const diagnostics = useViewerDiagnostics(hostResources);
   const [basketMenuOpen, setBasketMenuOpen] = useState(false);
   const alternativeOpener = useRef<HTMLElement | null>(null);
   const alternativeProductId = useRef<number | undefined>(undefined);
