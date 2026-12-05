@@ -34,7 +34,7 @@ test("photo handler validates before cache, strips caller headers and reuses a c
   const fetchPhoto = async (url: string, init: RequestInit) => {
     upstreamCalls++;
     assert.equal(url, source + file);
-    assert.equal(init.redirect, "error");
+    assert.equal(init.redirect, "manual");
     assert.equal(new Headers(init.headers).has("cookie"), false);
     return new Response(new Uint8Array([1, 2, 3]), {
       headers: { "content-type": "image/webp", "set-cookie": "private=value" },

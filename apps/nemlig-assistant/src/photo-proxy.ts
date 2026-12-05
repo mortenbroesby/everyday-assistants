@@ -53,7 +53,7 @@ export async function serveCataloguePhoto(
   }
   try {
     const upstream = await fetchPhoto(CATALOGUE_PHOTO_ORIGIN + "/" + filename, {
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(5000),
     });
     let response: Response;
